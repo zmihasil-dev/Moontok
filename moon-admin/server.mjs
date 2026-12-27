@@ -23,20 +23,29 @@ export function service(dir,init=false,push=null){
  const pub=createPublicKey(owner).export({format:'der',type:'spki'}).toString('base64');
  const db=new DatabaseSync(join(dir,'moon.db'));
  db.exec('CREATE TABLE IF NOT EXISTS events(rev INTEGER PRIMARY KEY AUTOINCREMENT,id TEXT NOT NULL,b INTEGER NOT NULL,f INTEGER NOT NULL,ts INTEGER NOT NULL); CREATE INDEX IF NOT EXISTS byid ON events(id,rev)');
+ // NULL keeps the exact expiry encoded by Alpha 3, including previously published records.
+ if(!db.prepare('PRAGMA table_info(events)').all().some(c=>c.name==='expires'))
+  db.exec('ALTER TABLE events ADD COLUMN expires INTEGER');
  const latest=db.prepare('SELECT * FROM events WHERE rev IN (SELECT MAX(rev) FROM events GROUP BY id) ORDER BY rev DESC');
  const token=randomBytes(32).toString('hex');
  function record(r){
-  const payload=['M1','PUB-'+createHash('sha256').update(r.id).digest('hex').slice(0,32).toUpperCase(),r.rev,r.b,r.f,r.ts+2592000].join('.');
-  return {...r,code:payload+'.'+sign('sha256',Buffer.from(payload),owner).toString('base64url')};
+  const expires=r.expires??(r.ts+2592000);
+  const payload=['M1','PUB-'+createHash('sha256').update(r.id).digest('hex').slice(0,32).toUpperCase(),r.rev,r.b,r.f,expires].join('.');
+  return {...r,expires,code:payload+'.'+sign('sha256',Buffer.from(payload),owner).toString('base64url')};
  }
  const list=()=>latest.all().map(record);
- function update({id,b,f,rev}){
+ function update({id,b,f,rev,hours=720}){
   if(typeof id!=='string')throw Error('Укажите Moon ID');
   id=id.trim().toUpperCase();
   if(!/^MID-[A-F0-9]{32}$/.test(id))id=moon(id);
   if(!Number.isInteger(b)||b<0||b>7||!Number.isInteger(f)||f<0||f>3)throw Error('Неверная награда');
   if((db.prepare('SELECT max(rev) AS n FROM events WHERE id=?').get(id).n||0)!==rev)throw Error('Запись уже существует или обновлена. Откройте её из списка.');
-  db.prepare('INSERT INTO events(id,b,f,ts) VALUES(?,?,?,?)').run(id,b,f,Math.floor(Date.now()/1000));
+  if(hours!=='forever'&&(!Number.isInteger(hours)||hours<1||hours>876000))
+   throw Error('Укажите целое число от 1 часа до 36 500 дней');
+  const now=Math.floor(Date.now()/1000);
+  // Ten digits retain compatibility with the signed M1 format.
+  const expires=(!b&&!f)||hours==='forever'?9999999999:now+hours*3600;
+  db.prepare('INSERT INTO events(id,b,f,ts,expires) VALUES(?,?,?,?,?)').run(id,b,f,now,expires);
  }
  const send=(res,status,data,type='application/json')=>{
   res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"});

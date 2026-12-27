@@ -14,6 +14,13 @@ public class GrantTest {
     try{new MoonGrant(line.replace(".5.2.",".7.1.").replace(".0.0.",".1.2."),key,sig);throw new Error();}
     catch(java.security.SignatureException expected){}
    }
+   List<String> times=Files.readAllLines(Paths.get(args[0]+".time"));
+   key=Base64.getDecoder().decode(times.get(0));
+   for(int i=1;i<times.size();i++){
+    String code=times.get(i);
+    MoonGrant grant=new MoonGrant(code,key,Base64.getUrlDecoder().decode(code.substring(code.lastIndexOf('.')+1)));
+    if(grant.valid()!=(i>1)||grant.permanent()!=(i==4))throw new Error("duration");
+   }
    System.out.println("OK: Java + Node Moon ID, issuance and revocation");
  }
 }

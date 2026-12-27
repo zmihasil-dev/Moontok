@@ -33,5 +33,6 @@ final class MoonGrant {
         this.code=code; id=parts[1]; revision=Long.parseLong(parts[2]);
         badges=Integer.parseInt(parts[3]); frame=Integer.parseInt(parts[4]); expires=Long.parseLong(parts[5]);
     }
-    boolean valid(){return expires>System.currentTimeMillis()/1000;}
+    boolean permanent(){return expires==9999999999L;}
+    boolean valid(){return permanent()||expires>System.currentTimeMillis()/1000;}
 }

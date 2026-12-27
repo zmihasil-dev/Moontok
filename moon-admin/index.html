@@ -7,8 +7,11 @@
 <p>Сверь идентификатор с владельцем аккаунта. Ник здесь не подходит.</p>
 <h3>Значки</h3><div class="choices" id="badges"></div>
 <h3>Рамка аватарки</h3><div class="choices" id="frames"></div>
-<p>Выдача действует 30 дней. Новая выдача заменяет предыдущую. Для продления выдай повторно.</p>
-<div class="top"><button class="primary" id="save">Выдать на 30 дней</button><button id="revoke" disabled>Отозвать всё</button></div>
+<h3>Срок всего набора</h3>
+<div class="period"><input aria-label="Количество" id="amount" type="number" step="1" min="1" max="36500" value="30">
+<select aria-label="Единица срока" id="unit"><option value="days">Дней</option><option value="hours">Часов</option><option value="forever">Навсегда</option></select></div>
+<p id="deadline"></p><p>Повторная выдача заменяет весь набор. Срок отсчитывается заново с момента выдачи.</p>
+<div class="top"><button class="primary" id="save">Выдать награды</button><button id="revoke" disabled>Отозвать всё</button></div>
 <div id="result" hidden><label for="code">Код для получателя</label><textarea rows="4" id="code" readonly></textarea><button id="copy">Скопировать код</button></div>
 <div role="status" id="status"></div></section>
 <section><div class="top"><h2>Получатели</h2><span id="count"></span></div>

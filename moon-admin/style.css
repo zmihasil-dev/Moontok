@@ -16,3 +16,6 @@ button{cursor:pointer;background:#272136;font-size:14px}button:hover{border-colo
 #users{max-height:480px;overflow:auto}#users button{width:100%;text-align:left;overflow-wrap:anywhere;margin-top:12px;font:13px/1.7 monospace}
 #users span{display:block;font:14px/1.6 "Segoe UI",sans-serif}#status{color:#ceacff;white-space:pre-wrap}#status:not(:empty){margin-top:15px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}section{padding:18px}header span{max-width:44%}}
+
+.period{display:flex;gap:12px}.period input{width:42%;margin:0}.period select{flex:1;background:#272136;color:inherit;border:1px solid #66508b;border-radius:12px;padding:12px;font:inherit}
+#deadline{color:#d5b9ff;margin:8px 0}

@@ -2803,9 +2803,9 @@ public class SettingsActivity extends Activity {
             return;
         }
         MoonGrant grant=MoonId.lookup(Account.liveId());
-        menu.text(id).text(grant==null ? "Наград пока нет. Передай свой Moon ID владельцу Moontok. Пароль не нужен."
+        menu.text(id).text(grant==null || (grant.badges==0 && grant.frame==0) ? "Наград пока нет. Передай свой Moon ID владельцу Moontok. Пароль не нужен."
             : "Значков: "+Integer.bitCount(grant.badges)+" · Рамка: "+(grant.frame==0?"нет":MoonId.RINGS[grant.frame-1].title)
-              +" · До "+java.text.DateFormat.getDateInstance().format(new java.util.Date(grant.expires*1000)));
+              +(grant.permanent()?" · Навсегда":" · До "+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new java.util.Date(grant.expires*1000))));
         menu.primary("Скопировать Moon ID",()->copy("Moon ID",id));
         menu.quiet("Активировать код",()->{
             Panel dialog=Panel.with(this,skin,"Код от Mihasil");

@@ -1,4 +1,4 @@
-# Moontok · Moonrise Alpha 3
+# Moontok · Moonrise Alpha 4
 
 Тестовая сборка для Android ARM64 на базе TikTok 47.9.3 и MargyT 2.5.2. Модификация @Mihasil_rbx, основа @narezany. Сохранены GPL-3.0 и ADDITIONAL-TERMS.md.
 
@@ -21,4 +21,4 @@
 
 ## Локальная пересборка
 
-Запустите `build-moontok.ps1` из PowerShell. Скрипт использует локальный Python, JDK 17, APK из apk/tiktok.apk и инструменты в tools. В тестовой конфигурации выключена мини-игра Party и не используются нативные ART-хуки. Сборка использует механизм изменения байткода. Проверить содержимое можно командой `tools/python/python.exe tests/verify_moontok.py build/Moontok-alpha3.apk`. Подпись отдельно проверяется через Android SDK apksigner.
+Запустите `build-moontok.ps1` из PowerShell. Скрипт использует локальный Python, JDK 17, APK из apk/tiktok.apk и инструменты в tools. В тестовой конфигурации выключена мини-игра Party и не используются нативные ART-хуки. Сборка использует механизм изменения байткода. Проверить содержимое можно командой `tools/python/python.exe tests/verify_moontok.py build/Moontok-alpha4.apk`. Подпись отдельно проверяется через Android SDK apksigner.
