@@ -844,6 +844,7 @@ public class SettingsActivity extends Activity {
         final boolean searching = searchQuery.length() > 0;
         if (settingsGroup == 0 && !searching) {
             column.addView(studioShortcut());
+        column.addView(moonShortcut());
             if (Badges.freeStillOpen() && !Mine.hasFree()) column.addView(freeBanner());
             if (!donateClosed && (!supporter() || bannerAlways())) column.addView(donateBanner());
             column.addView(groupNavigation());
@@ -1013,7 +1014,7 @@ public class SettingsActivity extends Activity {
 
         column.addView(section(FRAMES));
         column.addView(collectionTabs(true));
-        column.addView(wrap(framesBase ? framesCard() : moonEmpty(true)));
+        column.addView(wrap(framesBase ? framesCard() : moonCollection(true)));
 
         column.addView(section(Text.GRADIENT));
         column.addView(wrap(gradientCard()));
@@ -1023,7 +1024,7 @@ public class SettingsActivity extends Activity {
 
         column.addView(section(Text.BADGES));
         column.addView(collectionTabs(false));
-        if (!badgesBase) column.addView(wrap(moonEmpty(false)));
+        if (!badgesBase) column.addView(wrap(moonCollection(false)));
         else {
         column.addView(badgeTabs());
         if (badgesTab == 1) {
@@ -2790,10 +2791,54 @@ public class SettingsActivity extends Activity {
         }
         return row;
     }
-    private View moonEmpty(boolean frames) {
+    private View moonShortcut(){
+        String id=MoonId.current();
+        return wrap(actionRow("verified","Moon ID",id.isEmpty()?"Открой свой профиль TikTok для входа":"Мои награды и код активации",this::moonPanel));
+    }
+    private void moonPanel(){
+        String id=MoonId.current();
+        Panel menu=Panel.with(this,skin,"Moon ID");
+        if(id.isEmpty()){
+            menu.text("Войди в TikTok, открой свой профиль и вернись в настройки.").quiet("Закрыть",null).show();
+            return;
+        }
+        MoonGrant grant=MoonId.lookup(Account.liveId());
+        menu.text(id).text(grant==null ? "Наград пока нет. Передай свой Moon ID владельцу Moontok. Пароль не нужен."
+            : "Значков: "+Integer.bitCount(grant.badges)+" · Рамка: "+(grant.frame==0?"нет":MoonId.RINGS[grant.frame-1].title)
+              +" · До "+java.text.DateFormat.getDateInstance().format(new java.util.Date(grant.expires*1000)));
+        menu.primary("Скопировать Moon ID",()->copy("Moon ID",id));
+        menu.quiet("Активировать код",()->{
+            Panel dialog=Panel.with(this,skin,"Код от Mihasil");
+            EditText code=dialog.field("M1.…");
+            dialog.primary("Применить",()->{Screen.say(MoonId.accept(code.getText().toString().trim()));rebuild();}).show();
+        });
+        menu.quiet("Синхронизация",()->{
+            Panel dialog=Panel.with(this,skin,"Каталог Moon ID");
+            dialog.text("Общий каталог обновляется при запуске и каждые 5 минут в приложении. Пустой адрес отключает обновления.");
+            EditText url=dialog.field("https://…/v1/catalog");
+            url.setText(MoonId.url());
+            dialog.keepOpen("Вернуть общий каталог",()->url.setText(MoonId.DEFAULT));
+            dialog.primary("Сохранить и обновить",()->MoonId.sync(url.getText().toString().trim(),()->runOnUiThread(this::rebuild))).show();
+        });
+        menu.show();
+    }
+    private View moonCollection(boolean frames) {
         LinearLayout box = card();
-        box.addView(quiet(frames ? "Рамки Moontok пока не выпущены. Доступные рамки основы — во вкладке MargyT."
-                : "Значков Moontok пока нет. Их будет выдавать лично Mihasil (@Mihasil_rbx)."));
+        MoonGrant grant=MoonId.lookup(Account.liveId());
+        for(int i=0;i<3;i++){
+            boolean held=grant!=null&&(frames?grant.frame==i+1:(grant.badges&(1<<i))!=0);
+            String name=frames?MoonId.RINGS[i].title:MoonId.MARKS[i].title;
+            LinearLayout row=row();
+            row.setPadding(edge(),dp(9),edge(),dp(9));
+            ImageView image=new ImageView(this);
+            image.setImageBitmap(MoonId.image("moon:"+(frames?"r":"b")+i));
+            image.setAlpha(held?1f:.5f);
+            row.addView(image,new LinearLayout.LayoutParams(dp(46),dp(46)));
+            row.addView(label("   "+name),grow());
+            row.addView(detail(held?"Активно":"Не выдано"));
+            box.addView(row);
+        }
+        box.addView(actionRow("verified","Moon ID","Активация и обновление",this::moonPanel));
         return box;
     }
 
@@ -6289,6 +6334,7 @@ public class SettingsActivity extends Activity {
     private void homePage() {
         column.addView(heroCard());
         column.addView(studioShortcut());
+        column.addView(moonShortcut());
         if (searchOpen) column.addView(heroSearch());
         View letter = Party.letter(this, null);
         if (letter != null) column.addView(letter);
@@ -6951,7 +6997,11 @@ public class SettingsActivity extends Activity {
         }
         button.setContentDescription(title);
         button.setFocusable(true);
-        button.setOnClickListener(v -> { if ("moontok:source".equals(url)) MoonProject.export(this); else open(url); });
+        button.setOnClickListener(v -> { if ("moontok:source".equals(url)) {
+            Panel.with(this,skin,"Исходники Moontok")
+                .primary("GitHub",()->open("https://github.com/zmihasil-dev/Moontok"))
+                .quiet("Сохранить ZIP",()->MoonProject.export(this)).show();
+        } else open(url); });
         Motion.touch(button);
         LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, weight);
         if (links.getChildCount() > 0) at.setMarginStart(dp(8));

@@ -57,6 +57,7 @@ public final class MargyProvider extends ContentProvider {
         }
         try {
             Badges.start(context);
+            MoonId.start(context);
         } catch (Throwable error) {
             Diary.note("badges failed to start: " + error);
         }

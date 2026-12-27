@@ -1,0 +1,40 @@
+import {spawn} from 'node:child_process';
+import {existsSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+const bundled=fileURLToPath(new URL('../tools/gh/bin/gh.exe',import.meta.url));
+const gh=existsSync(bundled)?bundled:'gh';
+const endpoint='repos/zmihasil-dev/Moontok/contents/v1/catalog';
+function api(args,input){
+ return new Promise((ok,fail)=>{
+  const child=spawn(gh,['api',...args],{windowsHide:true,timeout:45000,env:{...process.env,GH_PROMPT_DISABLED:'1'}});
+  let result='';
+  child.stdout.on('data',chunk=>{result+=chunk});
+  child.stderr.resume();child.on('error',fail);child.stdin.on('error',fail);
+  child.on('close',code=>{
+   if(code!==0)return fail(Error('GitHub CLI'));
+   try{ok(JSON.parse(result))}catch(e){fail(e)}
+  });
+  child.stdin.end(input?JSON.stringify(input):undefined);
+ });
+}
+export async function publish(rows,remote=api){
+ const file=await remote([endpoint+'?ref=awards']);
+ if(!file.content||!file.sha)throw Error('catalog');
+ const previous=Buffer.from(file.content,'base64').toString('utf8').trim().split('\n');
+ if(previous.shift()!=='# Moon ID v1')throw Error('version');
+ const records=new Map(rows.map(r=>[r.code.split('.')[1],r]));
+ for(const old of previous){
+  const [,id,rev]=old.split('.');
+  const current=records.get(id);
+  if(!current||current.rev<Number(rev))throw Error('remote is newer');
+  if(current.rev===Number(rev)){
+   if(current.code.slice(0,current.code.lastIndexOf('.'))!==old.slice(0,old.lastIndexOf('.')))throw Error('conflict');
+   current.code=old;
+  }
+ }
+ const content=['# Moon ID v1',...rows.map(r=>r.code)].join('\n')+'\n';
+ if(Buffer.byteLength(content)>960000)throw Error('catalog full');
+ const encoded=Buffer.from(content).toString('base64');
+ if(encoded===file.content.replace(/\s/g,''))return;
+ await remote([endpoint,'-X','PUT','--input','-'],{branch:'awards',message:'Update signed Moon ID catalog',sha:file.sha,content:encoded});
+}

@@ -130,7 +130,7 @@ public final class Frames {
     }
 
     /** What's on the screen goes by what's known now. */
-    private static void refresh() {
+    static void refresh() {
         for (View view : new ArrayList<>(hanging)) {
             Object tag = view.getTag(TAG);
             if (!(tag instanceof Hung)) continue;
@@ -150,6 +150,8 @@ public final class Frames {
     /** The frame an account shows, or null. */
     public static Frame of(String uid) {
         if (uid == null) return null;
+        Frame moon=MoonId.frame(uid);
+        if(moon!=null)return moon;
         String id = ownChoice != null && uid.equals(ownUid) ? ownChoice : worn.get(uid);
         return id == null || id.length() == 0 ? null : frames.get(id);
     }
@@ -254,7 +256,7 @@ public final class Frames {
     public static UrlModel contact(Object model) {
         Object url = NativeRead.get(model, "getAvatarThumb");
         UrlModel found = url instanceof UrlModel ? (UrlModel) url : null;
-        if (found != null && !frames.isEmpty()) saw(NativeRead.string(NativeRead.get(model, "getUid")), found);
+        if (found != null && (!frames.isEmpty() || MoonId.hasAwards())) saw(NativeRead.string(NativeRead.get(model, "getUid")), found);
         return found;
     }
 
@@ -296,7 +298,7 @@ public final class Frames {
     /** The image loader is about to show a picture in a view. Runs for every picture: mostly a look-up. */
     public static void display(Object request) {
         try {
-            if (frames.isEmpty()) return;
+            if (frames.isEmpty() && !MoonId.hasAwards()) return;
             fields(request);
             if (requestView == null) return;
             Object target = requestView.get(request);
@@ -459,6 +461,7 @@ public final class Frames {
     /** The frame's picture, untouched: unlike a badge's it keeps its margin, the size depends on it. */
     static Bitmap picture(final Context context, final String path) {
         if (path == null || path.length() == 0) return null;
+        if (path.startsWith("moon:")) return MoonId.image(path);
         long now = android.os.SystemClock.elapsedRealtime();
         synchronized (art) {
             Bitmap known = art.get(path);

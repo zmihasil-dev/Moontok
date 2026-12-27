@@ -1,0 +1,60 @@
+import {service,moon} from './server.mjs';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {once} from 'node:events';
+import {createPublicKey,verify} from 'node:crypto';
+const dir=mkdtempSync(join(tmpdir(),'moon-tests-'));
+const s=service(dir,true);
+async function start(server){
+ server.listen(0,'127.0.0.1');await once(server,'listening');return 'http://127.0.0.1:'+server.address().port;
+}
+const a=await start(s.admin),f=await start(s.feed);
+try{
+ const headers={Authorization:'Bearer '+s.token,'Content-Type':'application/json'};
+ const post=(body,h=headers)=>fetch(a+'/update',{method:'POST',headers:h,body:JSON.stringify(body)});
+ assert.equal((await fetch(a+'/list')).status,403);
+ assert.equal((await post({},{...headers,Origin:'https://example.org'})).status,403);
+ assert.equal((await fetch(f+'/update',{method:'POST'})).status,404);
+ for(const file of ['/','/app.js','/style.css'])assert.equal((await fetch(a+file)).status,200);
+ const uid='123456789';
+ const data={id:uid,b:5,f:2,rev:0};
+ assert.equal((await post({...data,b:8})).status,400);
+ assert.equal((await post({...data,id:'wrong'})).status,400);
+ const [row]=await (await post(data)).json();
+ assert.equal(row.id,moon(uid));
+ assert.equal((await post(data)).status,400);
+ const publicKey=createPublicKey({key:Buffer.from(s.pub,'base64'),format:'der',type:'spki'});
+ const parts=row.code.split('.'), sig=Buffer.from(parts.pop(),'base64url');
+ assert(verify('sha256',Buffer.from(parts.join('.')),publicKey,sig));
+ assert(!verify('sha256',Buffer.from(parts.join('.')+'x'),publicKey,sig));
+ assert((await (await fetch(f+'/v1/catalog')).text()).startsWith('M1.PUB-'));
+ const [revoke]=await (await post({id:row.id,b:0,f:0,rev:row.rev})).json();
+ assert(revoke.rev>row.rev&&revoke.b===0&&revoke.f===0);
+ assert.equal(s.list().length,1);
+ if(process.argv[2])writeFileSync(process.argv[2],[s.pub,row.code,revoke.code].join('\n'));
+ console.log('OK: admin, origin, catalog, grant, validation, signature, revoke');
+}finally{s.admin.close();s.feed.close();s.db.close()}
+const reopened=service(dir);
+assert.equal(reopened.list()[0].b,0);reopened.db.close();
+import {publish} from './publish.mjs';
+let body=Buffer.from('# Moon ID v1\n').toString('base64'),writes=0;
+async function mock(args,data){
+ if(!data)return {content:body,sha:'example'};
+ assert.equal(data.branch,'awards');
+ assert.equal(data.sha,'example');
+ writes++;body=data.content;
+}
+const demo=service(mkdtempSync(join(tmpdir(),'moon-publish-')),true);
+demo.update({id:'123456789',b:7,f:1,rev:0});
+await publish(demo.list(),mock);
+const first=Buffer.from(body,'base64').toString();
+assert(!first.includes('MID-')&&first.includes('M1.PUB-'));
+await publish(demo.list(),mock);assert.equal(writes,1);
+demo.update({id:'123456789',b:0,f:0,rev:1});
+await publish(demo.list(),mock);assert.equal(writes,2);
+assert(Buffer.from(body,'base64').toString().includes('.2.0.0.'));
+await assert.rejects(publish([],mock));
+demo.db.close();
+console.log('OK: anonymous feed format, retry, revocation and stale catalog guard');

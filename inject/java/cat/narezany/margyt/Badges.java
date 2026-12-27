@@ -152,7 +152,7 @@ public static final String KEY = "badges_on";
      */
     private static final char FIRST = pick();
 
-    private static final int MOST = 64;
+    private static final int MOST = 67;
 
     private static char pick() {
         // U+E000..U+F8FF is the private-use area. Room for the badges and for
@@ -202,6 +202,16 @@ public static final String KEY = "badges_on";
     }
 
     public static Badge[] of(String uid) {
+        Badge[] base=original(uid);
+        MoonGrant grant=MoonId.lookup(uid);
+        if(grant==null||grant.badges==0)return base;
+        java.util.List<Badge> both=new java.util.ArrayList<>();
+        for(int i=0;i<3;i++)if((grant.badges&(1<<i))!=0)both.add(MoonId.MARKS[i]);
+        if(base!=null)java.util.Collections.addAll(both,base);
+        return both.toArray(new Badge[0]);
+    }
+
+    private static Badge[] original(String uid) {
         if (uid == null) return null;
         Badge[] held = known.get(uid);
         if (held != null && held.length > 1 && uid.equals(Account.id())) {
@@ -247,6 +257,7 @@ public static final String KEY = "badges_on";
         Badge[] list = numbered;
         StringBuilder out = new StringBuilder(held.length);
         for (Badge badge : held) {
+            for(int n=0;n<3;n++)if(badge==MoonId.MARKS[n])out.append((char)(FIRST+64+n));
             for (int i = 0; i < list.length; i++) {
                 if (list[i] == badge) {
                     out.append((char) (FIRST + i));
@@ -265,6 +276,7 @@ public static final String KEY = "badges_on";
     public static Badge byMark(char c) {
         Badge[] list = numbered;
         int at = c - FIRST;
+        if(at>=64&&at<67)return MoonId.MARKS[at-64];
         return at >= 0 && at < list.length ? list[at] : null;
     }
 
@@ -450,7 +462,7 @@ public static final String KEY = "badges_on";
                     if (!theirs.contains(badge)) theirs.add(badge);
                 }
             }
-            Badge[] order = new Badge[Math.min(distinct.size(), MOST)];
+            Badge[] order = new Badge[Math.min(distinct.size(), 64)];
             int at = 0;
             for (Badge badge : distinct.keySet()) {
                 if (at == order.length) break;
@@ -548,6 +560,7 @@ public static final String KEY = "badges_on";
      */
     public static Bitmap picture(final Context context, final String path) {
         if (path == null || path.length() == 0) return null;
+        if (path.startsWith("moon:")) return MoonId.image(path);
         long now = android.os.SystemClock.elapsedRealtime();
         synchronized (pictures) {
             Bitmap known = pictures.get(path);
