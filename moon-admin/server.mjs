@@ -39,14 +39,17 @@ export function service(dir,init=false,push=null){
   const bytes=Buffer.from(image.split(',')[1],'base64');
   if(bytes.length<30||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP')throw Error('Неверное изображение');
   if(designs().length>=40)throw Error('В этой версии доступно 40 своих наград');
+  if(kind==='badge'&&title.trim().toLowerCase()==='поддержавший')throw Error('Это название встроенного значка');
   if(designs().some(d=>d.kind===kind&&d.title.toLowerCase()===title.trim().toLowerCase()))throw Error('Такое название уже есть');
   db.prepare('INSERT INTO designs(kind,title,description,image) VALUES(?,?,?,?)').run(kind,title.trim(),description.trim(),image);
  }
  function catalog(rows){
   const items=designs();
-  const awards=rows.filter(r=>r.custom.length).map(r=>[r.code.split('.')[1],r.rev,r.custom]);
+  // Keep the reserved supporter badge outside the artwork list for Alpha 5 clients.
+  const awards=rows.filter(r=>r.custom.some(i=>i!==41)).map(r=>[r.code.split('.')[1],r.rev,r.custom.filter(i=>i!==41)]);
+  const supporters=rows.filter(r=>r.custom.includes(41)).map(r=>[r.code.split('.')[1],r.rev]);
   const layouts=rows.filter(r=>r.places.length).map(r=>[r.code.split('.')[1],r.rev,r.places]);
-  const body=JSON.stringify({version:2,items,awards,layouts,revision:rows[0]?.rev||0});
+  const body=JSON.stringify({version:2,items,awards,layouts,supporters,revision:rows[0]?.rev||0});
   if(Buffer.byteLength(body)>950000)throw Error('Каталог заполнен');
   return sign('sha256',Buffer.from(body),owner).toString('base64')+'\n'+body;
  }
@@ -66,13 +69,14 @@ export function service(dir,init=false,push=null){
   if((db.prepare('SELECT max(rev) AS n FROM events WHERE id=?').get(id).n||0)!==rev)throw Error('Запись уже существует или обновлена. Откройте её из списка.');
   if(hours!=='forever'&&(!Number.isInteger(hours)||hours<1||hours>876000))
    throw Error('Укажите целое число от 1 часа до 36 500 дней');
-  if(!Array.isArray(custom)||custom.length>40||new Set(custom).size!==custom.length)throw Error('Неверный список');
+  if(!Array.isArray(custom)||custom.length>41||new Set(custom).size!==custom.length)throw Error('Неверный список');
   const kinds=new Map(designs().map(d=>[d.slot,d.kind]));
+  kinds.set(41,'badge');
   if(custom.some(slot=>!kinds.has(slot))||custom.filter(slot=>kinds.get(slot)==='frame').length+(f?1:0)>1)throw Error('Выбери одну рамку');
   const allowed=[0,1,2].filter(i=>b&(1<<i)).map(i=>'moon_badge'+i)
    .concat(custom.filter(i=>kinds.get(i)==='badge').map(i=>'moon_custom'+i));
   if(!Array.isArray(places)||places.length>allowed.length||places.some(p=>!Array.isArray(p)||p.length!==2||
-    !allowed.includes(p[0])||!Number.isInteger(p[1])||p[1]<0||p[1]>107)||
+    !allowed.includes(p[0])||!Number.isInteger(p[1])||p[1]<0||p[1]>108)||
     new Set(places.map(p=>p[0])).size!==places.length)throw Error('Проверь позиции значков');
   const visible=places.filter(p=>p[1]>0);
   if(new Set(visible.map(p=>p[1])).size!==visible.length)throw Error('Укажи разные места для видимых значков');

@@ -134,8 +134,23 @@ final class MoonId {
         return path;
     }
     static synchronized Bitmap image(String name){
-        if(name.startsWith("moon:x"))return MoonCatalog.current.images.get(name);
         if(art.containsKey(name))return art.get(name);
+        if("moon:x41".equals(name)){
+            Bitmap bitmap=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888);
+            Canvas canvas=new Canvas(bitmap);
+            Paint ink=new Paint(Paint.ANTI_ALIAS_FLAG);
+            ink.setColor(0xffffbd32);
+            canvas.scale(256f/24f,256f/24f);
+            canvas.drawPath(Md3.glyph(0),ink);
+            canvas.translate(12,11);
+            canvas.scale(.4f,.4f);
+            canvas.translate(-12,-12);
+            ink.setColor(0xff563511);
+            canvas.drawPath(MoonShapes.make(4,""),ink);
+            art.put(name,bitmap);
+            return bitmap;
+        }
+        if(name.startsWith("moon:x"))return MoonCatalog.current.images.get(name);
         if(!name.matches("moon:[br][012]"))return null;
         int n=name.charAt(6)-'0';
         Bitmap out=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888);

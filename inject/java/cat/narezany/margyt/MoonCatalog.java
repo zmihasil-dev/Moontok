@@ -11,8 +11,8 @@ import java.nio.charset.StandardCharsets;
 
 final class MoonCatalog {
     static volatile MoonCatalog current=new MoonCatalog();
-    final Badges.Badge[] badges=new Badges.Badge[41];
-    final Frames.Frame[] frames=new Frames.Frame[41];
+    final Badges.Badge[] badges=new Badges.Badge[42];
+    final Frames.Frame[] frames=new Frames.Frame[42];
     final Map<String,Bitmap> images=new HashMap<>();
     private final Map<String,List<Integer>> awards=new HashMap<>();
     private final Map<String,Map<String,Integer>> layouts=new HashMap<>();
@@ -21,7 +21,12 @@ final class MoonCatalog {
         return places==null?Collections.emptyMap():places;
     }
     private long revision;
-    private MoonCatalog(){}
+    static final int SUPPORT=41;
+    static final String PRICE="Значок «Поддержавший» за 100 звёзд Telegram";
+    private MoonCatalog(){
+        badges[SUPPORT]=new Badges.Badge("moon_custom41","moon:x41",0,"Поддержавший",
+            PRICE+". Напиши @milerne и отправь свой Moon ID. После проверки оплаты Mihasil выдаст значок вручную.","");
+    }
     List<Integer> held(MoonGrant grant){
         if(grant==null||!grant.valid())return Collections.emptyList();
         List<Integer> slots=awards.get(grant.id+"."+grant.revision);
@@ -72,6 +77,14 @@ final class MoonCatalog {
             }
             next.awards.put(row.getString(0)+"."+row.getLong(1),slots);
         }
+        JSONArray support=json.optJSONArray("supporters");
+        if(support!=null)for(int i=0;i<support.length();i++){
+            JSONArray row=support.getJSONArray(i);
+            String uid=row.getString(0)+"."+row.getLong(1);
+            List<Integer> slots=next.awards.get(uid);
+            if(slots==null){slots=new ArrayList<>(); next.awards.put(uid,slots);}
+            if(!slots.contains(SUPPORT))slots.add(SUPPORT);
+        }
         JSONArray layouts=json.optJSONArray("layouts");
         if(layouts!=null)for(int i=0;i<layouts.length();i++){
             JSONArray row=layouts.getJSONArray(i),pairs=row.getJSONArray(2);
@@ -79,7 +92,7 @@ final class MoonCatalog {
             for(int j=0;j<pairs.length();j++){
                 JSONArray pair=pairs.getJSONArray(j);
                 int place=pair.getInt(1);
-                if(place<0||place>107)throw new JSONException("position");
+                if(place<0||place>108)throw new JSONException("position");
                 places.put(pair.getString(0),place);
             }
             next.layouts.put(row.getString(0)+"."+row.getLong(1),places);

@@ -1,12 +1,12 @@
 # Moontok
 
-[Скачать Alpha 5 R2 для Android](https://github.com/zmihasil-dev/Moontok/releases/download/moonrise-alpha-5-r2/Moontok-alpha5.apk) · [Канал Moontok](https://t.me/Moontokmod) · [Выпуски на GitHub](https://github.com/zmihasil-dev/Moontok/releases)
+[Скачать Alpha 6 R2 для Android](https://github.com/zmihasil-dev/Moontok/releases/download/moonrise-alpha-6-r2/Moontok-alpha6.apk) · [Канал Moontok](https://t.me/Moontokmod) · [Выпуски на GitHub](https://github.com/zmihasil-dev/Moontok/releases)
 
 В разделе Releases откройте Assets и выберите файл с расширением APK. Архивы Source code содержат исходный код. Это тестовая сборка с отладочной подписью. Перед установкой сохраните черновики.
 
 Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, палитрами и набором лунных иконок. Это самостоятельная модификация [MargyT](https://git.narez.xyz/narezany/MargyT) от @narezany. Автор основы не выпускает эту версию.
 
-## Moonrise Alpha 6
+## Moonrise Alpha 6 R2
 
 В настройках откройте MoonStudio → «Формы кнопок в ленте». Для лайка, комментариев и сохранения выберите готовый силуэт или нарисуйте свой. Нажмите «Готово», затем «Применить формы». Чтобы вернуть исходный вид, выберите «По умолчанию» для нужной кнопки и примените формы. Рисунки хранятся на телефоне отдельно от кода палитры.
 

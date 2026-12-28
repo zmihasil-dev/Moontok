@@ -152,7 +152,7 @@ public static final String KEY = "badges_on";
      */
     private static final char FIRST = pick();
 
-    private static final int MOST = 107;
+    private static final int MOST = 108;
 
     private static char pick() {
         // U+E000..U+F8FF is the private-use area. Room for the badges and for
@@ -233,7 +233,7 @@ public static final String KEY = "badges_on";
                 while(ids.hasNext()){
                     String id=ids.next();
                     int value=places.getInt(id);
-                    if(value>=0&&value<=107)result.put(id,value);
+                    if(value>=0&&value<=108)result.put(id,value);
                 }
             }
         }catch(Exception ignored){}

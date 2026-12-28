@@ -150,3 +150,18 @@ console.log('OK: custom designs, UID, signed feed, publication, restart, revoke'
  admin.db.close();
  console.log('OK: signed badge placement, hiding, unchanged expiry, revocation');
 }
+
+{
+ const owner=service(mkdtempSync(join(tmpdir(),'moon-support-')),true);
+ const item={id:'123456789',b:0,f:0,hours:'forever',rev:0,custom:[41],places:[['moon_custom41',2]]};
+ owner.update(item);
+ const feed=()=>JSON.parse(owner.catalog(owner.list()).split('\n')[1]);
+ assert.equal(feed().supporters.length,1);
+ assert.equal(feed().awards.length,0);
+ assert.equal(feed().items.length,0);
+ assert.equal(feed().layouts[0][2][0][0],'moon_custom41');
+ owner.update({...item,rev:1,custom:[],places:[]});
+ assert.equal(feed().supporters.length,0);
+ owner.db.close();
+ console.log('OK: supporter grant, ordering, compatibility and revocation');
+}

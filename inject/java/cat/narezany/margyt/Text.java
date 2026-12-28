@@ -559,45 +559,6 @@ final class Text {
 
     // -------------------------------------------------------- the donation
 
-    static final String DONATE_BANNER = pick(
-            "Значок за поддержку", "Значок за підтримку", "A badge for supporting");
-
-    static final String DONATE_BANNER_TEXT = pick(
-            "От 250 ₽ или 300 ⭐: значок, рамка профиля только для поддержавших, градиент на ник и закрытый чат.",
-            "Від 250 ₽ або 300 ⭐: значок, рамка профілю лише для тих, хто підтримав, градієнт на нік і закритий чат.",
-            "From 250 ₽ or 300 ⭐: a badge, a profile frame only supporters have, a gradient name and the private chat.");
-
-    static final String DONATE_BANNER_BUTTON = pick(
-            "Поддержать", "Підтримати", "Support");
-
-    static final String DONATE_BANNER_WRITE = pick(
-            "Сообщения каналу", "Повідомлення каналу", "Message the channel");
-
-    static final String DONATE_STEP_PAY = pick(
-            "1. Переведите от 250 ₽ или 300 ⭐", "1. Переказати від 250 ₽ або 300 ⭐", "1. Send 250 ₽ or 300 ⭐ or more");
-
-    static final String DONATE_STEP_ID = pick(
-            "2. Скопируйте свой ID", "2. Скопіюйте свій ID", "2. Copy your ID");
-
-    static final String DONATE_ID_NOTE = pick(
-            "Нажмите на ID, он скопируется. По нему выдаётся значок.",
-            "Натисніть на ID, він скопіюється. За ним видається значок.",
-            "Tap the ID to copy it. The badge is given to this account.");
-
-    static final String DONATE_STEP_WRITE = pick(
-            "3. Напишите в канал", "3. Напишіть у канал", "3. Write to the channel");
-
-    static final String DONATE_WRITE_NOTE = pick(
-            "Пришлите чек и ID", "Надішліть чек і ID", "Send the receipt and the ID");
-
-    static final String DONATE_AFTER = pick(
-            "Значок выдаётся вручную, обычно в течение дня. Золотая рамка профиля, градиент на ник и "
-                    + "ссылка в закрытый чат придут вместе с ним.",
-            "Значок видається вручну, зазвичай протягом дня. Золота рамка профілю, градієнт на нік і "
-                    + "посилання в закритий чат прийдуть разом із ним.",
-            "The badge is given by hand, usually within a day. The golden profile frame, the gradient "
-                    + "on your name and the link to the closed chat come with it.");
-
     static final String TIKTOK_FEATURES = pick("Функции TikTok", "Функції TikTok", "TikTok features");
     static final String TIKTOK_FEATURES_NOTE = pick("Функции TikTok, которые он пока даёт не всем. Некоторые могут работать криво.", "Функції TikTok, які він поки дає не всім. Деякі можуть працювати криво.", "TikTok features not everyone has yet. Some may not work quite right.");
     static final String COMMENT_REPOST = pick("Репост комментариев", "Репост коментарів",
@@ -728,22 +689,6 @@ final class Text {
             "Прапорці такого типу змінювати не можна", "Flags of this type cannot be changed");
 
     static final String SPEED_LOCK = pick("Закрепление скорости", "Закріплення швидкості", "Speed lock");
-
-    static final String REMIND_TITLE = pick(
-            "Нравится Moontok?", "Подобається Moontok?", "Enjoying Moontok?");
-
-    static final String REMIND_TEXT = pick(
-            "Поддержи разработку: значок рядом с ником, рамка профиля только для поддержавших, "
-                    + "градиент на ник и закрытый чат.",
-            "Підтримай розробку: значок поруч із ніком, рамка профілю лише для тих, хто підтримав, "
-                    + "градієнт на нік і закритий чат.",
-            "Support the making of it: a badge beside your name, a profile frame only supporters "
-                    + "have, a gradient on the name and the private chat.");
-
-    static final String REMIND_MORE = pick("Подробнее", "Докладніше", "Tell me more");
-
-    static final String REMIND_NEVER = pick(
-            "Больше не напоминать", "Більше не нагадувати", "Never remind me");
 
     static final String STREAK_ALL = pick(
             "Отправить огонёк всем", "Надіслати вогник усім", "Send the flame to everyone");
@@ -1178,9 +1123,7 @@ final class Text {
             "Автор ttcuz, частина функцій прийшла звідти",
             "Wrote ttcuz, where a share of the features came from");
 
-    static final String DONATE = pick("Поддержать", "Підтримати", "Support the project");
 
-    static final String DONATE_NOTE = pick("Спасибо, что поддерживаешь мод.", "Дякуємо, що підтримуєш мод.", "Thank you for supporting the mod.");
 
     static final String CARD = pick("Карта", "Картка", "Card");
 
@@ -1261,8 +1204,6 @@ final class Text {
     static final String FUNPAY_NOTE = pick("Покупка через FunPay", "Покупка через FunPay", "Buy it on FunPay");
     static final String STARS = pick("Звёзды Telegram", "Зірки Telegram", "Telegram Stars");
     static final String STARS_NOTE = pick("300 ⭐ подарками на аккаунт @narezany", "300 ⭐ подарунками на акаунт @narezany", "300 ⭐ as gifts to @narezany");
-    static final String BANNER_ALWAYS = pick("Всегда показывать плашку", "Завжди показувати плашку", "Always show the banner");
-    static final String BANNER_ALWAYS_NOTE = pick("Даже если значок уже есть.", "Навіть якщо значок уже є.", "Even if you already have the badge.");
 
     static final String NO_BROWSER = pick(
             "Нечем открыть ссылку", "Нема чим відкрити посилання", "Nothing here opens links");

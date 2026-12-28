@@ -24,12 +24,13 @@ function picked(){
 }
 function renderPositions(){
  const chosen=picked();
+ $('supportNote').hidden=!custom.includes(41);
  $('placement').hidden=!chosen.length;
  $('saveOrder').hidden=$('orderNote').hidden=!rev;
  $('positions').replaceChildren();
  for(const [id,title] of chosen){
   const row=document.createElement('label'),field=document.createElement('input');
-  field.type='number';field.min=0;field.max=107;field.placeholder='Авто';
+  field.type='number';field.min=0;field.max=108;field.placeholder='Авто';
   field.value=places.get(id)??'';
   field.oninput=()=>{if(field.value==='')places.delete(id);else places.set(id,field.valueAsNumber)};
   row.append(title,field);$('positions').append(row);
@@ -53,7 +54,9 @@ function render(){
  for(const d of designs){
   const el=document.createElement('button'),img=document.createElement('img');
   const held=custom.includes(d.slot);
-  img.src=d.image;img.alt='';el.title=d.description;el.append(img,d.title);
+  el.title=d.description;
+  if(d.slot===41)el.append('💛 Поддержавший · 100 звёзд');
+  else{img.src=d.image;img.alt='';el.append(img,d.title)}
   el.setAttribute('aria-pressed',String(held));
   el.onclick=()=>{
    if(held)custom=custom.filter(slot=>slot!==d.slot);
@@ -118,7 +121,7 @@ async function loadDesigns(data){
  const response=await fetch('/designs',{method:data?'POST':'GET',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
  const payload=await response.json();
  if(!response.ok)throw Error(payload.error||'Ошибка загрузки');
- designs=payload;render();
+ designs=[{slot:41,kind:'badge',title:'Поддержавший',description:'100 звёзд Telegram · @milerne'},...payload];render();
  return response.headers.get('X-Moon-Sync')!=='pending';
 }
 let kind='badge',picture;

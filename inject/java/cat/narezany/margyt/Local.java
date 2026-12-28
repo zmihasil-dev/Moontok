@@ -91,7 +91,6 @@ final class Local {
         add("Мои значки", "Мої значки", "My badges");
         add("Получить", "Отримати", "Get");
         add("Уже у тебя", "Вже в тебе", "Already yours");
-        add("Поддержать разработку MargyT. Вместе со значком даётся золотая рамка на аватарку и градиент ника.", "Підтримати розробку MargyT. Разом зі значком дається золота рамка на аватарку й градієнт ніка.", "Support the making of MargyT. The badge comes with a golden frame for your avatar and a gradient nick.");
         add("Поддержать", "Підтримати", "Support");
         add("Сейчас у тебя монет: ", "Зараз у тебе монет: ", "Your coins now: ");
         add("Зарегистрироваться в Margy Chat, худшей соцсети на свете, и заработать там 30 💎 за посты. Потом взять код в настройках аккаунта Margy Chat и ввести его здесь. Только для личных аккаунтов, не каналов и не ботов.", "Зареєструватися в Margy Chat, найгіршій соцмережі на світі, і заробити там 30 💎 за пости. Потім узяти код у налаштуваннях акаунта Margy Chat і ввести його тут. Лише для особистих акаунтів, не каналів і не ботів.", "Sign up to Margy Chat, the worst social network in the world, and earn 30 💎 there with your posts. Then take the code from your Margy Chat account settings and type it in here. Personal accounts only, not channels or bots.");

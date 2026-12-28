@@ -91,7 +91,6 @@ public class SettingsActivity extends Activity {
     private static final String OWNER_TIKTOK =
             "https://tiktok.com/@narezany?_r=1&_t=ZT-99hPDJ26hji_";
     /** Where a receipt goes: the channel's own messages, not somebody's inbox. */
-    private static final String CHANNEL_WRITE = "https://t.me/Moontokmod";
     private static final String TTCUZ = "https://t.me/ttcuzmod";
     private static final String SKYTOK = "https://t.me/SkyTok_Mod";
     private static final String GIT = "https://git.narez.xyz/narezany/MargyT";
@@ -204,8 +203,6 @@ public class SettingsActivity extends Activity {
     private boolean diaryOpen;
     /** Set once the badges have been rearranged by hand and not yet saved. */
     private boolean rearranged;
-    /** The card the donation button brings the screen down to. */
-    private View donateAnchor;
     private final Runnable badgeUpdates = () -> runOnUiThread(() -> {
         if (!isFinishing() && !isDestroyed()) rebuild();
     });
@@ -260,7 +257,6 @@ public class SettingsActivity extends Activity {
         Design.page(this, root, skin.page);
         if(getIntent().getBooleanExtra("margyt_quick",false))settingsGroup=QUICK_PAGE;
         rebuild();
-        maybeAskForSupport();
         if(getIntent().getBooleanExtra("margyt_tutorial",false))root.postDelayed(()->Tutorial.show(this),350L);
         // from the birthday game: it needs a proved account, and this is where proving starts
         if(getIntent().getBooleanExtra("margyt_prove",false))root.postDelayed(this::proveAccount,350L);
@@ -789,12 +785,6 @@ public class SettingsActivity extends Activity {
             column.addView(heroCard());
             column.addView(heroSearch());
         } else column.addView(backArrow());
-        if (settingsGroup == DONATE_PAGE) {
-            column.addView(title(Text.DONATE_BANNER));
-            donatePage();
-            showRestartBar();
-            return;
-        }
         if (settingsGroup == COINS_PAGE) {
             column.addView(title(Local.of("Марги-коины")));
             column.addView(new CoinsPage(this, skin));
@@ -846,7 +836,6 @@ public class SettingsActivity extends Activity {
             column.addView(studioShortcut());
         column.addView(moonShortcut());
             if (Badges.freeStillOpen() && !Mine.hasFree()) column.addView(freeBanner());
-            if (!donateClosed && (!supporter() || bannerAlways())) column.addView(donateBanner());
             column.addView(groupNavigation());
             column.addView(wrap(actionRow("info",Local.of("Обучение"),null,() -> Tutorial.show(this))));
             LinearLayout performance = card();
@@ -1036,10 +1025,6 @@ public class SettingsActivity extends Activity {
             column.addView(wrap(moonCollection(false)));
         }
         else {
-        column.addView(badgeTabs());
-        if (badgesTab == 1) {
-            badgesToGet();
-        } else {
             LinearLayout badges = card();
             final SettingsPictures.Badged badged = new SettingsPictures.Badged(this, skin, Badges.isEnabled());
             badges.addView(badged);
@@ -1056,7 +1041,6 @@ public class SettingsActivity extends Activity {
                 badges.addView(actionRow("fingerprint", Text.ADMIN_DEVICES, null, () -> AdminPanel.devices(this)));
             }
             column.addView(wrap(badges));
-        }
         }
 
         column.addView(section(Text.ACCOUNT));
@@ -1472,8 +1456,7 @@ public class SettingsActivity extends Activity {
         column.addView(wrap(diary));
 
         column.addView(section(Text.THANKS));
-        donateAnchor = wrap(actionRow("favorite_border", Text.THANKS, Text.PAGE_THANKS_NOTE, this::showThanks));
-        column.addView(donateAnchor);
+        column.addView(wrap(actionRow("favorite_border", Text.THANKS, Text.PAGE_THANKS_NOTE, this::showThanks)));
         LinearLayout origin = card();
         origin.addView(actionRow("public", "@narezany · MargyT",
                 Text.pick("Moontok — независимая модификация от @Mihasil_rbx. Автор основы не выпускает эту версию.",
@@ -1848,153 +1831,8 @@ public class SettingsActivity extends Activity {
 
     // ------------------------------------------------- what MargyT brings along
 
-    /** Counted in preferences: asked on the third visit and then never again. */
-    private static final String VISITS = "settings_visits";
-    private static final String ASKED = "settings_asked";
-    private static final int ON_VISIT = 3;
-
     private java.util.List<Integer> gradientColours;
     private int gradientSlot;
-
-    /**
-     * The first thing on the screen, and the only thing here that asks for
-     * something. Short, because a long one is an advertisement.
-     */
-    /** Closed with its cross: gone until the settings are opened again. */
-    private boolean donateClosed;
-
-    /** A supporter can still ask to see the offer, to show it to a friend or to give again. */
-    static final String BANNER_ALWAYS = "donate_banner_always";
-
-    /** 2.2.2: the switch to keep the support banner for supporters is gone. */
-    private boolean bannerAlways() {
-        return false;
-    }
-
-    /** Whether this account already wears the supporter's badge, hidden or shown. */
-    private static boolean supporter() {
-        try {
-            if (Mine.holds(Tester.SUPPORTER)) return true;
-            Badges.Badge[] worn = Badges.of(Account.id());
-            if (worn != null) for (Badges.Badge one : worn) if (one != null && Tester.SUPPORTER.equals(one.id)) return true;
-        } catch (Throwable ignored) {}
-        return false;
-    }
-
-    private View donateBanner() {
-        float r = Design.fluent() ? dp(8) : Design.frosted() ? tileRadius() : dp(28);
-        View card = supportCard(new float[] {r, r, r, r, r, r, r, r});
-        LinearLayout holder = new LinearLayout(this);
-        holder.setPadding(edge(), dp(16), edge(), 0);
-        holder.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return holder;
-    }
-
-    private View supportCard(float[] corners) {
-        final int accent = Accent.colour();
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(18), dp(16), dp(10), dp(16));
-        GradientDrawable background = new Design.FixedGradient(GradientDrawable.Orientation.TL_BR,
-                new int[] {Expressive.mix(surface(), accent, 0.32f), Expressive.mix(surface(), accent, 0.1f)});
-        background.setCornerRadii(corners);
-        card.setBackground(background);
-        card.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
-        card.setClipToOutline(true);
-
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        android.widget.FrameLayout medal = new android.widget.FrameLayout(this);
-        GradientDrawable ring = new Design.FixedGradient();
-        ring.setShape(GradientDrawable.OVAL);
-        ring.setColor(Expressive.mix(surface(), accent, 0.45f));
-        medal.setBackground(ring);
-        android.graphics.drawable.Drawable badge = null;
-        try { badge = Badge.pictureFor(this, "supporter", dp(30)); } catch (Throwable ignored) { }
-        ImageView picture = new ImageView(this);
-        if (badge != null) picture.setImageDrawable(badge); else picture.setImageDrawable(SettingsGlyph.make("favorite_border", accentInk()));
-        picture.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        medal.addView(picture, new android.widget.FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
-        top.addView(medal, new LinearLayout.LayoutParams(dp(54), dp(54)));
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.setPadding(dp(14), 0, dp(4), 0);
-        TextView head = new TextView(this);
-        head.setText(Text.DONATE_BANNER);
-        head.setTextColor(skin.text);
-        head.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        head.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        words.addView(head);
-        TextView body = new TextView(this);
-        body.setText(Text.DONATE_BANNER_TEXT);
-        body.setTextColor(skin.muted());
-        body.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        body.setLineSpacing(0, 1.1f);
-        body.setPadding(0, dp(3), 0, 0);
-        words.addView(body);
-        top.addView(words, grow());
-        ImageView close = new ImageView(this);
-        close.setImageDrawable(SettingsGlyph.make("close", skin.muted()));
-        close.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        close.setPadding(dp(10), dp(10), dp(10), dp(10));
-        close.setContentDescription(Text.CLOSE);
-        Motion.press(close);
-        close.setOnClickListener(v -> {
-            donateClosed = true;
-            View banner = card;
-            ViewGroup holder = banner.getParent() instanceof ViewGroup ? (ViewGroup) banner.getParent() : null;
-            View gone = holder != null && holder != column && holder.getChildCount() == 1 ? holder : banner;
-            gone.animate().alpha(0f).setDuration(160).withEndAction(() -> rebuild()).start();
-        });
-        LinearLayout.LayoutParams closeAt = new LinearLayout.LayoutParams(dp(40), dp(40));
-        closeAt.gravity = Gravity.TOP;
-        top.addView(close, closeAt);
-        card.addView(top);
-
-        TextView go = new TextView(this);
-        go.setText(Text.DONATE_BANNER_BUTTON);
-        go.setTextColor(onAccent());
-        go.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14.5f);
-        go.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        go.setGravity(Gravity.CENTER);
-        go.setBackground(plateSolid(accent, dp(Design.fluent() ? 6 : 22)));
-        Motion.touch(go);
-        go.setOnClickListener(v -> showDonations());
-        LinearLayout.LayoutParams below = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        below.topMargin = dp(14);
-        below.rightMargin = dp(8);
-        card.addView(go, below);
-
-        return card;
-    }
-
-    /**
-     * Ask once, on the third time this screen is opened.
-     *
-     * Once, and only once: refusing is remembered for good, and so is having
-     * been asked. Somebody who opens the settings twenty times should be left
-     * alone after the first answer.
-     */
-    private void maybeAskForSupport() {
-        try {
-            android.content.SharedPreferences prefs =
-                    getSharedPreferences(Margy.PREFS, MODE_PRIVATE);
-            if (prefs.getBoolean(ASKED, false)) return;
-
-            int visits = prefs.getInt(VISITS, 0) + 1;
-            prefs.edit().putInt(VISITS, visits).apply();
-            if (visits < ON_VISIT) return;
-            prefs.edit().putBoolean(ASKED, true).apply();
-
-            column.post(() -> Popup.ask(this, Text.REMIND_TITLE, Text.REMIND_TEXT,
-                    Text.REMIND_MORE, this::showDonations,
-                    Text.REMIND_NEVER, null,
-                    null, null));
-        } catch (Throwable error) {
-            Diary.note("settings: " + error);
-        }
-    }
 
     private void tookFree(boolean ok, String trouble) {
         if (needsProof(ok, trouble)) return;
@@ -2572,54 +2410,6 @@ public class SettingsActivity extends Activity {
         return out.toString();
     }
 
-    /** Open the thanks, on the shelf they live on, and take the screen down to them. */
-    /** Not one of the shelves: the page the "donate" button opens, and nothing else does. */
-    private static final int DONATE_PAGE = 99;
-
-    private void showDonations() {
-        settingsGroup = DONATE_PAGE;
-        searchQuery = "";
-        rebuildAt(0);
-    }
-
-    /**
-     * How to get the badge, as three things to do in order.
-     *
-     * The button used to open the list of thanks and scroll to the card number
-     * at the bottom of it, and people who had just decided to pay were left
-     * looking at credits, wondering what to do next. This says it: pay here,
-     * copy this, write there.
-     */
-    private void donatePage() {
-        LinearLayout what = card();
-        what.addView(quiet(Text.DONATE_BANNER_TEXT));
-        column.addView(wrap(what));
-
-        column.addView(section(Text.DONATE_STEP_PAY));
-        LinearLayout pay = card();
-        pay.addView(linkRow("star", Text.YOOMONEY, Text.YOOMONEY_NOTE, YOOMONEY));
-        pay.addView(line());
-        pay.addView(linkRow("public", Text.BOOSTY, Text.BOOSTY_NOTE, BOOSTY));
-        pay.addView(line());
-        pay.addView(linkRow("public", Text.FUNPAY, Text.FUNPAY_NOTE, FUNPAY));
-        pay.addView(line());
-        pay.addView(linkRow("star", Text.STARS, Text.STARS_NOTE, STARS));
-        column.addView(wrap(pay));
-
-        column.addView(section(Text.DONATE_STEP_ID));
-        LinearLayout mine = card();
-        mine.addView(idRow(Text.ACCOUNT_ID, Account.id()));
-        mine.addView(quiet(Text.DONATE_ID_NOTE));
-        column.addView(wrap(mine));
-
-        column.addView(section(Text.DONATE_STEP_WRITE));
-        LinearLayout write = card();
-        write.addView(actionRow("chat", Text.DONATE_BANNER_WRITE, Text.DONATE_WRITE_NOTE,
-                () -> open(CHANNEL_WRITE)));
-        write.addView(quiet(Text.DONATE_AFTER));
-        column.addView(wrap(write));
-    }
-
     private void rebuildAfterSwitchAnimation() {
         if (rebuildQueued) column.removeCallbacks(delayedRebuild);
         else rebuildQueued = true;
@@ -2894,6 +2684,20 @@ public class SettingsActivity extends Activity {
         }));
         return box;
     }
+    private static final String MOON_SUPPORT_URL="https://t.me/milerne";
+    private void supportMoon(){
+        Panel panel=Panel.with(this,skin,"Поддержать Moontok");
+        ImageView mark=new ImageView(this);
+        mark.setImageBitmap(MoonId.image("moon:x41"));
+        mark.setAdjustViewBounds(true);
+        mark.setMaxHeight(dp(74));
+        panel.view(mark).text(MoonCatalog.PRICE+".")
+            .text("Напиши @milerne в Telegram и отправь свой Moon ID. После проверки оплаты Mihasil выдаст значок вручную. Код вводить не нужно.");
+        String id=MoonId.current();
+        if(!id.isEmpty())panel.keepOpen("Скопировать Moon ID",()->copy("Moon ID",id));
+        else panel.text("Чтобы получить Moon ID, войди в TikTok и открой свой профиль.");
+        panel.primary("Открыть @milerne",()->open(MOON_SUPPORT_URL)).quiet("Закрыть",null).show();
+    }
     private View moonCollection(boolean frames) {
         LinearLayout box = card();
         MoonGrant grant=MoonId.lookup(Account.liveId());
@@ -2911,12 +2715,13 @@ public class SettingsActivity extends Activity {
             box.addView(row);
         }
         MoonCatalog catalog=MoonCatalog.current;
-        for(int slot=1;slot<=40;slot++){
+        for(int slot=1;slot<=MoonCatalog.SUPPORT;slot++){
             if(frames?catalog.frames[slot]==null:catalog.badges[slot]==null)continue;
             String name=frames?catalog.frames[slot].title:catalog.badges[slot].title;
             String note=frames?catalog.frames[slot].text:catalog.badges[slot].text;
             boolean held=catalog.held(grant).contains(slot);
-            android.graphics.Bitmap picture=catalog.images.get("moon:x"+slot);
+            boolean supporter=slot==MoonCatalog.SUPPORT;
+            android.graphics.Bitmap picture=MoonId.image("moon:x"+slot);
             LinearLayout item=row();
             item.setPadding(edge(),dp(12),edge(),dp(12));
             ImageView thumb=new ImageView(this);
@@ -2926,10 +2731,11 @@ public class SettingsActivity extends Activity {
             words.setOrientation(LinearLayout.VERTICAL);
             words.setPadding(dp(12),0,0,0);
             words.addView(label(name));
-            words.addView(detail(held?"Активно · Подробнее":"Подробнее"));
+            words.addView(detail(held?"Активно · Подробнее":supporter?"100 звёзд Telegram · @milerne":"Подробнее"));
             item.addView(words,grow());
             item.addView(away());
             item.setOnClickListener(v->{
+                if(supporter&&!held){supportMoon();return;}
                 ImageView full=new ImageView(this);
                 full.setImageBitmap(picture);
                 full.setAdjustViewBounds(true);
@@ -2941,78 +2747,6 @@ public class SettingsActivity extends Activity {
         }
         box.addView(actionRow("verified","Moon ID","Обновить награды",this::moonPanel));
         return box;
-    }
-
-    private int badgesTab;
-
-    /** Two tabs over the badges, like a browser's: the open one is the colour of the card under it. */
-    private View badgeTabs() {
-        LinearLayout strip = new LinearLayout(this);
-        strip.setOrientation(LinearLayout.HORIZONTAL);
-        strip.setPadding(edge(), 0, edge(), 0);
-        String[] names = {Local.of("Мои значки"), Local.of("Получить")};
-        for (int i = 0; i < names.length; i++) {
-            final int which = i;
-            boolean on = badgesTab == i;
-            TextView tab = new TextView(this);
-            tab.setText(names[i]);
-            M3Type.line(tab, 14, 0.1f);
-            tab.setTextColor(on ? skin.text : skin.muted());
-            tab.setTypeface(android.graphics.Typeface.create(tab.getTypeface(), on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL));
-            tab.setGravity(Gravity.CENTER);
-            tab.setPadding(dp(18), 0, dp(18), 0);
-            GradientDrawable back = new GradientDrawable();
-            float round = dp(14);
-            back.setCornerRadii(new float[] {round, round, round, round, 0, 0, 0, 0});
-            back.setColor(on ? skin.card : Expressive.mix(skin.page, skin.card, 0.45f));
-            tab.setBackground(back);
-            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42));
-            size.rightMargin = dp(4);
-            strip.addView(tab, size);
-            tab.setOnClickListener(v -> {
-                if (badgesTab == which) return;
-                badgesTab = which;
-                if (which == 1) Mine.ask(this::rebuild);
-                rebuild();
-            });
-            Motion.press(tab);
-        }
-        return strip;
-    }
-
-    /** The badges anybody can still get, each with what it takes and the button that starts on it. */
-    private void badgesToGet() {
-        if (!Proof.proved()) {
-            LinearLayout prove = card();
-            prove.addView(proveRow());
-            column.addView(wrap(prove));
-        }
-        column.addView(wrap(getCard(Tester.SUPPORTER,
-                Local.of("Поддержать разработку MargyT. Вместе со значком даётся золотая рамка на аватарку и градиент ника."),
-                Local.of("Поддержать"), this::showDonations)));
-
-    }
-
-    private LinearLayout getCard(String id, String how, String act, Runnable action) {
-        LinearLayout card = card();
-        Badges.Badge badge = Badges.byId(id);
-        boolean have = Mine.holds(id);
-        LinearLayout row = row();
-        row.setPadding(edge(), dp(14), edge(), dp(6));
-        row.addView(badgeDot(badge));
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.addView(label(badge == null ? id : named(badge)));
-        if (have) words.addView(detail(Local.of("Уже у тебя")));
-        row.addView(words, grow());
-        card.addView(row);
-        card.addView(quiet(how));
-        if (!have) card.addView(button(act, action));
-        if ("margychat".equals(id)) {
-            card.addView(line());
-            card.addView(actionRow("chat", Local.of("Открыть Margy Chat"), "chat.narez.xyz", () -> open("https://chat.narez.xyz/settings/account")));
-        }
-        return card;
     }
 
     /** The code Margy Chat shows, typed in here; what Margy Chat says back is said here as it is. */
@@ -3039,7 +2773,6 @@ public class SettingsActivity extends Activity {
                         panel.close();
                         Screen.say(Local.of("Значок «Выжил в Margy Chat» твой"));
                         ordering = null;
-                        badgesTab = 0;
                         rebuild();
                         return;
                     }
@@ -6440,9 +6173,7 @@ public class SettingsActivity extends Activity {
         View letter = Party.letter(this, null);
         if (letter != null) column.addView(letter);
         if (Badges.freeStillOpen() && !Mine.hasFree()) column.addView(freeBanner());
-        boolean asking = !donateClosed && (!supporter() || bannerAlways());
-        if (asking && Design.frosted()) column.addView(donateBanner());
-        column.addView(quickChips(asking && !Design.frosted()));
+        column.addView(quickChips());
         dock = buildDock();
         FrameLayout.LayoutParams dockAt = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(52), Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         dockAt.topMargin = statusBar() + dp(8);
@@ -7255,7 +6986,7 @@ public class SettingsActivity extends Activity {
         return real.heightPixels - getResources().getDisplayMetrics().heightPixels;
     }
 
-    private View quickChips(boolean withBanner) {
+    private View quickChips() {
         java.util.List<View> chips = new java.util.ArrayList<>();
         chips.add(chip("visibility_off", Local.of("Призрак"), Ghost.on(Ghost.KEY), on -> Ghost.set(Ghost.KEY, on),
                 Local.of("Никто не увидит, что ты в сети, читаешь или печатаешь, смотрел историю или профиль. «В сети» спрячется после перезапуска TikTok."), null));
@@ -7268,17 +6999,6 @@ public class SettingsActivity extends Activity {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(edge(), dp(8), edge(), 0);
-        if (withBanner) {
-            try {
-                float br = dp(24);
-                View banner = supportCard(new float[] {br, br, br, br, br, br, br, br});
-                LinearLayout.LayoutParams bannerAt = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                bannerAt.bottomMargin = dp(8);
-                box.addView(banner, bannerAt);
-            } catch (Throwable error) {
-                Diary.note("support banner: " + error);
-            }
-        }
         int gap = dp(8);
         for (int i = 0; i < chips.size(); i += 2) {
             LinearLayout row = new LinearLayout(this);
@@ -8057,6 +7777,9 @@ public class SettingsActivity extends Activity {
         pair.addView(actionRow("account_circle","Рамки",null,()->openShelf("frames")),grow());
         studio.addView(pair);
         column.addView(wrap(studio));
+        LinearLayout support=card();
+        support.addView(actionRow("star","Поддержать Moontok",MoonCatalog.PRICE+" · @milerne",this::supportMoon));
+        column.addView(wrap(support));
         column.addView(header("Быстрые настройки"));
         LinearLayout quick=card();
         quick.addView(actionRow("public",Text.REGION,null,this::showCountries));

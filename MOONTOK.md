@@ -1,4 +1,4 @@
-# Moontok · Moonrise Alpha 6
+# Moontok · Moonrise Alpha 6 R2
 
 Тестовая сборка для Android ARM64 на базе TikTok 47.9.3 и MargyT 2.5.2. Модификация @Mihasil_rbx, основа @narezany. Сохранены GPL-3.0 и ADDITIONAL-TERMS.md.
 
