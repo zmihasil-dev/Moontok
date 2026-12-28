@@ -52,7 +52,7 @@ final class MoonCatalog {
             }
             next.images.put(path,bitmap);
             String kind=d.getString("kind");
-            if("badge".equals(kind))next.badges[slot]=new Badges.Badge("moon_custom"+slot,path,0xffa970ff,title,note,"");
+            if("badge".equals(kind))next.badges[slot]=new Badges.Badge("moon_custom"+slot,path,0xff489ec6,title,note,"");
             else if("frame".equals(kind))next.frames[slot]=new Frames.Frame("moon_custom"+slot,path,1.21f,0f,title,note,Collections.emptyMap());
             else throw new JSONException("kind");
         }

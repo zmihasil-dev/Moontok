@@ -1,12 +1,14 @@
 # Moontok
 
-[Канал Moontok](https://t.me/Moontokmod) · [Выпуски на GitHub](https://github.com/zmihasil-dev/Moontok/releases)
+[Скачать Alpha 5 R2 для Android](https://github.com/zmihasil-dev/Moontok/releases/download/moonrise-alpha-5-r2/Moontok-alpha5.apk) · [Канал Moontok](https://t.me/Moontokmod) · [Выпуски на GitHub](https://github.com/zmihasil-dev/Moontok/releases)
 
 В разделе Releases откройте Assets и выберите файл с расширением APK. Архивы Source code содержат исходный код. Это тестовая сборка с отладочной подписью. Перед установкой сохраните черновики.
 
 Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, палитрами и набором лунных иконок. Это самостоятельная модификация [MargyT](https://git.narez.xyz/narezany/MargyT) от @narezany. Автор основы не выпускает эту версию.
 
-## Moonrise Alpha 5
+## Moonrise Alpha 5 R2
+
+В настройках и MoonStudio однотонные поверхности. Панель владельца следует светлой или тёмной теме системы.
 
 Новый экран настроек, жидкое стекло по умолчанию и авторские награды из подписанного каталога. Для новых картинок нужна Alpha 5 или новее. Дальше достаточно синхронизации.
 

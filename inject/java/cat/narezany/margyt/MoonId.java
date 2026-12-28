@@ -9,7 +9,7 @@ import java.util.*;
 
 final class MoonId {
     static final Badges.Badge[] MARKS={
-        badge(0,"Основатель",0xffa970ff),badge(1,"Команда",0xff28cbbd),badge(2,"Звезда",0xffffaa2b)};
+        badge(0,"Основатель",0xff62b1eb),badge(1,"Команда",0xff28cbbd),badge(2,"Звезда",0xffffaa2b)};
     static final Frames.Frame[] RINGS={ring(0,"Затмение"),ring(1,"Аврора"),ring(2,"Солнце")};
     private static Badges.Badge badge(int n,String name,int c){
         return new Badges.Badge("moon_badge"+n,"moon:b"+n,c,name,"Значок Moontok · выдан Mihasil","");
@@ -141,7 +141,7 @@ final class MoonId {
         Bitmap out=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(out); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         int color=MARKS[n].colour;
-        p.setShader(new SweepGradient(128,128,new int[]{color,Color.WHITE,color,0xff653bb3,color},null));
+        p.setColor(color);
         if(name.charAt(5)=='r'){
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(10);c.drawCircle(128,128,109,p);
             p.setStrokeWidth(3);c.drawCircle(128,128,118,p);
@@ -154,12 +154,12 @@ final class MoonId {
             p.setStrokeJoin(Paint.Join.ROUND);
             p.setStyle(Paint.Style.FILL_AND_STROKE);
             p.setStrokeWidth(12);
-            p.setColor(0xff29164c);
+            p.setColor(0xff14171a);
             c.save();c.translate(0,5);c.drawPath(shape,p);c.restore();
-            p.setShader(new LinearGradient(55,20,164,215,new int[]{0xffffffff,color,color,0xff653bb3},new float[]{0f,.4f,.63f,1f},Shader.TileMode.CLAMP));
+            p.setColor(color);
             p.setStrokeWidth(5);c.drawPath(shape,p);
             p.setShader(null);
-            p.setColor(0xff24133e);
+            p.setColor(0xff14171a);
             c.drawPath(polygon(gems[n]),p);
         }
         art.put(name,out);return out;

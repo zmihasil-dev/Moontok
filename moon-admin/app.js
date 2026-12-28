@@ -149,16 +149,15 @@ $('create').onclick=async()=>{
 
 function emblem(i){
  const icon=document.createElement('canvas');icon.width=icon.height=256;
- const pen=icon.getContext('2d'),accent=['#a970ff','#28cbbd','#ffaa2b'][i];
- const fill=pen.createLinearGradient(55,20,164,215);
- fill.addColorStop(0,'white');fill.addColorStop(.4,accent);fill.addColorStop(.63,accent);fill.addColorStop(1,'#653bb3');
+ const pen=icon.getContext('2d'),accent=['#62b1eb','#28cbbd','#ffaa2b'][i];
+ const fill=accent;
  function draw(points,colour){
   pen.beginPath();pen.lineJoin='round';pen.lineWidth=5;
   for(let n=0;n<points.length;n+=2)pen.lineTo(points[n],points[n+1]);
   pen.closePath();pen.fillStyle=pen.strokeStyle=colour;pen.fill();pen.stroke();
  }
  draw([[16, 56, 77, 101, 128, 20, 179, 101, 240, 56, 211, 197, 192, 218, 64, 218, 45, 197], [128, 12, 231, 51, 219, 153, 190, 199, 128, 244, 66, 199, 37, 153, 25, 51], [128, 9, 161, 80, 243, 92, 184, 151, 201, 235, 128, 194, 55, 235, 72, 151, 13, 92, 95, 80]][i],fill);
- draw([[128, 106, 158, 144, 128, 182, 98, 144], [63, 124, 84, 104, 114, 134, 176, 70, 197, 91, 114, 178], [128, 68, 143, 112, 182, 128, 143, 143, 128, 189, 113, 143, 74, 128, 113, 112]][i],'#24133e');
+ draw([[128, 106, 158, 144, 128, 182, 98, 144], [63, 124, 84, 104, 114, 134, 176, 70, 197, 91, 114, 178], [128, 68, 143, 112, 182, 128, 143, 143, 128, 189, 113, 143, 74, 128, 113, 112]][i],'#14171a');
  return icon;
 }
 async function resolveRecipient(){

@@ -71,21 +71,8 @@ final class GlassBackdrop {
         if(value==null){value=new Session(host,source);WINDOWS.put(host,value);}
         return value;
     }
-    static Drawable page(int colour){return new Page(colour,Accent.colour());}
-    private static final class Page extends Drawable {
-        private final int colour,accent;private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        Page(int colour,int accent){this.colour=colour|0xff000000;this.accent=accent;}
-        @Override protected void onBoundsChange(Rect bounds){
-            float amount=.18f;
-            int hint=Color.rgb(Math.round(Color.red(colour)*(1-amount)+Color.red(accent)*amount),
-                    Math.round(Color.green(colour)*(1-amount)+Color.green(accent)*amount),
-                    Math.round(Color.blue(colour)*(1-amount)+Color.blue(accent)*amount));
-            paint.setShader(new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,new int[]{hint,colour,Expressive.mix(colour,0xff8671ff,.13f),colour,Expressive.mix(colour,0xff34caca,.12f)},new float[]{0f,.3f,.54f,.78f,1f},Shader.TileMode.CLAMP));
-        }
-        @Override public void draw(Canvas canvas){paint.setColor(colour);canvas.drawRect(getBounds(),paint);}
-        @Override public void setAlpha(int alpha){}
-        @Override public void setColorFilter(ColorFilter filter){}
-        @Override public int getOpacity(){return PixelFormat.OPAQUE;}
+    static Drawable page(int colour){
+        return new android.graphics.drawable.ColorDrawable(colour | 0xff000000);
     }
     private static final class Session implements Choreographer.FrameCallback,ViewTreeObserver.OnGlobalLayoutListener,
             ViewTreeObserver.OnScrollChangedListener,View.OnAttachStateChangeListener,ViewTreeObserver.OnWindowFocusChangeListener {

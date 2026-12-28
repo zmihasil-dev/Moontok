@@ -7964,42 +7964,20 @@ public class SettingsActivity extends Activity {
         if (Goodies.on()) top.addView(button(ios, CoinsScreen.button(this, skin.text, dp(42)), null, null), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
         if (!Version.LITE) top.addView(button(ios, Mailbox.button(this, skin.text, dp(42)), null, null), new LinearLayout.LayoutParams(dp(42), dp(42)));
         column.addView(top);
-        LinearLayout hero=new LinearLayout(this){
-            final android.graphics.Paint ink=new android.graphics.Paint(3);
-            @Override protected void dispatchDraw(android.graphics.Canvas c){
-                float x=getWidth()-dp(59),y=getHeight()*.49f;
-                ink.setStyle(android.graphics.Paint.Style.STROKE);
-                ink.setStrokeWidth(dp(1));
-                ink.setColor(0x64dccbff);
-                c.save(); c.rotate(-26,x,y);
-                c.drawOval(x-dp(69),y-dp(16),x+dp(69),y+dp(16),ink);
-                c.restore();
-                ink.setStyle(android.graphics.Paint.Style.FILL);
-                ink.setColor(0xfffaf3ff);
-                android.graphics.Path moon=new android.graphics.Path();
-                moon.addCircle(x,y,dp(31),android.graphics.Path.Direction.CW);
-                android.graphics.Path shadow=new android.graphics.Path();
-                shadow.addCircle(x+dp(12),y-dp(10),dp(28),android.graphics.Path.Direction.CW);
-                moon.op(shadow,android.graphics.Path.Op.DIFFERENCE);
-                c.drawPath(moon,ink);
-                c.drawCircle(x+dp(14),y-dp(12),dp(3),ink);
-                c.drawCircle(x-dp(35),y-dp(31),dp(2),ink);
-                super.dispatchDraw(c);
-            }
-        };
+        LinearLayout hero=new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setPadding(dp(20),dp(22),dp(98),dp(22));
-        GradientDrawable sky=new GradientDrawable(GradientDrawable.Orientation.BL_TR,new int[]{0xff130e31,0xff45308a,0xff9063dc});
-        sky.setCornerRadius(dp(30));
-        hero.setBackground(sky);
+        hero.setPadding(edge(),dp(12),edge(),dp(20));
         TextView big=label("Moontok");
-        big.setTextColor(0xffffffff);big.setTextSize(32);big.setTypeface(Typeface.DEFAULT_BOLD);
+        big.setTextColor(skin.text);
+        big.setTextSize(32);
+        big.setTypeface(Typeface.DEFAULT_BOLD);
         hero.addView(big);
-        TextView release=detail(Version.NAME);release.setTextColor(0xffe6dcff);
+        TextView release=detail(Version.NAME);
+        release.setTextColor(skin.muted());
         hero.addView(release);
         hero.setOnClickListener(v->{Cats.tapped(big);developerTap();});
         hero.setOnLongClickListener(v->{aboutPanel();return true;});
-        View banner=wrap(hero);column.addView(banner);heroView=banner;
+        column.addView(hero);heroView=hero;
         if(!ios)column.addView(searchField());
         LinearLayout studio=card();
         studio.addView(actionRow("palette","MoonStudio","Палитры и макет ленты",
