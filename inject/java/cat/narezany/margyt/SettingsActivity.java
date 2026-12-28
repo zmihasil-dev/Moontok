@@ -1050,7 +1050,9 @@ public class SettingsActivity extends Activity {
         column.addView(section(Text.PROFILE_VIEW));
         column.addView(wrap(actionRow("account_circle","Стиль профиля","Шапка, аватар и статистика",
                 ()->new MoonProfileEditor(this,(name,initial,done)->askColour(name,initial,done::accept)))));
-        LinearLayout look = card();
+        column.addView(wrap(actionRow("view_compact","Расстановка в профиле","Двигай элементы пальцем",()->MoonArrange.menu(this))));
+        column.addView(wrap(actionRow("image","Фоны профиля и комментариев","Галерея и общие фоны",()->MoonWalls.open(this))));
+        final LinearLayout look = card();
         final SettingsPictures.Layout layout = new SettingsPictures.Layout(this, skin, Flags.isOn(Flags.KEY_NEW_PROFILE));
         look.addView(layout);
         look.addView(toggleRow("view_compact", Text.NEW_PROFILE, Flags.isOn(Flags.KEY_NEW_PROFILE), on -> {
@@ -2696,7 +2698,7 @@ public class SettingsActivity extends Activity {
             box.addView(row);
         }
         MoonCatalog catalog=MoonCatalog.current;
-        for(int slot=1;slot<=MoonCatalog.SUPPORT;slot++){
+        for(int slot=1;slot<MoonSpecial.END;slot++){
             if(frames?catalog.frames[slot]==null:catalog.badges[slot]==null)continue;
             String name=frames?catalog.frames[slot].title:catalog.badges[slot].title;
             String note=frames?catalog.frames[slot].text:catalog.badges[slot].text;
@@ -4833,6 +4835,10 @@ public class SettingsActivity extends Activity {
         Uri source = data.getData();
         if (source == null) return;
 
+        if (request == MoonWalls.PROFILE || request == MoonWalls.COMMENTS) {
+            MoonWalls.selected(this,request,source);
+            return;
+        }
         if (request == MoonProject.EXPORT) { MoonProject.write(this, source); return; }
         if (request == CREATE_BACKUP) {
             Screen.progress(Text.BACKUP_WRITING, 0);
@@ -7741,10 +7747,21 @@ public class SettingsActivity extends Activity {
         banner.addView(mascot,dp(88),dp(92));
         column.addView(banner);heroView=banner;
         if(!ios)column.addView(searchField());
+        column.addView(header("Оформление"));
         LinearLayout studio=card();
-        studio.addView(actionRow("palette","MoonStudio","Профиль, длина панели, формы и цвета",
+        studio.addView(actionRow("palette","MoonStudio","Формы кнопок и палитра ленты",
                 ()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),()->{markChanged();rebuild();})));
         studio.addView(line());
+        studio.addView(actionRow("account_circle","Стиль профиля","Шапка, аватар и статистика",()->new MoonProfileEditor(this,(name,initial,done)->askColour(name,initial,done::accept))));
+        studio.addView(line());
+        studio.addView(actionRow("view_compact","Расстановка в профиле","Двигай элементы пальцем",()->MoonArrange.menu(this)));
+        studio.addView(line());
+        studio.addView(actionRow("image","Фоны профиля и комментариев","Галерея и общие фоны",()->MoonWalls.open(this)));
+        studio.addView(line());
+        studio.addView(actionRow("animation","Линза при удержании","Длина стекла под пальцем",()->MoonProfileEditor.navigation(this)));
+        column.addView(wrap(studio));
+        column.addView(header("Награды"));
+        studio=card();
         studio.addView(actionRow("verified","Moon ID","Мои награды и синхронизация",this::moonPanel));
         studio.addView(line());
         studio.addView(actionRow("verified","Значки",null,()->openShelf("badges")));

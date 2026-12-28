@@ -135,6 +135,13 @@ final class MoonId {
     }
     static synchronized Bitmap image(String name){
         if(art.containsKey(name))return art.get(name);
+        if(name.matches("moon:x[45][0-9]")){
+            int slot=Integer.parseInt(name.substring(6));
+            if(slot>=MoonSpecial.FIRST && slot<MoonSpecial.END){
+                Bitmap mark=MoonSpecial.icon(slot);
+                art.put(name,mark);return mark;
+            }
+        }
         if("moon:x41".equals(name)){
             Bitmap bitmap=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888);
             Canvas canvas=new Canvas(bitmap);

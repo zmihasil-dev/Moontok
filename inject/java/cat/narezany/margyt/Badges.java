@@ -150,9 +150,16 @@ public static final String KEY = "badges_on";
      * screenshot is not a mark on anybody else's phone, and not on the same
      * phone tomorrow.
      */
+    // Base badges occupy 0..63, Moon ID uses 64..66, catalog slots start at 1.
+    // Compute the boundary before pick(): the next range belongs to nickname styles.
+    private static final int CATALOG_OFFSET = 66;
+    private static final int MOST = CATALOG_OFFSET + MoonSpecial.END;
     private static final char FIRST = pick();
 
-    private static final int MOST = 108;
+    static char catalogMark(int slot) {
+        if(slot<1||slot>=MoonSpecial.END)throw new IllegalArgumentException("badge slot");
+        return (char)(FIRST+CATALOG_OFFSET+slot);
+    }
 
     private static char pick() {
         // U+E000..U+F8FF is the private-use area. Room for the badges and for
@@ -322,7 +329,7 @@ public static final String KEY = "badges_on";
         StringBuilder out = new StringBuilder(held.length);
         for (Badge badge : held) {
             Badges.Badge[] extra=MoonCatalog.current.badges;
-            for(int n=1;n<extra.length;n++)if(badge==extra[n])out.append((char)(FIRST+66+n));
+            for(int n=1;n<extra.length;n++)if(badge==extra[n])out.append(catalogMark(n));
             for(int n=0;n<3;n++)if(badge==MoonId.MARKS[n])out.append((char)(FIRST+64+n));
             for (int i = 0; i < list.length; i++) {
                 if (list[i] == badge) {
@@ -342,7 +349,7 @@ public static final String KEY = "badges_on";
     public static Badge byMark(char c) {
         Badge[] list = numbered;
         int at = c - FIRST;
-        if(at>=67&&at<MOST)return MoonCatalog.current.badges[at-66];
+        if(at>CATALOG_OFFSET&&at<MOST)return MoonCatalog.current.badges[at-CATALOG_OFFSET];
         if(at>=64&&at<67)return MoonId.MARKS[at-64];
         return at >= 0 && at < list.length ? list[at] : null;
     }

@@ -1,6 +1,8 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moon ID · Mihasil</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head><body>
-<header><strong>Moontok</strong><span>Mihasil · Владелец</span></header>
-<main><small>Moon ID</small><h1>Значки и рамки</h1>
+<header><strong>Moontok</strong><span>Mihasil · Владелец</span><button id="stop">Остановить панель</button></header>
+<main><div class="top"><div><small>MOON ID</small><h1>Управление наградами</h1></div><div><p id="syncState" role="status">Загрузка каталога…</p><button id="sync">Синхронизировать</button></div></div>
+<section id="warning" hidden><div id="problem" role="alert"></div><button id="retry">Обновить страницу</button></section>
+<nav id="stats" aria-label="Фильтры получателей"></nav>
 <details class="creator"><summary>Создать значок или рамку</summary>
 <div class="editor"><div><div class="choices"><button id="badgeType" aria-pressed="true">Значок</button><button id="frameType" aria-pressed="false">Рамка</button></div>
 <label>Название<input id="name" maxlength="42" placeholder="Например, Лунный патрон"></label>
@@ -13,26 +15,57 @@
 <p id="report" role="status"></p></div></div>
 <p>Картинка, название и описание станут публичными. Чтобы выдать награду, выбери её ниже и укажи UID.</p></details>
 <div class="grid"><section><div class="top"><h2 id="heading">Новая выдача</h2><button id="reset">Очистить</button></div>
-<label for="who">Moon ID или цифровой UID TikTok</label>
-<input id="who" placeholder="MID-… или 123456789" autocomplete="off" maxlength="36">
-<p>После публикации награды появятся автоматически. Получателю не нужен код. Ник вместо UID не подойдёт.</p>
-<h3>Значки</h3><div class="choices" id="badges"></div>
+<div class="choices modes"><button id="single" aria-pressed="true">Один человек</button><button id="many" aria-pressed="false">Группа</button></div>
+<div id="oneForm">
+<label for="who">UID TikTok, Moon ID, @ник или ссылка на профиль</label>
+<div class="inline"><input id="who" placeholder="Ник с @ или без, ссылка, UID или Moon ID" autocomplete="off" maxlength="512"><button id="check">Найти</button></div>
+<div id="person" aria-live="polite" hidden></div>
+<p id="identity" role="status"></p>
+<p>Получателю не нужен Moontok. Значки и рамки видны в моде после синхронизации. Поиск по нику обращается к публичной странице TikTok.</p>
+<details id="private"><summary>Имя и заметка для себя</summary>
+<label>Имя или ник<input id="alias" maxlength="65" autocomplete="off"></label>
+<label>Заметка<textarea id="memo" rows="2" maxlength="500"></textarea></label>
+<p>Хранятся на этом компьютере. В каталог не попадают.</p>
+<button id="saveNote">Сохранить без публикации</button><p id="noteState" role="status"></p></details>
+</div>
+<div id="groupForm" hidden>
+<label>До 50 цифровых UID или Moon ID<textarea rows="5" id="targets" placeholder="По одному ID на строку"></textarea></label>
+<p>Добавляются только выбранные значки. Действующие награды, рамки, позиции и сроки сохраняются. Новые и истёкшие наборы получат срок из формы ниже. «Поддержавший» выдаётся индивидуально.</p>
+</div>
+<h3>Значки <small id="pickedCount"></small></h3>
+<input type="search" id="findBadge" placeholder="Найти значок по названию" aria-label="Поиск значков">
+<p id="badgeSummary" aria-live="polite"></p><div class="choices" id="badges"></div>
 <p id="supportNote" hidden>Проверь получение 100 звёзд в Telegram на @milerne перед выдачей. Оплата не проверяется автоматически.</p>
 <div id="placement" hidden>
 <h3>Позиции рядом с именем</h3>
-<p>1 — первый слева, 0 — скрыть. Большой номер ставит значок в конец. Учитываются и значки MargyT. Пустое поле оставляет обычный порядок.</p>
+<p>1 — первый слева, 0 — скрыть. Большой номер ставит значок в конец. Учитываются обе коллекции. Пустое поле оставляет обычный порядок.</p>
 <div id="positions"></div>
 <button id="saveOrder" hidden>Сохранить только позиции</button>
 <p id="orderNote" hidden>Срок и набор наград сохранятся. Позиции увидят пользователи Alpha 6 и новее.</p>
 </div>
-<h3>Рамка аватарки</h3><div class="choices" id="frames"></div>
+<div id="frameBlock"><h3>Рамка аватарки</h3><div class="choices" id="frames"></div></div>
 <h3>Срок всего набора</h3>
+<div class="choices" id="quick"><button data-days="7">7 дней</button><button data-days="30">30 дней</button><button data-days="90">90 дней</button><button data-days="0">Навсегда</button><button id="extend" hidden>Продлить на 30 дней</button></div>
 <div class="period"><input aria-label="Количество" id="amount" type="number" step="1" min="1" max="36500" value="30">
-<select aria-label="Единица срока" id="unit"><option value="days">Дней</option><option value="hours">Часов</option><option value="forever">Навсегда</option></select></div>
-<p id="deadline"></p><p>Повторная выдача заменяет весь набор. Срок отсчитывается заново с момента выдачи.</p>
-<div class="top"><button class="primary" id="save">Выдать награды</button><button id="revoke" disabled>Отозвать всё</button></div>
-<details id="result" hidden><summary>Резервный код</summary><label for="code">Только для встроенных наград на одном устройстве</label><textarea rows="4" id="code" readonly></textarea><button id="copy">Скопировать код</button></details>
+<select aria-label="Единица срока" id="unit"><option value="keep" id="keep" disabled>Сохранить текущий срок</option><option value="days" selected>Дней</option><option value="hours">Часов</option><option value="forever">Навсегда</option><option value="date">До даты и времени</option></select></div>
+<input type="datetime-local" aria-label="Дата окончания" id="until" hidden>
+<p id="deadline"></p><p>Проверь выбранные награды. У одного получателя общий срок для всего набора.</p>
+<div class="top" id="actions"><button class="primary" id="save">Выдать награды</button><button id="revoke" disabled>Отозвать всё</button></div>
+<button class="primary" id="batch" hidden>Проверить и выдать группе</button><details id="result" hidden><summary>Резервный код</summary><label for="code">Только для встроенных наград на одном устройстве</label><textarea rows="4" id="code" readonly></textarea><button id="copy">Скопировать код</button></details>
 <div role="status" id="status"></div></section>
-<section><div class="top"><h2>Получатели</h2><span id="count"></span></div>
-<input aria-label="Поиск получателей" id="search" type="search" placeholder="Найти по Moon ID">
-<div id="users"></div><p>Открой запись, чтобы изменить набор или срок. Награды видны всем пользователям с синхронизацией. Публичный каталог содержит псевдонимы, которые можно сопоставить с известным UID.</p><button id="sync">Синхронизировать</button></section></div></main></body></html>
+<aside><section id="directory"><div class="top"><h2>Получатели</h2><span id="count"></span></div>
+<input aria-label="Поиск получателей" id="search" type="search" placeholder="Имя, заметка, UID или Moon ID">
+<div class="inline"><select id="state" aria-label="Статус"><option value="all">Все</option><option value="active">Действуют</option><option value="soon">Истекают за 7 дней</option><option value="forever">Навсегда</option><option value="expired">Истекли</option><option value="revoked">Отозваны</option></select>
+<select id="order" aria-label="Сортировка"><option value="recent">Сначала новые</option><option value="time">По окончанию</option><option value="name">По имени</option></select></div>
+<select id="byAward" aria-label="Награда"><option value="">Любая награда</option></select>
+<div id="users"></div><p>Нажми на получателя, чтобы открыть его набор. Публичный каталог содержит псевдонимы, которые можно сопоставить с известным UID.</p>
+</section>
+<section id="timeline" hidden><div class="top"><h2>История получателя</h2><button id="copySet">Копировать набор</button></div>
+<p>Показаны последние 100 изменений. Восстановление открывает черновик, который можно проверить перед выдачей.</p>
+<div id="events"></div></section></aside>
+</div></main>
+<dialog id="verifyPerson" aria-labelledby="verifyHeading">
+<h2 id="verifyHeading">Проверь получателя</h2>
+<div id="verifyCard"></div><p id="verifyDetails"></p>
+<form method="dialog" class="inline"><button value="cancel" autofocus>Отмена</button><button class="primary" value="approve" id="approve">Подтвердить</button></form>
+</dialog></body></html>

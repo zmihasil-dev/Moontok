@@ -243,7 +243,7 @@ final class LiveGlass {
     boolean bubble(Canvas canvas, RenderNode content, android.graphics.RectF box, float magnify, float density, float strength) {
         if (!canvas.isHardwareAccelerated() || box.width() < 2 || box.height() < 2) return false;
         int w = Math.round(box.width()), h = Math.round(box.height());
-        float radius = h / 2f;
+        float radius = Math.min(w,h) / 2f;
         bubble.setPosition(0, 0, w, h);
         outline.setRoundRect(0, 0, w, h, radius);
         bubble.setOutline(outline);

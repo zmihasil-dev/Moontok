@@ -317,6 +317,11 @@ final class ProfileMd3 {
         final float top, bottom;
         int fill;
 
+        @Override public void draw(android.graphics.Canvas canvas) {
+            if(getCallback() instanceof View && MoonWalls.behind((View)getCallback()))return;
+            super.draw(canvas);
+        }
+
         Surface(int fill, float top, float bottom) {
             this.fill = fill;
             this.top = top;

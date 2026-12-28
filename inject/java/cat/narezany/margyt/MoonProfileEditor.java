@@ -57,6 +57,8 @@ final class MoonProfileEditor {
     }
     private void render(){
         body.removeAllViews();preview.invalidate();
+        body.addView(button("Переместить элементы пальцем   ›",()->MoonArrange.menu(host)));
+        body.addView(button("Выбрать фон профиля   ›",()->MoonWalls.open(host)));
         TextView note=text("Предпросмотр. Изменения видны только тебе во всех профилях на этом телефоне.",14);
         note.setTextColor(0xffb5babd);body.addView(note);
         LinearLayout presets=new LinearLayout(host);
@@ -159,23 +161,26 @@ final class MoonProfileEditor {
         View preview=new View(host){
             final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override protected void onDraw(Canvas c){
-                float side=MoonWidth.side(getWidth(),dp,5,percent[0]),h=getHeight()/2f;
+                float side=8*dp,h=getHeight()/2f;
                 paint.setColor(0xff51565a);c.drawRoundRect(side,h-17*dp,getWidth()-side,h+17*dp,17*dp,17*dp,paint);
+                float lens=MoonWidth.lens((getWidth()-2*side)/5,dp*.55f,percent[0]);
+                float x=getWidth()*.5f;
+                paint.setColor(0x756ed7c2);c.drawRoundRect(x-lens,h-22*dp,x+lens,h+22*dp,22*dp,22*dp,paint);
                 paint.setColor(0xffeeeeee);
                 for(int i=0;i<5;i++)c.drawCircle(side+(getWidth()-2*side)*(i+.5f)/5,h,dp*(i==0?5:3),paint);
             }
         };
         panel.addView(preview,new LinearLayout.LayoutParams(-1,Math.round(dp*62)));
-        SeekBar seek=new SeekBar(host);seek.setMax(40);
-        seek.setContentDescription("Длина нижней панели");
-        seek.setProgress((percent[0]==0?90:percent[0])-60);
-        Runnable show=()->{value.setText(percent[0]==0?"Стандартная длина":"Длина · "+percent[0]+"% ширины экрана");preview.invalidate();};
-        change(seek,v->{percent[0]=60+v;show.run();});show.run();
+        SeekBar seek=new SeekBar(host);seek.setMax(125);
+        seek.setContentDescription("Длина линзы при удержании");
+        seek.setProgress((percent[0]==0?100:percent[0])-65);
+        Runnable show=()->{value.setText(percent[0]==0?"Линза · 100%":"Линза · "+percent[0]+"%");preview.invalidate();};
+        change(seek,v->{percent[0]=65+v;show.run();});show.run();
         panel.addView(seek,new LinearLayout.LayoutParams(-1,Math.round(dp*48)));
         TextView help=new TextView(host);
-        help.setText("Меняется только ширина стекла. Для каждой вкладки остаётся не меньше 48 dp, если позволяет экран. Включи стиль «Жидкое стекло» и нижнюю панель мода.");
+        help.setText("Зажми вкладку и веди пальцем по панели. Меняется только длина стеклянной линзы под пальцем. Для этого включи «Жидкое стекло» и нижнюю панель мода.");
         panel.addView(help);
-        new AlertDialog.Builder(host).setTitle("Длина нижней панели").setView(panel)
+        new AlertDialog.Builder(host).setTitle("Длина линзы при удержании").setView(panel)
           .setPositiveButton("Применить",(d,i)->NavBar.lengthPercent(percent[0]))
           .setNeutralButton("Сбросить",(d,i)->NavBar.lengthPercent(0))
           .setNegativeButton("Отмена",null).show();

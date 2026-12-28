@@ -10,7 +10,7 @@ def archive(root):
                 'margyt/**/*.py','margyt/**/*.java','inject/**/*.java','icons/*.png','icons/launcher/moon*.png',
                 'moon-admin/*.mjs','moon-admin/*.css','moon-admin/*.html','moon-admin/*.js','moon-admin/*.md','moon-admin/*.cmd','assets/moontok/*.png','assets/moontok/mihasil.jpg','assets/moontok/owner.pub','assets/emoji/packs.json','assets/fonts/*','assets/*.ttf',
                 'assets/moontok/irbis.jpg','assets/burn_eye*.png','assets/party/cake*.png','assets/meow.ogg',
-                'assets/make_moon_icons.py','third_party/liquid-glass/LICENSE','third_party/liquid-glass/ANDROID-VIEWS-LICENSE.md','tests/MoonTests.java','tests/GrantTest.java',
+                'assets/make_moon_icons.py','third_party/liquid-glass/LICENSE','third_party/liquid-glass/ANDROID-VIEWS-LICENSE.md','tests/MoonTests.java','tests/BadgeMarkTest.java','tests/GrantTest.java',
                 'tests/verify_moontok.py','tests/test_dexcache.py','RELEASE.md','.gitignore']
     allowed = {'','.md','.txt','.java','.py','.ps1','.png','.jpg','.ttf','.ogg','.json','.pub','.mjs','.js','.css','.html','.cmd'}
     with ZipFile(out,'w',ZIP_DEFLATED) as z:

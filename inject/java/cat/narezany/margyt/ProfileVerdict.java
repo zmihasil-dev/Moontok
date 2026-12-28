@@ -85,7 +85,11 @@ final class ProfileVerdict {
             Object component = held == null ? null : held.get();
             if (component == null) return;
             LinearLayout block = (LinearLayout) view;
-            String uid = uid(component);
+            Object user = profileUser(component);
+            String uid = NativeRead.uid(user);
+            if(uid.isEmpty())uid=null;
+            try { MoonArrange.bind(block); } catch(RuntimeException ignored) {}
+            try { MoonWalls.bind(block,uid,user); } catch(RuntimeException ignored) {}
             Badges.Verdict verdict = Badges.verdict(uid);
             ground = Md3.behind(block);
             Frames.profile(block, uid, ink());
@@ -155,7 +159,7 @@ final class ProfileVerdict {
     }
 
     /** The account the profile shows: component → its view model → the user on it → the user's id. */
-    private static String uid(Object component) {
+    private static Object profileUser(Object component) {
         Method[] road;
         synchronized (roads) { road = roads.get(component.getClass()); }
         try {
@@ -168,8 +172,7 @@ final class ProfileVerdict {
             if (road[0] == null || road[1] == null) return null;
             Object vm = road[0].invoke(component);
             Object user = vm == null ? null : road[1].invoke(vm);
-            Object uid = user == null ? null : user.getClass().getMethod("getUid").invoke(user);
-            return uid instanceof String && ((String) uid).length() > 0 ? (String) uid : null;
+            return user;
         } catch (Throwable error) {
             return null;
         }

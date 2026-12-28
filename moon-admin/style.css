@@ -68,3 +68,58 @@ summary{font-size:16px}
 #positions label{display:flex;align-items:center;justify-content:space-between;gap:12px;overflow-wrap:anywhere;padding:4px 0}
 #positions input{width:90px;flex-shrink:0;margin:0}
 #saveOrder{margin-top:8px}
+
+#badges button[hidden]{display:none}
+#pickedCount{font-weight:400;color:inherit}
+#badgeSummary{margin:8px 0 12px;line-height:1.55}
+#badges button{min-height:44px;text-align:left;overflow-wrap:normal}
+#badges .emblem{flex:none}
+
+[hidden]{display:none!important}
+main,header{max-width:1280px}
+h1{margin-bottom:0}
+#stats{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:22px}
+#stats button{padding:14px;text-align:left;background:var(--paper)}
+#stats button[aria-pressed=true],#users button[aria-current=true]{background:var(--selected);color:var(--accent);border-color:var(--accent)}
+#stats b{font-size:24px;display:block;font-variant-numeric:tabular-nums}
+.inline{display:flex;align-items:stretch;gap:8px;margin:9px 0}
+.inline input{margin:0;flex:1}
+.inline select{flex:1}
+#byAward{width:100%}
+.modes{margin:0 0 16px}
+#identity:not(:empty),#private,#status:not(:empty){border-radius:8px;background:var(--soft);padding:12px;overflow-wrap:anywhere}
+#identity:not(:empty){white-space:pre-line;color:var(--ink)}
+#private{margin-top:12px}
+#private label{display:block;margin:10px 0}
+#syncState{max-width:270px}
+#quick{margin-bottom:10px}
+#timeline{margin-top:16px}
+#events{max-height:430px;overflow:auto}
+#events article{padding:12px 0;border-top:1px solid var(--line)}
+#events p{overflow-wrap:anywhere}
+#events time{font-weight:600}
+#users button{font:600 15px/1.5 "Segoe UI",sans-serif}
+#users span{font-weight:400}
+#users small{display:block;font-size:12px;font-family:monospace}
+#batch{width:100%}
+#status{position:sticky;bottom:10px}
+#heading,#timeline,#directory{scroll-margin:16px}
+@media(max-width:950px){#stats{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:520px){#stats{grid-template-columns:repeat(2,1fr)}.inline{flex-wrap:wrap}#stats button{padding:9px}.top{align-items:flex-start}}
+
+#warning{margin-bottom:16px;border-color:var(--danger)}
+#problem{margin-bottom:12px}
+
+.profileCard{display:flex;gap:14px;align-items:center;margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--soft)}
+.profileFace{width:72px;height:72px;flex:none;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:var(--selected);color:var(--accent);font-size:28px;font-weight:600}
+.profileFace img{position:absolute;inset:0;object-fit:cover;height:100%;width:100%}
+.profileNames{min-width:0;overflow-wrap:anywhere}
+.profileNames strong,.profileNames a,.profileNames small{display:block}
+.profileNames strong{font-size:19px;letter-spacing:0}
+.profileNames a{font-size:16px;color:var(--accent);font-weight:600;text-decoration:none}
+.profileNames a:hover{text-decoration:underline}
+.profileNames small{margin-top:4px;font-weight:400;font-variant-numeric:tabular-nums}
+#verifyPerson{max-width:min(420px,92vw);width:100%;padding:22px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:18px}
+#verifyPerson::backdrop{background:rgba(0,0,0,.54)}
+#verifyDetails{white-space:pre-line;overflow-wrap:anywhere;margin:18px 0}
+#verifyPerson .inline{margin-bottom:0}

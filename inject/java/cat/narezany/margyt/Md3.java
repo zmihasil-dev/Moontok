@@ -677,6 +677,7 @@ final class Md3 {
                     return;
                 }
                 if (id == profileHead && view instanceof ViewGroup) head((ViewGroup) view);
+                if (id == profileColumn && view instanceof ViewGroup) MoonArrange.bind((ViewGroup)view);
                 if (id == profileColumn && view instanceof ViewGroup) ProfileMd3.column((ViewGroup) view, on(PROFILE), profileHead,
                         profileEdit, profileHandle, profileCollege, profileTabs);
                 if (id == inboxList && view instanceof ViewGroup) InboxMd3.list((ViewGroup) view, on(INBOX));

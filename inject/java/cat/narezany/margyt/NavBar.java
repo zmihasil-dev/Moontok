@@ -143,14 +143,14 @@ final class NavBar {
         if(length<0){
             SharedPreferences p=prefs();
             if(p==null)return 0;
-            length=p.getInt("moon.nav.width",0);
+            length=p.getInt("moon.nav.heldLens",0);
         }
         return length;
     }
     static void lengthPercent(int percent){
-        length=percent==0?0:Math.min(100,Math.max(60,percent));
+        length=percent==0?0:Math.min(190,Math.max(65,percent));
         SharedPreferences p=prefs();
-        if(p!=null)p.edit().putInt("moon.nav.width",length).apply();
+        if(p!=null)p.edit().putInt("moon.nav.heldLens",length).apply();
         for(View bar:new java.util.ArrayList<>(BARS.keySet()))if(bar!=null)bar.invalidate();
     }
 
@@ -443,7 +443,6 @@ final class NavBar {
         private final android.graphics.RenderNode barNode = new android.graphics.RenderNode("margyt-tab-bar");
         private LiveGlass bubbleGlass;
         /** Where the drop is along the bar, and how far it has grown into the held lens (0 to 1). */
-        private int lastLength=-1;
         private float dropX = Float.NaN, hold;
         private long dropAt;
         private final float unit;
@@ -607,12 +606,6 @@ final class NavBar {
                 ground = under;
                 accent = tint;
                 changed = true;
-            }
-            int widthSetting=Design.glass()?lengthPercent():-1;
-            if(widthSetting!=lastLength){
-                lastLength=widthSetting;
-                dropX=Float.NaN;
-                changed=true;
             }
             if (bar.getWidth() != wide || bar.getHeight() != tall) {
                 wide = bar.getWidth();
@@ -818,7 +811,7 @@ final class NavBar {
             if (glass) {
                 float room = Math.min(bottom - top - 6f * unit, 58f * unit);
                 float middle = (top + bottom) / 2f;
-                float side = MoonWidth.side(wide,unit,tabs.length,lastLength);
+                float side = MoonWidth.side(wide,unit,tabs.length,0);
                 body.set(side, middle - room / 2f, wide - side, middle + room / 2f);
                 float inside = 4f * unit, left = body.left + inside, right = body.right - inside;
                 float each = (right - left) / tabs.length;
@@ -896,13 +889,24 @@ final class NavBar {
                     // grows out of the resting drop into a lens a little taller than the bar
                     float each = (body.width() - 8f * unit) / tabs.length;
                     float restW = each / 2f - 2f * unit, restH = body.height() / 2f - 4f * unit;
-                    float heldW = each / 2f + 10f * unit, heldH = body.height() / 2f + 12f * unit;
+                    float heldW = Math.min(wide*.5f,MoonWidth.lens(each,unit,lengthPercent())), heldH = body.height() / 2f + 12f * unit;
                     float halfW = restW + (heldW - restW) * hold, halfH = restH + (heldH - restH) * hold;
-                    box.set(dropX - halfW, body.centerY() - halfH, dropX + halfW, body.centerY() + halfH);
+                    float centre=MoonWidth.centre(dropX,halfW,wide);
+                    box.set(centre-halfW,body.centerY()-halfH,centre+halfW,body.centerY()+halfH);
                     if (bubbleGlass == null) bubbleGlass = new LiveGlass();
                     bubbleGlass.bubble(canvas, barNode, box, 1f + 0.06f * hold, unit, hold);
                 } else {
                     glassBar(canvas, ink, shell, lit);
+                    if(hold>.01f && tabs.length>0 && !Float.isNaN(dropX)){
+                        float each=(body.width()-8*unit)/tabs.length;
+                        float rest=each*.5f-2*unit;
+                        float w=rest+(Math.min(wide*.5f,MoonWidth.lens(each,unit,lengthPercent()))-rest)*hold;
+                        float h=body.height()*.5f+(16*hold-4)*unit;
+                        float x=MoonWidth.centre(dropX,w,wide);
+                        box.set(x-w,body.centerY()-h,x+w,body.centerY()+h);
+                        fill.setColor(ink);fill.setAlpha(Math.round(32*hold));
+                        canvas.drawRoundRect(box,h,h,fill);fill.setAlpha(255);
+                    }
                 }
                 if (moving) {
                     View host = glassHost.get();

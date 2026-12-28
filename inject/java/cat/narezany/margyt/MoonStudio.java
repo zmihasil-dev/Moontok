@@ -74,14 +74,31 @@ final class MoonStudio {
             render(changed);
         }));
     }
+    private boolean formsOpen;
     private void render(Runnable changed) {
         body.removeAllViews();
         label(body,"MoonStudio",27,0xfffafafa);
-        TextView profile=label(body,"Профиль    ›",18,Color.WHITE);
+        label(body,"Профиль",16,0xff9fbbb7);
+        TextView profile=label(body,"Аватар, шапка и статистика    ›",17,Color.WHITE);
         fill(profile,0xff242628);
         profile.setOnClickListener(v->new MoonProfileEditor(host,picker));
-        TextView navigation=label(body,"Длина стеклянной панели    ›",17,Color.WHITE);
+        TextView move=label(body,"Переместить элементы пальцем    ›",17,Color.WHITE);
+        move.setOnClickListener(v->MoonArrange.menu(host));
+        TextView walls=label(body,"Фоны профиля и комментариев    ›",17,Color.WHITE);
+        walls.setOnClickListener(v->MoonWalls.open(host));
+        label(body,"Нижняя панель",16,0xff9fbbb7);
+        TextView navigation=label(body,"Линза при удержании    ›",17,Color.WHITE);
         navigation.setOnClickListener(v->MoonProfileEditor.navigation(host));
+        TextView form=label(body,"Формы кнопок ленты   ＋",17,Color.WHITE);
+        fill(form,0xff242628);
+        if(!formsOpen)shapes.setVisibility(View.GONE);
+        form.setText(formsOpen?"Формы кнопок ленты   −":"Формы кнопок ленты   ＋");
+        form.setOnClickListener(v->{
+            formsOpen=!formsOpen;
+            shapes.setVisibility(formsOpen?View.VISIBLE:View.GONE);
+            form.setText(formsOpen?"Формы кнопок ленты   −":"Формы кнопок ленты   ＋");
+        });
+        body.addView(shapes,new LinearLayout.LayoutParams(-1,-2));
         label(body,"Палитра ленты",19,Color.WHITE);
         LinearLayout preview = new LinearLayout(host);
         preview.setOrientation(LinearLayout.VERTICAL);
@@ -96,7 +113,6 @@ final class MoonStudio {
         edit(label(preview,"@Mihasil_rbx",19,draft[3]),3,changed);
         edit(label(preview,"Лунная ночь  #moontok",15,draft[1]),1,changed);
         edit(label(preview,"⌂ Главная       ✉ Входящие       ♙ Профиль",13,draft[4]),4,changed);
-        body.addView(shapes,new LinearLayout.LayoutParams(-1,-2));
         label(body,"Палитра",19,Color.WHITE);
         for (int i=0;i<draft.length;i++) {
             TextView row = label(body,titles[i]+String.format(Locale.ROOT,"    #%06X",draft[i]&0xffffff),16,0xffeeeeee);

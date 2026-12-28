@@ -82,10 +82,10 @@ final class CommentStyle {
             View top=root.get();if(top==null || !top.isAttachedToWindow() || applying)return;
             applying=true;
             try{
-                boolean enabled=enabled();
+                boolean enabled=enabled()||MoonWalls.hasComments(top.getContext());
                 View heading=null;View found=nativeWindow.get();if(found!=null)heading=found.findViewById(HEADER_TITLE);
                 if(heading instanceof android.widget.TextView)lightWords=NavBar.bright(((android.widget.TextView)heading).getCurrentTextColor())>.5f;
-                String style=Design.key()+":"+enabled+":"+Design.pageColour(top.getContext())+":"+Accent.colour()+":"+lightWords;
+                String style=MoonWalls.revision()+":"+Design.key()+":"+enabled+":"+Design.pageColour(top.getContext())+":"+Accent.colour()+":"+lightWords;
                 if(!style.equals(appearance)){restore();appearance=style;}
                 if(!enabled)return;
                 View window=nativeWindow.get();
@@ -95,6 +95,7 @@ final class CommentStyle {
                 View panel=title;
                 for(int i=0;i<8 && panel!=null && panel.getId()!=PANEL;i++)panel=panel.getParent() instanceof View?(View)panel.getParent():null;
                 if(panel==null || panel.getHeight()<1)return;
+                MoonWalls.prepareComments(top.getContext());
                 sheet=new WeakReference<>(panel);
                 if(!(panel.getBackground() instanceof Surface)){
                     background(panel,new Surface(panel,Surface.SHEET,this));
@@ -176,6 +177,7 @@ final class CommentStyle {
                 corners[0]=corners[1]=corners[2]=corners[3]=radius;
                 corners[4]=corners[5]=corners[6]=corners[7]=sheet?0:radius;
                 path.reset();path.addRoundRect(rect,corners,Path.Direction.CW);canvas.drawPath(path,paint);
+                if(sheet)MoonWalls.drawComments(canvas,view,path);
                 if(m3 && kind==ACTION && (pressed || view.isPressed())){
                     paint.setColor((Design.m3OnSurface(dark)&0x00FFFFFF)|0x1A000000);
                     canvas.drawPath(path,paint);

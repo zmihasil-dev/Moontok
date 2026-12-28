@@ -11,8 +11,8 @@ import java.nio.charset.StandardCharsets;
 
 final class MoonCatalog {
     static volatile MoonCatalog current=new MoonCatalog();
-    final Badges.Badge[] badges=new Badges.Badge[42];
-    final Frames.Frame[] frames=new Frames.Frame[42];
+    final Badges.Badge[] badges=new Badges.Badge[MoonSpecial.END];
+    final Frames.Frame[] frames=new Frames.Frame[MoonSpecial.END];
     final Map<String,Bitmap> images=new HashMap<>();
     private final Map<String,List<Integer>> awards=new HashMap<>();
     private final Map<String,Map<String,Integer>> layouts=new HashMap<>();
@@ -24,6 +24,7 @@ final class MoonCatalog {
     static final int SUPPORT=41;
     static final String PRICE="Значок «Поддержавший» за 100 звёзд Telegram";
     private MoonCatalog(){
+        MoonSpecial.register(badges);
         badges[SUPPORT]=new Badges.Badge("moon_custom41","moon:x41",0xffffbd32,"Поддержавший",
             PRICE+". Напиши @milerne и отправь свой Moon ID. После проверки оплаты Mihasil выдаст значок вручную.","");
     }
@@ -84,6 +85,17 @@ final class MoonCatalog {
             List<Integer> slots=next.awards.get(uid);
             if(slots==null){slots=new ArrayList<>(); next.awards.put(uid,slots);}
             if(!slots.contains(SUPPORT))slots.add(SUPPORT);
+        }
+        JSONArray specials=json.optJSONArray("specials");
+        if(specials!=null)for(int i=0;i<specials.length();i++){
+            JSONArray row=specials.getJSONArray(i),ids=row.getJSONArray(2);
+            String owner=row.getString(0)+"."+row.getLong(1);
+            List<Integer> list=next.awards.get(owner);
+            if(list==null){list=new ArrayList<>();next.awards.put(owner,list);}
+            for(int k=0;k<ids.length();k++){
+                int id=ids.getInt(k);
+                if(id>=MoonSpecial.FIRST&&id<MoonSpecial.END&&!list.contains(id))list.add(id);
+            }
         }
         JSONArray layouts=json.optJSONArray("layouts");
         if(layouts!=null)for(int i=0;i<layouts.length();i++){

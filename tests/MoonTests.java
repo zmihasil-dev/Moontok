@@ -2,6 +2,15 @@ package cat.narezany.margyt;
 import java.util.Arrays;
 class MoonTests {
  public static void main(String[] args) {
+  String link="https://iili.io/A4Bk9r2.jpg";
+  String file=MoonLink.file(link);
+  String tag=MoonLink.code(file);
+  if(!MoonLink.address(file).equals(link)||!file.equals(MoonLink.read("Ирбис "+tag+" ☾")))throw new Error("link");
+  for(String bad:new String[]{"http://iili.io/A4Bk9r2.jpg",link+"?a=b",link+"/more",link+".exe","https://iili.io@other.org/file.png","https://iili.io/../file.png","https://iili.io/e.svg"})
+      if(!MoonLink.file(bad).isEmpty())throw new Error("unexpected URL");
+  for(String bad:new String[]{tag+tag,"[mt:../../abc.jpg]","[mt:short.gif]","",null})
+      if(!MoonLink.read(bad).isEmpty())throw new Error("unexpected marker");
+  System.out.println("Wallpaper URLs and bio markers OK");
   for(int interval:new int[]{8,16,33}){
    GlassSpring spring=new GlassSpring();
    long t=1000;
@@ -28,6 +37,8 @@ class MoonTests {
   layout.put("star",2);layout.put("crown",107);layout.put("shield",0);
   if(!MoonOrder.merge(granted,base,layout,x->x).equals(Arrays.asList("first","star","second","crown")))throw new Error("placement");
   if(!MoonOrder.merge(Arrays.asList("shield"),base,layout,x->x).equals(base))throw new Error("revoked");
+  if(MoonWidth.lens(60,1,100)!=40 || MoonWidth.lens(60,1,190)!=76 || MoonWidth.lens(60,1,65)!=26 ||
+      MoonWidth.centre(30,75,400)!=75 || MoonWidth.centre(390,75,400)!=325)throw new Error("lens");
   if(MoonWidth.side(400,1,5,80)!=40 || MoonWidth.side(400,1,5,100)!=0
       || MoonWidth.side(300,1,5,60)!=26) throw new Error("width");
   layout.clear();layout.put("base:first",2);layout.put("star",1);layout.put("base:second",0);
