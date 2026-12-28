@@ -85,3 +85,47 @@ assert.equal(persisted.list()[0].b,0);
 if(process.argv[2])writeFileSync(process.argv[2]+'.time',[persisted.pub,legacy.code,...records].join('\n'));
 persisted.db.close();
 console.log('OK: Alpha 3 migration, custom durations, permanent grant, restart and revoke');
+
+{
+const customDir=mkdtempSync(join(tmpdir(),'moon-custom-'));
+const creator=service(customDir,true);
+const design={kind:'badge',title:'Луна',description:'Ночная серия',image:'data:image/webp;base64,UklGRjoAAABXRUJQVlA4IC4AAADQAQCdASoQABAAAUAmJaACdLoB+AADsAD++LUX/zNDPJR5cP/SbPE2eJs+AAAA'};
+creator.create(design);
+assert.throws(()=>creator.create(design));
+assert.throws(()=>creator.create({...design,image:'oops'}));
+creator.create({...design,kind:'frame'});
+const issue={id:'1234567890123456789',b:0,f:0,rev:0,hours:'forever',custom:[1,2]};
+assert.throws(()=>creator.update({...issue,f:2}));
+assert.throws(()=>creator.update({...issue,custom:[3]}));
+creator.update(issue);
+const snapshot=creator.catalog(creator.list());
+const [signature,payload]=snapshot.split('\n');
+const verifier=createPublicKey({key:Buffer.from(creator.pub,'base64'),format:'der',type:'spki'});
+assert(verify('sha256',Buffer.from(payload),verifier,Buffer.from(signature,'base64')));
+assert(!verify('sha256',Buffer.from(payload+'!'),verifier,Buffer.from(signature,'base64')));
+assert(!payload.includes(issue.id));
+assert.deepEqual(JSON.parse(payload).awards,[[creator.list()[0].code.split('.')[1],1,[1,2]]]);
+const files=new Map([['v1', {content:Buffer.from('# Moon ID v1\n').toString('base64'),sha:'start'}]]);
+let changes=0;
+async function remote(args,data){
+ const key=args[0].includes('/v2/')?'v2':'v1';
+ if(data){
+  assert.equal(data.branch,'awards');
+  assert.equal(data.sha,files.get(key)?.sha);
+  files.set(key,{sha:String(++changes),content:data.content});
+ }else if(!files.has(key))throw Error('missing');
+ return files.get(key);
+}
+await publish(creator.list(),remote,snapshot);
+await publish(creator.list(),remote,creator.catalog(creator.list()));
+assert.equal(changes,2);
+creator.db.close();
+const reopened=service(customDir);
+assert.deepEqual(reopened.list()[0].custom,[1,2]);
+reopened.update({...issue,rev:1,custom:[]});
+await publish(reopened.list(),remote,reopened.catalog(reopened.list()));
+assert.equal(changes,4);
+assert.deepEqual(JSON.parse(reopened.catalog(reopened.list()).split('\n')[1]).awards,[]);
+reopened.db.close();
+console.log('OK: custom designs, UID, signed feed, publication, restart, revoke');
+}

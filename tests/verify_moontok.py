@@ -15,7 +15,7 @@ def verify(path):
             marker = ('Lcat/narezany/margyt/' + label + ';').encode()
             if marker not in code:
                 raise RuntimeError("Missing class " + label)
-        for marker in ('MOON1','@Mihasil_rbx','@narezany','Moonlight','Moonrise Alpha 4'):
+        for marker in ('MOON1','@Mihasil_rbx','@narezany','Moonlight','Moonrise Alpha 5'):
             if marker.encode() not in code:
                 raise RuntimeError("Missing marker " + marker)
         print(f"CRC OK, {len(dex)} dex files, MoonStudio and region module present")

@@ -76,11 +76,11 @@ final class GlassBackdrop {
         private final int colour,accent;private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         Page(int colour,int accent){this.colour=colour|0xff000000;this.accent=accent;}
         @Override protected void onBoundsChange(Rect bounds){
-            float amount=Design.fluent()?.015f:.09f;
+            float amount=.18f;
             int hint=Color.rgb(Math.round(Color.red(colour)*(1-amount)+Color.red(accent)*amount),
                     Math.round(Color.green(colour)*(1-amount)+Color.green(accent)*amount),
                     Math.round(Color.blue(colour)*(1-amount)+Color.blue(accent)*amount));
-            paint.setShader(new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,new int[]{hint,colour},null,Shader.TileMode.CLAMP));
+            paint.setShader(new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,new int[]{hint,colour,Expressive.mix(colour,0xff8671ff,.13f),colour,Expressive.mix(colour,0xff34caca,.12f)},new float[]{0f,.3f,.54f,.78f,1f},Shader.TileMode.CLAMP));
         }
         @Override public void draw(Canvas canvas){paint.setColor(colour);canvas.drawRect(getBounds(),paint);}
         @Override public void setAlpha(int alpha){}

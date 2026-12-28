@@ -85,13 +85,13 @@ public class SettingsActivity extends Activity {
     private static boolean pending;
 
     /** Where the mod, its people and its money live. */
-    private static final String CHANNEL = "https://t.me/margymods";
+    private static final String CHANNEL = "https://t.me/Moontokmod";
     private static final String FORUM = "https://t.me/margeletforum";
     private static final String OWNER_TELEGRAM = "https://t.me/narezany";
     private static final String OWNER_TIKTOK =
             "https://tiktok.com/@narezany?_r=1&_t=ZT-99hPDJ26hji_";
     /** Where a receipt goes: the channel's own messages, not somebody's inbox. */
-    private static final String CHANNEL_WRITE = "https://t.me/margytiktok?direct";
+    private static final String CHANNEL_WRITE = "https://t.me/Moontokmod";
     private static final String TTCUZ = "https://t.me/ttcuzmod";
     private static final String SKYTOK = "https://t.me/SkyTok_Mod";
     private static final String GIT = "https://git.narez.xyz/narezany/MargyT";
@@ -770,7 +770,7 @@ public class SettingsActivity extends Activity {
         heroView = null;
         if (dock != null) { root.removeView(dock); dock = null; dockShown = false; }
         if (floatingSearch != null) { root.removeView(floatingSearch); floatingSearch = null; }
-        if (Design.fluent()) root.setBackground(mica()); else root.setBackgroundColor(skin.page);
+        if (Design.glass()) root.setBackground(GlassBackdrop.page(skin.page)); else root.setBackgroundColor(skin.page);
         if (liftWatch != null) { root.getViewTreeObserver().removeOnGlobalLayoutListener(liftWatch); liftWatch = null; }
         homeHero = settingsGroup == 0 && !Version.LITE && !Design.frosted();
         if (settingsGroup == 0 && !Version.LITE && Design.frosted() && searchQuery.length() == 0) {
@@ -780,7 +780,7 @@ public class SettingsActivity extends Activity {
             return;
         }
         if (homeHero && searchQuery.length() == 0) {
-            homePage();
+            glassHome();
             showRestartBar();
             if (built == null) android.os.Looper.myQueue().addIdleHandler(() -> { prebuild(); return false; });
             return;
@@ -853,7 +853,7 @@ public class SettingsActivity extends Activity {
             View row = liveToggleRow("speed", Local.of("Режим производительности"), DevicePerformance.light(),
                     on -> { DevicePerformance.setLight(on); rebuild(); });
             performance.addView(row);
-            if (row instanceof LinearLayout) info((LinearLayout) row, Local.of("Облегчает мод для слабых телефонов. Стекло и Fluent рисуются без живого размытия, градиент Вайс-Сити становится ровным цветом, выключаются вращение аватарок, размытие движения и анимации интерфейса, а Ambient и поиск рекламы по звуку по умолчанию выключены.\n\nНа телефонах, которые умеют только 32 бита, режим включён сам, но его можно выключить. Часть изменений применится после перезапуска."));
+            if (row instanceof LinearLayout) info((LinearLayout) row, Local.of("Облегчает мод для слабых телефонов. Стекло рисуется без живого размытия, градиент Вайс-Сити становится ровным цветом, выключаются вращение аватарок, размытие движения и анимации интерфейса, а Ambient и поиск рекламы по звуку по умолчанию выключены.\n\nНа телефонах, которые умеют только 32 бита, режим включён сам, но его можно выключить. Часть изменений применится после перезапуска."));
             column.addView(wrap(performance));
             column.addView(versions());
             showRestartBar();
@@ -2803,10 +2803,15 @@ public class SettingsActivity extends Activity {
             return;
         }
         MoonGrant grant=MoonId.lookup(Account.liveId());
-        menu.text(id).text(grant==null || (grant.badges==0 && grant.frame==0) ? "Наград пока нет. Передай свой Moon ID владельцу Moontok. Пароль не нужен."
-            : "Значков: "+Integer.bitCount(grant.badges)+" · Рамка: "+(grant.frame==0?"нет":MoonId.RINGS[grant.frame-1].title)
+        MoonCatalog catalog=MoonCatalog.current;
+        int count=grant==null?0:Integer.bitCount(grant.badges);
+        for(int slot:catalog.held(grant))if(catalog.badges[slot]!=null)count++;
+        Frames.Frame ring=MoonId.frame(Account.liveId());
+        menu.text(id).text(grant==null || (count==0 && ring==null) ? "Наград пока нет. Передай свой Moon ID владельцу Moontok. Пароль не нужен."
+            : "Значков: "+count+" · Рамка: "+(ring==null?"нет":ring.title)
               +(grant.permanent()?" · Навсегда":" · До "+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new java.util.Date(grant.expires*1000))));
         menu.primary("Скопировать Moon ID",()->copy("Moon ID",id));
+        menu.quiet("Обновить награды",()->MoonId.sync(MoonId.url(),()->runOnUiThread(this::rebuild)));
         menu.quiet("Активировать код",()->{
             Panel dialog=Panel.with(this,skin,"Код от Mihasil");
             EditText code=dialog.field("M1.…");
@@ -2838,7 +2843,36 @@ public class SettingsActivity extends Activity {
             row.addView(detail(held?"Активно":"Не выдано"));
             box.addView(row);
         }
-        box.addView(actionRow("verified","Moon ID","Активация и обновление",this::moonPanel));
+        MoonCatalog catalog=MoonCatalog.current;
+        for(int slot=1;slot<=40;slot++){
+            if(frames?catalog.frames[slot]==null:catalog.badges[slot]==null)continue;
+            String name=frames?catalog.frames[slot].title:catalog.badges[slot].title;
+            String note=frames?catalog.frames[slot].text:catalog.badges[slot].text;
+            boolean held=catalog.held(grant).contains(slot);
+            android.graphics.Bitmap picture=catalog.images.get("moon:x"+slot);
+            LinearLayout item=row();
+            item.setPadding(edge(),dp(12),edge(),dp(12));
+            ImageView thumb=new ImageView(this);
+            thumb.setImageBitmap(picture);
+            item.addView(thumb,new LinearLayout.LayoutParams(dp(48),dp(48)));
+            LinearLayout words=new LinearLayout(this);
+            words.setOrientation(LinearLayout.VERTICAL);
+            words.setPadding(dp(12),0,0,0);
+            words.addView(label(name));
+            words.addView(detail(held?"Активно · Подробнее":"Подробнее"));
+            item.addView(words,grow());
+            item.addView(away());
+            item.setOnClickListener(v->{
+                ImageView full=new ImageView(this);
+                full.setImageBitmap(picture);
+                full.setAdjustViewBounds(true);
+                full.setMaxHeight(dp(160));
+                Panel.with(this,skin,name).view(full).text(note).quiet("Закрыть",null).show();
+            });
+            box.addView(line());
+            box.addView(item);
+        }
+        box.addView(actionRow("verified","Moon ID","Обновить награды",this::moonPanel));
         return box;
     }
 
@@ -7930,121 +7964,94 @@ public class SettingsActivity extends Activity {
         if (Goodies.on()) top.addView(button(ios, CoinsScreen.button(this, skin.text, dp(42)), null, null), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
         if (!Version.LITE) top.addView(button(ios, Mailbox.button(this, skin.text, dp(42)), null, null), new LinearLayout.LayoutParams(dp(42), dp(42)));
         column.addView(top);
-        TextView big = new TextView(this);
-        big.setText(Version.LITE ? "Moontok Lite" : "Moontok");
-        big.setTextColor(skin.text);
-        big.setTextSize(TypedValue.COMPLEX_UNIT_SP, ios ? 34 : 28);
-        big.setTypeface(ios ? Typeface.create("sans-serif", Typeface.BOLD) : Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        big.setPadding(dp(20), dp(14), dp(20), dp(ios ? 10 : 14));
-        big.setOnClickListener(v -> { Cats.tapped(big); developerTap(); });
-        column.addView(big);
-        heroView = big;
-        if (!ios) {
-            View find = searchField();
-            if (find.getLayoutParams() == null) find.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            find.setPadding(edge(), 0, edge(), dp(10));
-            column.addView(find);
-        }
-
-        LinearLayout me = card();
-        LinearLayout head = row();
-        head.setPadding(dp(14), dp(12), dp(16), dp(12));
-        View face = avatar(58, Expressive.mix(skin.card, Accent.colour(), 0.4f));
-        ((LinearLayout.LayoutParams) face.getLayoutParams()).rightMargin = dp(14);
-        head.addView(face);
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        TextView name = new TextView(this);
-        name.setTextColor(skin.text);
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        name.setSingleLine(true);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        paintName(name, ownName());
-        words.addView(name);
-        TextView under = detail(Local.of("Значки, градиент ника и аккаунт"));
-        under.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
-        words.addView(under);
-        head.addView(words, grow());
-        head.addView(away());
-        head.setOnClickListener(v -> openGroup(2));
-        me.addView(head);
-        column.addView(wrap(me));
-        column.addView(gapView());
-
-        LinearLayout version = card();
-        LinearLayout line = row();
-        line.addView(label("Moontok " + Version.MOD), grow());
-        if (Version.NAME.length() > 0) {
-            TextView value = detail(Version.NAME);
-            value.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            value.setPadding(0, 0, dp(6), 0);
-            line.addView(value);
-        }
-        line.addView(away());
-        line.setOnClickListener(v -> aboutPanel());
-        version.addView(line);
-        column.addView(wrap(version));
-        View letter = Party.letter(this, null);
-        if (letter != null) column.addView(letter);
-        if (Badges.freeStillOpen() && !Mine.hasFree()) column.addView(freeBanner());
-        if (!donateClosed && (!supporter() || bannerAlways())) column.addView(donateBanner());
-        column.addView(gapView());
-
-        if (!ios) column.addView(header(Local.of("Быстрые параметры")));
-        LinearLayout quick = card();
-        quick.addView(liveToggleRow("visibility_off", Local.of("Призрак"), Ghost.on(Ghost.KEY), on -> Ghost.set(Ghost.KEY, on)));
+        LinearLayout hero=new LinearLayout(this){
+            final android.graphics.Paint ink=new android.graphics.Paint(3);
+            @Override protected void dispatchDraw(android.graphics.Canvas c){
+                float x=getWidth()-dp(59),y=getHeight()*.49f;
+                ink.setStyle(android.graphics.Paint.Style.STROKE);
+                ink.setStrokeWidth(dp(1));
+                ink.setColor(0x64dccbff);
+                c.save(); c.rotate(-26,x,y);
+                c.drawOval(x-dp(69),y-dp(16),x+dp(69),y+dp(16),ink);
+                c.restore();
+                ink.setStyle(android.graphics.Paint.Style.FILL);
+                ink.setColor(0xfffaf3ff);
+                android.graphics.Path moon=new android.graphics.Path();
+                moon.addCircle(x,y,dp(31),android.graphics.Path.Direction.CW);
+                android.graphics.Path shadow=new android.graphics.Path();
+                shadow.addCircle(x+dp(12),y-dp(10),dp(28),android.graphics.Path.Direction.CW);
+                moon.op(shadow,android.graphics.Path.Op.DIFFERENCE);
+                c.drawPath(moon,ink);
+                c.drawCircle(x+dp(14),y-dp(12),dp(3),ink);
+                c.drawCircle(x-dp(35),y-dp(31),dp(2),ink);
+                super.dispatchDraw(c);
+            }
+        };
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(20),dp(22),dp(98),dp(22));
+        GradientDrawable sky=new GradientDrawable(GradientDrawable.Orientation.BL_TR,new int[]{0xff130e31,0xff45308a,0xff9063dc});
+        sky.setCornerRadius(dp(30));
+        hero.setBackground(sky);
+        TextView big=label("Moontok");
+        big.setTextColor(0xffffffff);big.setTextSize(32);big.setTypeface(Typeface.DEFAULT_BOLD);
+        hero.addView(big);
+        TextView release=detail(Version.NAME);release.setTextColor(0xffe6dcff);
+        hero.addView(release);
+        hero.setOnClickListener(v->{Cats.tapped(big);developerTap();});
+        hero.setOnLongClickListener(v->{aboutPanel();return true;});
+        View banner=wrap(hero);column.addView(banner);heroView=banner;
+        if(!ios)column.addView(searchField());
+        LinearLayout studio=card();
+        studio.addView(actionRow("palette","MoonStudio","Палитры и макет ленты",
+                ()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),()->{markChanged();rebuild();})));
+        studio.addView(line());
+        studio.addView(actionRow("verified","Moon ID","Мои награды и синхронизация",this::moonPanel));
+        studio.addView(line());
+        LinearLayout pair=row();
+        pair.addView(actionRow("verified","Значки",null,()->openShelf("badges")),grow());
+        pair.addView(actionRow("account_circle","Рамки",null,()->openShelf("frames")),grow());
+        studio.addView(pair);
+        column.addView(wrap(studio));
+        column.addView(header("Быстрые настройки"));
+        LinearLayout quick=card();
+        quick.addView(actionRow("public",Text.REGION,null,this::showCountries));
         quick.addView(line());
-        quick.addView(liveToggleRow("speed", Local.of("Быстрый режим"), DevicePerformance.light(), DevicePerformance::setLight));
+        quick.addView(actionRow("image","Иконка приложения",null,()->openShelf("style")));
         quick.addView(line());
-        quick.addView(liveToggleRow("fast_forward", Local.of("Спонсор-блок"), SponsorBlock.enabled(), on -> SponsorBlock.set(SponsorBlock.KEY_ON, on)));
-        if (MotionCues.available(this)) {
+        quick.addView(liveToggleRow("visibility_off","Призрак",Ghost.on(Ghost.KEY),on->Ghost.set(Ghost.KEY,on)));
+        quick.addView(line());
+        quick.addView(liveToggleRow("speed","Быстрый режим",DevicePerformance.light(),DevicePerformance::setLight));
+        quick.addView(line());
+        quick.addView(liveToggleRow("fast_forward","Спонсор-блок",SponsorBlock.enabled(),on->SponsorBlock.set(SponsorBlock.KEY_ON,on)));
+        if(MotionCues.available(this)){
             quick.addView(line());
-            quick.addView(liveToggleRow("animation", Local.of("Укачивание"), MotionCues.enabled(), on -> MotionCues.setEnabled(this, on)));
+            quick.addView(liveToggleRow("animation","Укачивание",MotionCues.enabled(),on->MotionCues.setEnabled(this,on)));
         }
         column.addView(wrap(quick));
-        column.addView(gapView());
-
-        if (!ios) column.addView(header(Local.of("Внешний вид")));
-        LinearLayout look = card();
-        look.addView(actionRow("view_compact", Text.DESIGN + ": " + Design.name(), null, this::chooseDesign));
-        look.addView(line());
-        look.addView(actionRow("palette", groupName(1), null, () -> openGroup(1)));
-        look.addView(line());
-        look.addView(actionRow("image", Local.of("Значок приложения"), null, () -> openShelf("style")));
-        column.addView(wrap(look));
-        column.addView(gapView());
-
-        if (!ios) column.addView(header(Local.of("Функции")));
-        LinearLayout work = card();
-        work.addView(actionRow("view_compact", Text.FEED, null, () -> openShelf("feed")));
-        work.addView(line());
-        work.addView(actionRow("public", Text.REGION, null, this::showCountries));
-        work.addView(line());
-        work.addView(actionRow("lock", ENTRY_PROTECTION, null, () -> openShelf("applock")));
-        work.addView(line());
-        work.addView(actionRow("eye_open", Local.of("Антивыгорание"), null, () -> openShelf("burn")));
-        column.addView(wrap(work));
-        column.addView(gapView());
-
-        if (!ios) column.addView(header(Local.of("Общение")));
-        LinearLayout talk = card();
-        talk.addView(actionRow("flare", Text.STREAKS, null, () -> openShelf("streaks")));
-        talk.addView(line());
-        talk.addView(actionRow("notifications", Text.NOTIFICATIONS, null, () -> openShelf("notifications")));
-        talk.addView(line());
-        talk.addView(actionRow("extension", groupName(6), null, () -> openGroup(6)));
-        column.addView(wrap(talk));
-        column.addView(gapView());
-
-        if (!ios) column.addView(header(Local.of("Ещё")));
-        LinearLayout more = card();
-        more.addView(actionRow("animation", groupName(8), null, () -> openGroup(8)));
-        more.addView(line());
-        more.addView(actionRow("favorite_border", Text.THANKS, null, this::showThanks));
-        column.addView(wrap(more));
-        column.addView(new View(this), new LinearLayout.LayoutParams(1, dp(ios ? 90 : 24)));
-        if (!ios) return;
+        column.addView(header("Мой Moontok"));
+        String[] glyph={"","palette","group","play_circle","tune","info","extension","chat","flare","lock"};
+        String[] notes={"","Тема, шрифт и иконка приложения","Аккаунт, аватар и имя","Жесты, скорость и кнопки","Загрузки и резервные копии","Версия и обновления","Магазин и установленные плагины","Переписка и оповещения",Text.FUN_NOTE,"Призрак и блокировка"};
+        for(int[] block:new int[][]{{1,2,3},{9,7,4,6,8},{5}}){
+            LinearLayout section=card();
+            if(block[0]==1)section.addView(actionRow("view_compact","Стиль",Design.name(),this::chooseDesign));
+            if(block[0]==9)column.addView(header("Возможности"));
+            if(block[0]==5)column.addView(header("Связь и обновления"));
+            for(int index:block){
+                if(section.getChildCount()>0)section.addView(line());
+                section.addView(actionRow(glyph[index],groupName(index),notes[index],()->openGroup(index)));
+            }
+            if(block[0]==5){
+                section.addView(line());
+                section.addView(actionRow("telegram_plane","Канал Moontok","@Moontokmod",()->open(CHANNEL)));
+                section.addView(line());
+                section.addView(actionRow("public","Исходники","GitHub · zmihasil-dev",()->open("https://github.com/zmihasil-dev/Moontok")));
+                section.addView(line());
+                section.addView(actionRow("favorite_border",Text.THANKS,null,this::showThanks));
+            }
+            column.addView(wrap(section));
+        }
+        column.addView(new View(this),new LinearLayout.LayoutParams(1,dp(ios?96:32)));
+        if(!ios)return;
 
         dock = glassBar();
         root.addView(dock, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
@@ -8367,8 +8374,8 @@ public class SettingsActivity extends Activity {
 
         LinearLayout seg = new LinearLayout(this);
         seg.setOrientation(LinearLayout.HORIZONTAL);
-        String[] keys = {"md3", "glass", "fluent"};
-        String[] names = {"MD3", "Glass", "Fluent"};
+        String[] keys = {"glass", "md3"};
+        String[] names = {"Стекло", "MD3"};
         for (int i = 0; i < keys.length; i++) {
             final String key = keys[i];
             boolean on = key.equals(Design.key());
@@ -8919,8 +8926,7 @@ public class SettingsActivity extends Activity {
         Panel panel=Panel.with(this,skin,Text.DESIGN);
         panel.text(Text.DESIGN_NOTE).section(null);
         panel.option("Material 3","md3".equals(Design.key()),true,()->applyDesign("md3"));
-        panel.option("Liquid Glass","glass".equals(Design.key()),true,()->applyDesign("glass"));
-        panel.option("Fluent","fluent".equals(Design.key()),true,()->applyDesign("fluent"));
+        panel.option("Жидкое стекло","glass".equals(Design.key()),true,()->applyDesign("glass"));
         panel.show();
     }
 

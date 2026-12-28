@@ -1,6 +1,17 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moon ID · Mihasil</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head><body>
 <header><strong><i>☾</i> Moontok</strong><span>Панель владельца · Mihasil</span></header>
 <main><small>MOON ID &nbsp; / &nbsp; НАГРАДЫ</small><h1>Значки и рамки</h1>
+<details class="creator"><summary>＋ Создать значок или рамку</summary>
+<div class="editor"><div><div class="choices"><button id="badgeType" aria-pressed="true">Значок</button><button id="frameType" aria-pressed="false">Рамка</button></div>
+<label>Название<input id="name" maxlength="42" placeholder="Например, Лунный патрон"></label>
+<label>Описание<textarea id="description" rows="2" maxlength="220" placeholder="За что выдаётся награда"></textarea></label>
+<label>Изображение · PNG, JPEG или WebP до 8 МБ<input type="file" id="file" accept="image/png,image/jpeg,image/webp"></label>
+<label id="cutLabel" hidden><input type="checkbox" id="cut" checked> Вырезать прозрачный центр</label>
+</div><div><div id="preview"><canvas width="256" height="256" id="art"></canvas></div>
+<p id="hint">Миниатюра на прозрачном фоне</p>
+<button id="create" class="primary">Создать и опубликовать</button>
+<p id="report" role="status"></p></div></div>
+<p>Картинка, название и описание станут публичными. Чтобы выдать награду, выбери её ниже и укажи UID.</p></details>
 <div class="grid"><section><div class="top"><h2 id="heading">Новая выдача</h2><button id="reset">Очистить</button></div>
 <label for="who">Moon ID или цифровой UID TikTok</label>
 <input id="who" placeholder="MID-… или 123456789" autocomplete="off" maxlength="36">

@@ -17,9 +17,9 @@ try {
     $env:JAVA_TOOL_OPTIONS = '-Dfile.encoding=UTF-8'
     $env:PYTHONUTF8 = '1'
     $python = if (Test-Path 'tools/python/python.exe') { 'tools/python/python.exe' } else { 'python' }
-    & $python -X utf8 -u -m margyt $Apk --work work/alpha -o build/Moontok-alpha4.apk
+    & $python -X utf8 -u -m margyt $Apk --work work/alpha -o build/Moontok-alpha5.apk
     if ($LASTEXITCODE) { throw "Moontok build failed ($LASTEXITCODE)" }
-    Get-FileHash build/Moontok-alpha4.apk
+    Get-FileHash build/Moontok-alpha5.apk
 } finally {
     Pop-Location
 }

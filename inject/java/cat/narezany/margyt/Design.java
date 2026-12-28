@@ -24,7 +24,7 @@ final class Design {
     private Design() {}
 
     /**
-     * The style in use: one of the three built in. Everything that differs between styles reads its numbers here.
+     * The style in use: one of the two built in. Everything that differs between styles reads its numbers here.
      */
     static UiStyle style() {
         UiStyle known=style;
@@ -37,28 +37,28 @@ final class Design {
     }
 
     private static UiStyle builtIn(String key) {
-        return "glass".equals(key)?UiStyle.LIQUID:"fluent".equals(key)?UiStyle.ACRYLIC:UiStyle.MATERIAL;
+        return "glass".equals(key)?UiStyle.LIQUID:UiStyle.MATERIAL;
     }
 
-    /** What is chosen: "md3", "glass", "fluent", or "custom:" and an installed style's id. */
+    /** What is chosen: "md3", "glass". */
     static String key() {
         String known=chosen;
         if(known!=null)return known;
         Context context=Margy.context();
-        if(context==null)return "md3";
-        String saved=context.getSharedPreferences(Margy.PREFS,0).getString(KEY,"md3");
-        chosen=valid(saved)?saved:"md3";
+        if(context==null)return "glass";
+        String saved=context.getSharedPreferences(Margy.PREFS,0).getString(KEY,"glass");
+        chosen=valid(saved)?saved:"glass";
         return chosen;
     }
 
     /** The material the surfaces are made of, which the code that draws them branches on. */
     static String mode() {
         int base=style().base;
-        return base==UiStyle.GLASS?"glass":base==UiStyle.FLUENT?"fluent":"md3";
+        return base==UiStyle.GLASS?"glass":"md3";
     }
 
     static boolean valid(String key) {
-        return "md3".equals(key) || "glass".equals(key) || "fluent".equals(key);
+        return "md3".equals(key) || "glass".equals(key);
     }
     static boolean glass() { return style().base==UiStyle.GLASS; }
     static boolean fluent() { return style().base==UiStyle.FLUENT; }

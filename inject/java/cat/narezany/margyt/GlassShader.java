@@ -120,6 +120,8 @@ final class GlassShader {
                 // childSampleRadius），向外采样必须让输出区覆盖整个外扩录制区——见 draw()
                 // 里的外层合成节点；采样再由 sampleLo/Hi 钳在有内容的范围内
                 float refr = refractPx * (1.0 + 0.6 * press);
+                float lens = 1.0 - sqrt(max(0.0, 1.0 - edge * edge));
+                slope = mix(slope, lens, 0.45);
                 float2 offset = n * (refractDir * slope * refr);
 
                 // 触摸局部液态凸起（手指下方的局部放大：采样向触点收缩）
@@ -222,9 +224,10 @@ final class GlassShader {
                 float glowIn = clamp((-d - 1.0) / 2.0, 0.0, 1.0);
                 float glow = glowIn * pow(clamp(1.0 - (-d - 3.0) / bandW, 0.0, 1.0), 1.5) * cov;
                 float hair = clamp(1.0 - abs(d + 1.0) / 2.0, 0.0, 1.0) * cov;
-                float spec = (hair * 0.70 * (lobeF + lobeB) + glow * 0.10 * lobeF)
+                float spec = (hair * (0.82 * lobeF + 0.42 * lobeB) + glow * 0.19 * lobeF)
                              * specStrength * (1.0 - 0.35 * press);
-                col += float3(spec);
+                col *= 1.0 - 0.09 * max(0.0, n.y) * slope;
+                col += float3(0.94, 0.97, 1.0) * spec;
 
                 col = clamp(col, float3(0.0), float3(1.0));
                 return half4(half3(col * cov), half(cov));

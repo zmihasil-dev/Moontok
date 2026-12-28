@@ -26,15 +26,36 @@ export function service(dir,init=false,push=null){
  // NULL keeps the exact expiry encoded by Alpha 3, including previously published records.
  if(!db.prepare('PRAGMA table_info(events)').all().some(c=>c.name==='expires'))
   db.exec('ALTER TABLE events ADD COLUMN expires INTEGER');
+ if(!db.prepare('PRAGMA table_info(events)').all().some(c=>c.name==='custom'))
+  db.exec("ALTER TABLE events ADD COLUMN custom TEXT NOT NULL DEFAULT '[]'");
+ db.exec('CREATE TABLE IF NOT EXISTS designs(slot INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,title TEXT,description TEXT,image TEXT)');
+ const designs=()=>db.prepare('SELECT * FROM designs ORDER BY slot').all();
+ function create({kind,title,description,image}){
+  if(!['badge','frame'].includes(kind)||typeof title!=='string'||!title.trim()||title.length>42||
+     typeof description!=='string'||!description.trim()||description.length>220)throw Error('Проверь тип, название и описание');
+  if(typeof image!=='string'||image.length>22000||!/^data:image\/webp;base64,[a-zA-Z0-9+/]+=*$/.test(image))throw Error('Выбери другую картинку');
+  const bytes=Buffer.from(image.split(',')[1],'base64');
+  if(bytes.length<30||bytes.toString('ascii',0,4)!=='RIFF'||bytes.toString('ascii',8,12)!=='WEBP')throw Error('Неверное изображение');
+  if(designs().length>=40)throw Error('В этой версии доступно 40 своих наград');
+  if(designs().some(d=>d.kind===kind&&d.title.toLowerCase()===title.trim().toLowerCase()))throw Error('Такое название уже есть');
+  db.prepare('INSERT INTO designs(kind,title,description,image) VALUES(?,?,?,?)').run(kind,title.trim(),description.trim(),image);
+ }
+ function catalog(rows){
+  const items=designs();
+  const awards=rows.filter(r=>r.custom.length).map(r=>[r.code.split('.')[1],r.rev,r.custom]);
+  const body=JSON.stringify({version:2,items,awards,revision:rows[0]?.rev||0});
+  if(Buffer.byteLength(body)>950000)throw Error('Каталог заполнен');
+  return sign('sha256',Buffer.from(body),owner).toString('base64')+'\n'+body;
+ }
  const latest=db.prepare('SELECT * FROM events WHERE rev IN (SELECT MAX(rev) FROM events GROUP BY id) ORDER BY rev DESC');
  const token=randomBytes(32).toString('hex');
  function record(r){
   const expires=r.expires??(r.ts+2592000);
   const payload=['M1','PUB-'+createHash('sha256').update(r.id).digest('hex').slice(0,32).toUpperCase(),r.rev,r.b,r.f,expires].join('.');
-  return {...r,expires,code:payload+'.'+sign('sha256',Buffer.from(payload),owner).toString('base64url')};
+  return {...r,custom:JSON.parse(r.custom),expires,code:payload+'.'+sign('sha256',Buffer.from(payload),owner).toString('base64url')};
  }
  const list=()=>latest.all().map(record);
- function update({id,b,f,rev,hours=720}){
+ function update({id,b,f,rev,hours=720,custom=[]}){
   if(typeof id!=='string')throw Error('Укажите Moon ID');
   id=id.trim().toUpperCase();
   if(!/^MID-[A-F0-9]{32}$/.test(id))id=moon(id);
@@ -42,13 +63,16 @@ export function service(dir,init=false,push=null){
   if((db.prepare('SELECT max(rev) AS n FROM events WHERE id=?').get(id).n||0)!==rev)throw Error('Запись уже существует или обновлена. Откройте её из списка.');
   if(hours!=='forever'&&(!Number.isInteger(hours)||hours<1||hours>876000))
    throw Error('Укажите целое число от 1 часа до 36 500 дней');
+  if(!Array.isArray(custom)||custom.length>40||new Set(custom).size!==custom.length)throw Error('Неверный список');
+  const kinds=new Map(designs().map(d=>[d.slot,d.kind]));
+  if(custom.some(slot=>!kinds.has(slot))||custom.filter(slot=>kinds.get(slot)==='frame').length+(f?1:0)>1)throw Error('Выбери одну рамку');
   const now=Math.floor(Date.now()/1000);
   // Ten digits retain compatibility with the signed M1 format.
-  const expires=(!b&&!f)||hours==='forever'?9999999999:now+hours*3600;
-  db.prepare('INSERT INTO events(id,b,f,ts,expires) VALUES(?,?,?,?,?)').run(id,b,f,now,expires);
+  const expires=(!b&&!f&&!custom.length)||hours==='forever'?9999999999:now+hours*3600;
+  db.prepare('INSERT INTO events(id,b,f,ts,expires,custom) VALUES(?,?,?,?,?,?)').run(id,b,f,now,expires,JSON.stringify(custom));
  }
  const send=(res,status,data,type='application/json')=>{
-  res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"});
+  res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"});
   res.end(typeof data==='string'?data:JSON.stringify(data));
  };
  let busy=false;
@@ -62,26 +86,33 @@ export function service(dir,init=false,push=null){
   }
   if(req.headers.authorization!=='Bearer '+token)return send(res,403,{error:'Откройте панель через запуск от владельца'});
   try{
-   if(req.method==='POST'&&req.url==='/update'&&req.headers['content-type']==='application/json'){
-    let body=''; for await(const part of req){body+=part;if(body.length>2048)throw Error('Слишком много данных')}
+   if(req.method==='GET'&&req.url==='/designs')return send(res,200,designs());
+   if(req.method==='POST'&&['/update','/designs'].includes(req.url)&&req.headers['content-type']==='application/json'){
+    req.setEncoding('utf8');let body=''; for await(const part of req){body+=part;if(body.length>26000)throw Error('Слишком много данных')}
     if(busy)return send(res,409,{error:'Дождитесь публикации'});
-    update(JSON.parse(body));
+    db.exec('BEGIN IMMEDIATE');
+    try{
+     if(req.url==='/designs')create(JSON.parse(body));else update(JSON.parse(body));
+     if(designs().length)catalog(list());
+     db.exec('COMMIT');
+    }catch(error){db.exec('ROLLBACK');throw error}
    }else if(!(req.method==='POST'&&req.url==='/sync')&&!(req.method==='GET'&&req.url==='/list'))return send(res,404,{});
    const rows=list();
    if(req.method==='POST'&&push){
     if(busy)return send(res,409,{error:'Дождитесь публикации'});
     busy=true;
-    try{await push(rows)}catch{res.setHeader('X-Moon-Sync','pending')}
+    try{await push(rows,undefined,designs().length?catalog(rows):null)}catch{res.setHeader('X-Moon-Sync','pending')}
     finally{busy=false}
    }
-   send(res,200,rows);
+   send(res,200,req.url==='/designs'?designs():rows);
   }catch(e){send(res,400,{error:e.message})}
  });
  const feed=createServer((req,res)=>{
+  if(req.method==='GET'&&req.url==='/v2/catalog')return send(res,200,catalog(list()),'text/plain');
   if(req.method!=='GET'||req.url!=='/v1/catalog')return send(res,404,{});
   send(res,200,list().map(r=>r.code).join('\n'),'text/plain');
  });
- return {admin,feed,db,pub,token,list,update};
+ return {admin,feed,db,pub,token,list,update,create,designs,catalog};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const svc=service(process.env.MOON_HOME||join(here,'..','keys','moon'),process.argv.includes('--init'),publish);

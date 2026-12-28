@@ -1353,7 +1353,7 @@ final class Text {
     }
     // The pages of the settings, and what each is for.
     static final String PAGE_STYLE = pick("Стиль и значок", "Стиль і значок", "Style and icon");
-    static final String PAGE_STYLE_NOTE = pick("Material 3, Liquid Glass или Fluent и значок на рабочем столе", "Material 3, Liquid Glass або Fluent і значок на робочому столі", "Material 3, Liquid Glass or Fluent, and the home screen icon");
+    static final String PAGE_STYLE_NOTE = pick("Material 3 или жидкое стекло и значок на рабочем столе", "Material 3 або Liquid Glass і значок на робочому столі", "Material 3 or Liquid Glass, and the home screen icon");
     static final String PAGE_ACCENT_NOTE = pick("Цвет кнопок, вкладок и переключателей", "Колір кнопок, вкладок і перемикачів", "The colour of buttons, tabs and switches");
     static final String MD3_TIKTOK = pick("TikTok в стиле Material 3", "TikTok у стилі Material 3", "TikTok in Material 3 style");
     static final String PAGE_MD3_NOTE = pick("Панель, лента, профиль, входящие и комментарии", "Панель, стрічка, профіль, вхідні й коментарі", "Tab bar, feed, profile, inbox and comments");
@@ -1451,9 +1451,9 @@ final class Text {
             pick("Все функции мода собраны в одном месте: профиль → меню → настройки TikTok → Moontok. Разделы открываются с главной страницы, а поиск сверху находит любую настройку.",
                     "Усі функції мода зібрано в одному місці: профіль → меню → налаштування TikTok → Moontok. Розділи відкриваються з головної сторінки, а пошук угорі знаходить будь-яке налаштування.",
                     "Every feature of the mod lives in one place: profile → menu → TikTok settings → Moontok. Sections open from the main page, and the search at the top finds any setting."),
-            pick("В «Оформлении» выбирается стиль: Material 3, Liquid Glass или Fluent, а ещё акцент, тема и шрифт. Экраны TikTok переделываются под выбранный стиль там же.",
-                    "В «Оформленні» обирається стиль: Material 3, Liquid Glass або Fluent, а ще акцент, тема й шрифт. Екрани TikTok переробляються під обраний стиль там само.",
-                    "Appearance is where you pick the style: Material 3, Liquid Glass or Fluent, plus the accent, theme and font. TikTok's own screens follow the style there too."),
+            pick("В «Оформлении» выбирается стиль: Material 3 или жидкое стекло, а ещё акцент, тема и шрифт. Экраны TikTok переделываются под выбранный стиль там же.",
+                    "В «Оформленні» обирається стиль: Material 3 або Liquid Glass, а ще акцент, тема й шрифт. Екрани TikTok переробляються під обраний стиль там само.",
+                    "Appearance is where you pick the style: Material 3 or Liquid Glass, plus the accent, theme and font. TikTok's own screens follow the style there too."),
             pick("Долгое нажатие на «Поделиться» под видео открывает доп. опции: скачать видео без водяного знака, звук или кадр, скорость и скрыть автора. Скачать можно любое видео, даже если автор запретил.",
                     "Довге натискання на «Поділитися» під відео відкриває дод. опції: завантажити відео без водяного знака, звук або кадр, швидкість і приховати автора. Завантажити можна будь-яке відео, навіть якщо автор заборонив.",
                     "A long press on Share under a video opens more options: download the video without a watermark, the sound or a frame, the speed and hiding the author. Any video can be saved, even when its author turned that off."),

@@ -32,6 +32,8 @@ final class MoonId {
     }
     static Frames.Frame frame(String uid){
         MoonGrant g=lookup(uid);
+        MoonCatalog catalog=MoonCatalog.current;
+        for(int slot:catalog.held(g))if(catalog.frames[slot]!=null)return catalog.frames[slot];
         return g==null||g.frame==0?null:RINGS[g.frame-1];
     }
     static final String DEFAULT="https://raw.githubusercontent.com/zmihasil-dev/Moontok/awards/v1/catalog";
@@ -43,6 +45,7 @@ final class MoonId {
         Net.away("moon-load",()->{
             try(InputStream in=c.getAssets().open("moontok/owner.pub")){
                 key=Base64.decode(read(in),Base64.DEFAULT);
+                try{MoonCatalog.install(prefs.getString("designs",""),key);}catch(Exception ignored){}
                 for(Map.Entry<String,?> entry:prefs.getAll().entrySet())
                     if(entry.getKey().startsWith("PUB-"))try{merge((String)entry.getValue(),false);}catch(Exception ignored){}
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(new Runnable(){
@@ -73,7 +76,7 @@ final class MoonId {
             MoonGrant g=merge(line,true);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(Frames::refresh);
             if(!g.valid())return "Срок кода истёк";
-            return g.badges==0&&g.frame==0?"Награды отозваны":"Коллекция обновлена";
+            return "Коллекция обновлена";
         }catch(Exception e){return "Код устарел или подпись неверна";}
     }
     private static String read(InputStream in)throws IOException{
@@ -106,12 +109,32 @@ final class MoonId {
                 }
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(Frames::refresh);
                 prefs.edit().putString("url",address).apply();
+                conn.disconnect();
+                conn=(HttpURLConnection)new URL(address.replace("/v1/catalog","/v2/catalog")).openConnection();
+                conn.setUseCaches(false);conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(8000);conn.setReadTimeout(10000);
+                int status=conn.getResponseCode();
+                if(status==200){
+                    try(InputStream in=conn.getInputStream()){body=read(in);}
+                    if(!body.equals(prefs.getString("designs",""))||MoonCatalog.current.images.isEmpty()){
+                        MoonCatalog.install(body,key);
+                        prefs.edit().putString("designs",body).apply();
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(Frames::refresh);
+                    }
+                }else if(status!=404||!MoonCatalog.current.images.isEmpty())throw new IOException();
                 if(done!=null)Screen.say("Каталог обновлён");
             }catch(Exception e){if(done!=null)Screen.say("Не удалось проверить каталог");}
             finally{syncing.set(false);if(conn!=null)conn.disconnect();if(done!=null)done.run();}
         });
     }
+    private static Path polygon(int[] points){
+        Path path=new Path();
+        path.moveTo(points[0],points[1]);
+        for(int i=2;i<points.length;i+=2)path.lineTo(points[i],points[i+1]);
+        path.close();
+        return path;
+    }
     static synchronized Bitmap image(String name){
+        if(name.startsWith("moon:x"))return MoonCatalog.current.images.get(name);
         if(art.containsKey(name))return art.get(name);
         if(!name.matches("moon:[br][012]"))return null;
         int n=name.charAt(6)-'0';
@@ -124,9 +147,20 @@ final class MoonId {
             p.setStrokeWidth(3);c.drawCircle(128,128,118,p);
             for(int i=0;i<4+n*2;i++){c.drawCircle(128,15,8,p);c.rotate(360f/(4+n*2),128,128);}
         }else{
-            c.drawCircle(128,128,119,p);p.setShader(null);p.setColor(0xff1a1033);
-            p.setTextAlign(Paint.Align.CENTER);p.setTextSize(155);p.setFakeBoldText(true);
-            c.drawText(new String[]{"☾","M","★"}[n],128,180,p);
+            int[][] silhouettes={{16, 56, 77, 101, 128, 20, 179, 101, 240, 56, 211, 197, 192, 218, 64, 218, 45, 197}, {128, 12, 231, 51, 219, 153, 190, 199, 128, 244, 66, 199, 37, 153, 25, 51}, {128, 9, 161, 80, 243, 92, 184, 151, 201, 235, 128, 194, 55, 235, 72, 151, 13, 92, 95, 80}};
+            int[][] gems={{128, 106, 158, 144, 128, 182, 98, 144}, {63, 124, 84, 104, 114, 134, 176, 70, 197, 91, 114, 178}, {128, 68, 143, 112, 182, 128, 143, 143, 128, 189, 113, 143, 74, 128, 113, 112}};
+            Path shape=polygon(silhouettes[n]);
+            p.setShader(null);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setStyle(Paint.Style.FILL_AND_STROKE);
+            p.setStrokeWidth(12);
+            p.setColor(0xff29164c);
+            c.save();c.translate(0,5);c.drawPath(shape,p);c.restore();
+            p.setShader(new LinearGradient(55,20,164,215,new int[]{0xffffffff,color,color,0xff653bb3},new float[]{0f,.4f,.63f,1f},Shader.TileMode.CLAMP));
+            p.setStrokeWidth(5);c.drawPath(shape,p);
+            p.setShader(null);
+            p.setColor(0xff24133e);
+            c.drawPath(polygon(gems[n]),p);
         }
         art.put(name,out);return out;
     }

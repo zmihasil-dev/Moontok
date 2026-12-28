@@ -11,13 +11,16 @@ function api(args,input){
   child.stdout.on('data',chunk=>{result+=chunk});
   child.stderr.resume();child.on('error',fail);child.stdin.on('error',fail);
   child.on('close',code=>{
-   if(code!==0)return fail(Error('GitHub CLI'));
+   if(code!==0){
+    try{if(String(JSON.parse(result).status)==='404')return fail(Error('missing'))}catch{}
+    return fail(Error('GitHub CLI'));
+   }
    try{ok(JSON.parse(result))}catch(e){fail(e)}
   });
   child.stdin.end(input?JSON.stringify(input):undefined);
  });
 }
-export async function publish(rows,remote=api){
+export async function publish(rows,remote=api,extra=null){
  const file=await remote([endpoint+'?ref=awards']);
  if(!file.content||!file.sha)throw Error('catalog');
  const previous=Buffer.from(file.content,'base64').toString('utf8').trim().split('\n');
@@ -35,6 +38,20 @@ export async function publish(rows,remote=api){
  const content=['# Moon ID v1',...rows.map(r=>r.code)].join('\n')+'\n';
  if(Buffer.byteLength(content)>960000)throw Error('catalog full');
  const encoded=Buffer.from(content).toString('base64');
+ if(extra){
+  const address=endpoint.replace('/v1/', '/v2/');
+  let old;
+  try{old=await remote([address+'?ref=awards'])}catch(e){if(e.message!=='missing')throw e}
+  const before=old?Buffer.from(old.content,'base64').toString('utf8').split('\n')[1]:'';
+  const after=extra.split('\n')[1];
+  if(before!==after){
+   if(before){
+    const a=JSON.parse(before),b=JSON.parse(after);
+    if(a.revision>b.revision||a.items.some((item,i)=>JSON.stringify(item)!==JSON.stringify(b.items[i])))throw Error('stale designs');
+   }
+   await remote([address,'-X','PUT','--input','-'],{branch:'awards',message:'Update signed Moon ID designs',...(old?{sha:old.sha}:{}),content:Buffer.from(extra).toString('base64')});
+  }
+ }
  if(encoded===file.content.replace(/\s/g,''))return;
  await remote([endpoint,'-X','PUT','--input','-'],{branch:'awards',message:'Update signed Moon ID catalog',sha:file.sha,content:encoded});
 }

@@ -152,7 +152,7 @@ public static final String KEY = "badges_on";
      */
     private static final char FIRST = pick();
 
-    private static final int MOST = 67;
+    private static final int MOST = 107;
 
     private static char pick() {
         // U+E000..U+F8FF is the private-use area. Room for the badges and for
@@ -204,9 +204,12 @@ public static final String KEY = "badges_on";
     public static Badge[] of(String uid) {
         Badge[] base=original(uid);
         MoonGrant grant=MoonId.lookup(uid);
-        if(grant==null||grant.badges==0)return base;
+        if(grant==null)return base;
         java.util.List<Badge> both=new java.util.ArrayList<>();
         for(int i=0;i<3;i++)if((grant.badges&(1<<i))!=0)both.add(MoonId.MARKS[i]);
+        MoonCatalog catalog=MoonCatalog.current;
+        for(int slot:catalog.held(grant))if(catalog.badges[slot]!=null)both.add(catalog.badges[slot]);
+        if(both.isEmpty())return base;
         if(base!=null)java.util.Collections.addAll(both,base);
         return both.toArray(new Badge[0]);
     }
@@ -257,6 +260,8 @@ public static final String KEY = "badges_on";
         Badge[] list = numbered;
         StringBuilder out = new StringBuilder(held.length);
         for (Badge badge : held) {
+            Badges.Badge[] extra=MoonCatalog.current.badges;
+            for(int n=1;n<extra.length;n++)if(badge==extra[n])out.append((char)(FIRST+66+n));
             for(int n=0;n<3;n++)if(badge==MoonId.MARKS[n])out.append((char)(FIRST+64+n));
             for (int i = 0; i < list.length; i++) {
                 if (list[i] == badge) {
@@ -276,6 +281,7 @@ public static final String KEY = "badges_on";
     public static Badge byMark(char c) {
         Badge[] list = numbered;
         int at = c - FIRST;
+        if(at>=67&&at<MOST)return MoonCatalog.current.badges[at-66];
         if(at>=64&&at<67)return MoonId.MARKS[at-64];
         return at >= 0 && at < list.length ? list[at] : null;
     }
