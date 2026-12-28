@@ -73,9 +73,7 @@ final class Md3 {
 
     private static boolean on(int which) {
         if (Version.LITE) return false;
-        // the rounded icons are gone from the settings since 2.1.0, and with them
-        // the icons themselves, for whoever had switched them on
-        if (which == ICONS) return false;
+        if (which == ICONS) return MoonShapes.any();
         Boolean known = ON[which];
         if (known != null) return known;
         Context context = Margy.context();
@@ -465,7 +463,7 @@ final class Md3 {
     private static final String[] GLYPHS = {LIKE, COMMENT, SAVE, SHARE};
     private static final android.graphics.Path[] DRAWN = new android.graphics.Path[GLYPHS.length];
 
-    private static android.graphics.Path glyph(int which) {
+    static android.graphics.Path glyph(int which) {
         android.graphics.Path known = DRAWN[which];
         if (known != null) return known;
         final android.graphics.Path path = new android.graphics.Path();
@@ -493,8 +491,10 @@ final class Md3 {
         final int which;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+        private android.graphics.Path shape;
         Glyph(int which) {
             this.which = which;
+            shape = MoonShapes.forButton(which);
             paint.setColor(0xFFFFFFFF);
         }
 
@@ -509,7 +509,7 @@ final class Md3 {
             // the share arrow is Google's reply arrow, turned to point the other way
             if (which == 3) canvas.scale(-1f, 1f, side / 2f, 0f);
             canvas.scale(side / 24f, side / 24f);
-            canvas.drawPath(glyph(which), paint);
+            canvas.drawPath(shape==null?glyph(which):shape, paint);
             canvas.restoreToCount(saved);
         }
 
@@ -554,7 +554,7 @@ final class Md3 {
                 }
                 if (tuxPicture == null) return;
                 Object inside = tuxPicture.get(shown);
-                boolean on = on(ICONS);
+                boolean on = MoonShapes.forButton(which)!=null;
                 if (on && inside instanceof Drawable && !(inside instanceof Glyph)) {
                     synchronized (HELD) {
                         HELD.put(shown, (Drawable) inside);
@@ -563,6 +563,13 @@ final class Md3 {
                     ours.setBounds(((Drawable) inside).getBounds());
                     tuxPicture.set(shown, ours);
                     shown.invalidateSelf();
+                } else if (on && inside instanceof Glyph) {
+                    Glyph current=(Glyph)inside;
+                    android.graphics.Path next=MoonShapes.forButton(which);
+                    if(current.shape!=next){
+                        current.shape=next;
+                        shown.invalidateSelf();
+                    }
                 } else if (!on && inside instanceof Glyph) {
                     Drawable before;
                     synchronized (HELD) {

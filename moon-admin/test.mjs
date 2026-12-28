@@ -129,3 +129,24 @@ assert.deepEqual(JSON.parse(reopened.catalog(reopened.list()).split('\n')[1]).aw
 reopened.db.close();
 console.log('OK: custom designs, UID, signed feed, publication, restart, revoke');
 }
+
+{
+ const admin=service(mkdtempSync(join(tmpdir(),'moon-order-')),true);
+ const initial={id:'123456789',b:7,f:0,hours:48,rev:0};
+ admin.update(initial);
+ const [first]=admin.list();
+ const places=[['moon_badge1',1],['moon_badge0',3],['moon_badge2',0]];
+ const edit={...initial,rev:first.rev,hours:'forever',layoutOnly:true,places};
+ assert.throws(()=>admin.update({...edit,b:1,places:[]}));
+ assert.throws(()=>admin.update({...edit,places:[['moon_badge1',2],['moon_badge2',2]]}));
+ assert.throws(()=>admin.update({...edit,places:[['moon_custom5',1]]}));
+ admin.update(edit);
+ const [last]=admin.list();
+ assert.equal(first.expires,last.expires);
+ assert.equal(first.ts,last.ts);
+ assert.deepEqual(JSON.parse(admin.catalog([last]).split('\n')[1]).layouts,[[last.code.split('.')[1],last.rev,places]]);
+ admin.update({...initial,b:0,rev:last.rev});
+ assert.deepEqual(JSON.parse(admin.catalog(admin.list()).split('\n')[1]).layouts,[]);
+ admin.db.close();
+ console.log('OK: signed badge placement, hiding, unchanged expiry, revocation');
+}

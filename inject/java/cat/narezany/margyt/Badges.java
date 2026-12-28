@@ -210,8 +210,56 @@ public static final String KEY = "badges_on";
         MoonCatalog catalog=MoonCatalog.current;
         for(int slot:catalog.held(grant))if(catalog.badges[slot]!=null)both.add(catalog.badges[slot]);
         if(both.isEmpty())return base;
-        if(base!=null)java.util.Collections.addAll(both,base);
-        return both.toArray(new Badge[0]);
+        Map<String,Integer> places=catalog.layout(grant);
+        if(uid.equals(Account.liveId())){
+            Map<String,Integer> local=localPlaces(grant);
+            if(!local.isEmpty())places=local;
+        }
+        return MoonOrder.merge(both,base==null?java.util.Collections.<Badge>emptyList():java.util.Arrays.asList(base),
+                places,badge->badge.id).toArray(new Badge[0]);
+    }
+
+    private static String layoutKey(MoonGrant g){return "layout."+g.id;}
+    private static volatile MoonGrant cachedGrant;
+    private static volatile Map<String,Integer> cachedPlaces;
+    static synchronized Map<String,Integer> localPlaces(MoonGrant g){
+        if(cachedGrant==g&&cachedPlaces!=null)return cachedPlaces;
+        Map<String,Integer> result=new HashMap<>();
+        try{
+            JSONObject stored=new JSONObject(Margy.context().getSharedPreferences("moon_positions",0).getString(layoutKey(g),"{}"));
+            if(stored.optLong("rev")==g.revision){
+                JSONObject places=stored.getJSONObject("places");
+                java.util.Iterator<String> ids=places.keys();
+                while(ids.hasNext()){
+                    String id=ids.next();
+                    int value=places.getInt(id);
+                    if(value>=0&&value<=107)result.put(id,value);
+                }
+            }
+        }catch(Exception ignored){}
+        cachedGrant=g;
+        cachedPlaces=java.util.Collections.unmodifiableMap(result);
+        return cachedPlaces;
+    }
+    static synchronized void savePlaces(MoonGrant g,Map<String,Integer> positions){
+        if(g==null||g!=MoonId.lookup(Account.liveId())){Screen.say("Обнови список наград");return;}
+        try{
+            android.content.SharedPreferences.Editor e=Margy.context().getSharedPreferences("moon_positions",0).edit();
+            if(positions.isEmpty())e.remove(layoutKey(g));
+            else e.putString(layoutKey(g),new JSONObject().put("rev",g.revision).put("places",new JSONObject(positions)).toString());
+            e.apply();
+            cachedGrant=null;
+            cachedPlaces=null;
+        }catch(Exception ignored){Screen.say("Не удалось сохранить порядок");}
+    }
+    static java.util.List<Badge> forPlacement(MoonGrant g){
+        java.util.List<Badge> result=new java.util.ArrayList<>();
+        Badge[] visible=of(Account.liveId());
+        if(visible!=null)java.util.Collections.addAll(result,visible);
+        for(int i=0;i<3;i++)if((g.badges&(1<<i))!=0&&!result.contains(MoonId.MARKS[i]))result.add(MoonId.MARKS[i]);
+        MoonCatalog catalog=MoonCatalog.current;
+        for(int i:catalog.held(g))if(catalog.badges[i]!=null&&!result.contains(catalog.badges[i]))result.add(catalog.badges[i]);
+        return result;
     }
 
     private static Badge[] original(String uid) {

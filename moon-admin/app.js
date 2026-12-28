@@ -17,7 +17,26 @@ function duration(){
  return forever?'forever':valid?hours:null;
 }
 $('unit').onchange=duration;$('amount').oninput=duration;duration();
+let places=new Map();
+function picked(){
+ return names.map((title,i)=>['moon_badge'+i,title]).filter((item,i)=>b&(1<<i))
+  .concat(designs.filter(d=>d.kind==='badge'&&custom.includes(d.slot)).map(d=>['moon_custom'+d.slot,d.title]));
+}
+function renderPositions(){
+ const chosen=picked();
+ $('placement').hidden=!chosen.length;
+ $('saveOrder').hidden=$('orderNote').hidden=!rev;
+ $('positions').replaceChildren();
+ for(const [id,title] of chosen){
+  const row=document.createElement('label'),field=document.createElement('input');
+  field.type='number';field.min=0;field.max=107;field.placeholder='Авто';
+  field.value=places.get(id)??'';
+  field.oninput=()=>{if(field.value==='')places.delete(id);else places.set(id,field.valueAsNumber)};
+  row.append(title,field);$('positions').append(row);
+ }
+}
 function render(){
+ renderPositions();
  for(const [key,items] of [['badges',names],['frames',frames]]){
   const badges=key==='badges';
   $(key).replaceChildren();
@@ -57,32 +76,35 @@ function render(){
  if(!$('users').children.length)$('users').textContent=rows.length?'Нет совпадений':'Пока никому не выданы награды.';
 }
 function select(r){
+ places=new Map(r?.places||[]);
  const active=r&&(r.b||r.f||r.custom.length);
  const hours=active?(r.expires-r.ts)/3600:720;
  $('unit').value=active&&r.expires===9999999999?'forever':hours%24?'hours':'days';
  $('amount').value=$('unit').value==='forever'?30:hours%24?hours:hours/24;
  duration();
  custom=[...(r?.custom||[])];rev=r?.rev||0;b=r?.b||0;f=r?.f||0;$('who').value=r?.id||'';
- $('result').hidden=!r;$('code').value=r?.code||'';$('status').textContent='';render();
+ $('result').open=false;$('result').hidden=!r||!(r.b||r.f);$('code').value=r?.code||'';$('status').textContent='';render();
 }
 async function request(data){
  const res=await fetch(data==='sync'?'/sync':data?'/update':'/list',{method:data?'POST':'GET',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
  const json=await res.json();if(!res.ok)throw Error(json.error||'Ошибка запроса');
  rows=json;render();return res.headers.get('X-Moon-Sync')!=='pending';
 }
-async function submit(revoke){
- const hours=revoke?'forever':duration();
+async function submit(revoke,layoutOnly=false){
+ const hours=revoke||layoutOnly?'forever':duration();
  if(hours===null){$('amount').focus();return}
  if(!revoke&&!b&&!f&&!custom.length){$('status').textContent='Выбери награды или нажми «Отозвать всё»';return}
  if(revoke&&!confirm('Отозвать все награды '+$('who').value+'?'))return;
- $('save').disabled=true;
+ $('save').disabled=$('saveOrder').disabled=true;
  try{
-  const online=await request({id:$('who').value,b:revoke?0:b,f:revoke?0:f,custom:revoke?[]:custom,rev,hours});
-  select(rows[0]);$('status').textContent=online?'Опубликовано. Обновление у пользователей займёт несколько минут.':'Сохранено только локально. Проверь вход в GitHub CLI и нажми «Синхронизировать».';
+  const positionList=revoke?[]:picked().filter(([key])=>places.has(key)).map(([key])=>[key,places.get(key)]);
+  const online=await request({places:positionList,layoutOnly,id:$('who').value,b:revoke?0:b,f:revoke?0:f,custom:revoke?[]:custom,rev,hours});
+  select(rows[0]);$('status').textContent=online?'Опубликовано. Синхронизация автоматическая, обычно в течение нескольких минут. Получателю не нужно вводить код.':'Сохранено только локально. Проверь вход в GitHub CLI и нажми «Синхронизировать».';
  }catch(e){$('status').textContent=e.message}
- finally{$('save').disabled=false}
+ finally{$('save').disabled=$('saveOrder').disabled=false}
 }
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);$('status').textContent='Код скопирован'}catch{$('code').select()}};
+$('saveOrder').onclick=()=>submit(false,true);
 $('save').onclick=()=>submit(false);$('revoke').onclick=()=>submit(true);
 $('search').oninput=render;$('reset').onclick=()=>select(null);
 loadDesigns().then(()=>request()).catch(e=>$('status').textContent=e.message);

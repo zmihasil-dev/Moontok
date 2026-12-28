@@ -28,6 +28,8 @@ export function service(dir,init=false,push=null){
   db.exec('ALTER TABLE events ADD COLUMN expires INTEGER');
  if(!db.prepare('PRAGMA table_info(events)').all().some(c=>c.name==='custom'))
   db.exec("ALTER TABLE events ADD COLUMN custom TEXT NOT NULL DEFAULT '[]'");
+ if(!db.prepare('PRAGMA table_info(events)').all().some(c=>c.name==='places'))
+  db.exec("ALTER TABLE events ADD COLUMN places TEXT NOT NULL DEFAULT '[]'");
  db.exec('CREATE TABLE IF NOT EXISTS designs(slot INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,title TEXT,description TEXT,image TEXT)');
  const designs=()=>db.prepare('SELECT * FROM designs ORDER BY slot').all();
  function create({kind,title,description,image}){
@@ -43,7 +45,8 @@ export function service(dir,init=false,push=null){
  function catalog(rows){
   const items=designs();
   const awards=rows.filter(r=>r.custom.length).map(r=>[r.code.split('.')[1],r.rev,r.custom]);
-  const body=JSON.stringify({version:2,items,awards,revision:rows[0]?.rev||0});
+  const layouts=rows.filter(r=>r.places.length).map(r=>[r.code.split('.')[1],r.rev,r.places]);
+  const body=JSON.stringify({version:2,items,awards,layouts,revision:rows[0]?.rev||0});
   if(Buffer.byteLength(body)>950000)throw Error('Каталог заполнен');
   return sign('sha256',Buffer.from(body),owner).toString('base64')+'\n'+body;
  }
@@ -52,10 +55,10 @@ export function service(dir,init=false,push=null){
  function record(r){
   const expires=r.expires??(r.ts+2592000);
   const payload=['M1','PUB-'+createHash('sha256').update(r.id).digest('hex').slice(0,32).toUpperCase(),r.rev,r.b,r.f,expires].join('.');
-  return {...r,custom:JSON.parse(r.custom),expires,code:payload+'.'+sign('sha256',Buffer.from(payload),owner).toString('base64url')};
+  return {...r,places:JSON.parse(r.places),custom:JSON.parse(r.custom),expires,code:payload+'.'+sign('sha256',Buffer.from(payload),owner).toString('base64url')};
  }
  const list=()=>latest.all().map(record);
- function update({id,b,f,rev,hours=720,custom=[]}){
+ function update({id,b,f,rev,hours=720,custom=[],places=[],layoutOnly=false}){
   if(typeof id!=='string')throw Error('Укажите Moon ID');
   id=id.trim().toUpperCase();
   if(!/^MID-[A-F0-9]{32}$/.test(id))id=moon(id);
@@ -66,10 +69,23 @@ export function service(dir,init=false,push=null){
   if(!Array.isArray(custom)||custom.length>40||new Set(custom).size!==custom.length)throw Error('Неверный список');
   const kinds=new Map(designs().map(d=>[d.slot,d.kind]));
   if(custom.some(slot=>!kinds.has(slot))||custom.filter(slot=>kinds.get(slot)==='frame').length+(f?1:0)>1)throw Error('Выбери одну рамку');
-  const now=Math.floor(Date.now()/1000);
+  const allowed=[0,1,2].filter(i=>b&(1<<i)).map(i=>'moon_badge'+i)
+   .concat(custom.filter(i=>kinds.get(i)==='badge').map(i=>'moon_custom'+i));
+  if(!Array.isArray(places)||places.length>allowed.length||places.some(p=>!Array.isArray(p)||p.length!==2||
+    !allowed.includes(p[0])||!Number.isInteger(p[1])||p[1]<0||p[1]>107)||
+    new Set(places.map(p=>p[0])).size!==places.length)throw Error('Проверь позиции значков');
+  const visible=places.filter(p=>p[1]>0);
+  if(new Set(visible.map(p=>p[1])).size!==visible.length)throw Error('Укажи разные места для видимых значков');
+  let prior;
+  if(layoutOnly){
+   prior=db.prepare('SELECT * FROM events WHERE id=? AND rev=?').get(id,rev);
+   if(!prior||prior.b!==b||prior.f!==f||prior.custom!==JSON.stringify(custom))
+    throw Error('Набор изменился. Для нового набора используй выдачу наград.');
+  }
+  const now=prior?.ts??Math.floor(Date.now()/1000);
   // Ten digits retain compatibility with the signed M1 format.
   const expires=(!b&&!f&&!custom.length)||hours==='forever'?9999999999:now+hours*3600;
-  db.prepare('INSERT INTO events(id,b,f,ts,expires,custom) VALUES(?,?,?,?,?,?)').run(id,b,f,now,expires,JSON.stringify(custom));
+  db.prepare('INSERT INTO events(id,b,f,ts,expires,custom,places) VALUES(?,?,?,?,?,?,?)').run(id,b,f,now,prior?(prior.expires??(prior.ts+2592000)):expires,JSON.stringify(custom),JSON.stringify(places));
  }
  const send=(res,status,data,type='application/json')=>{
   res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"});
@@ -93,7 +109,7 @@ export function service(dir,init=false,push=null){
     db.exec('BEGIN IMMEDIATE');
     try{
      if(req.url==='/designs')create(JSON.parse(body));else update(JSON.parse(body));
-     if(designs().length)catalog(list());
+     catalog(list());
      db.exec('COMMIT');
     }catch(error){db.exec('ROLLBACK');throw error}
    }else if(!(req.method==='POST'&&req.url==='/sync')&&!(req.method==='GET'&&req.url==='/list'))return send(res,404,{});
@@ -101,7 +117,7 @@ export function service(dir,init=false,push=null){
    if(req.method==='POST'&&push){
     if(busy)return send(res,409,{error:'Дождитесь публикации'});
     busy=true;
-    try{await push(rows,undefined,designs().length?catalog(rows):null)}catch{res.setHeader('X-Moon-Sync','pending')}
+    try{await push(rows,undefined,catalog(rows))}catch{res.setHeader('X-Moon-Sync','pending')}
     finally{busy=false}
    }
    send(res,200,req.url==='/designs'?designs():rows);

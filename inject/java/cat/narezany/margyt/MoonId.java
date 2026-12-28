@@ -9,10 +9,10 @@ import java.util.*;
 
 final class MoonId {
     static final Badges.Badge[] MARKS={
-        badge(0,"Основатель",0xff62b1eb),badge(1,"Команда",0xff28cbbd),badge(2,"Звезда",0xffffaa2b)};
+        badge(0,"Основатель"),badge(1,"Команда"),badge(2,"Звезда")};
     static final Frames.Frame[] RINGS={ring(0,"Затмение"),ring(1,"Аврора"),ring(2,"Солнце")};
-    private static Badges.Badge badge(int n,String name,int c){
-        return new Badges.Badge("moon_badge"+n,"moon:b"+n,c,name,"Значок Moontok · выдан Mihasil","");
+    private static Badges.Badge badge(int n,String name){
+        return new Badges.Badge("moon_badge"+n,"moon:b"+n,0,name,"Значок Moontok · выдан Mihasil","");
     }
     private static Frames.Frame ring(int n,String name){
         return new Frames.Frame("moon_ring"+n,"moon:r"+n,1.21f,0f,name,"Рамка Moontok",Collections.emptyMap());
@@ -74,7 +74,7 @@ final class MoonId {
             String id=MoonGrant.ref(current());
             if(id.isEmpty()||!line.startsWith("M1."+id+"."))return "Код не для текущего Moon ID";
             MoonGrant g=merge(line,true);
-            new android.os.Handler(android.os.Looper.getMainLooper()).post(Frames::refresh);
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{Frames.refresh();Badges.tellNow();});
             if(!g.valid())return "Срок кода истёк";
             return "Коллекция обновлена";
         }catch(Exception e){return "Код устарел или подпись неверна";}
@@ -107,7 +107,7 @@ final class MoonId {
                     if(old!=null && (old.code.equals(code)||fields.length==7&&old.revision>=Long.parseLong(fields[2])))continue;
                     merge(code,true);
                 }
-                new android.os.Handler(android.os.Looper.getMainLooper()).post(Frames::refresh);
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{Frames.refresh();Badges.tellNow();});
                 prefs.edit().putString("url",address).apply();
                 conn.disconnect();
                 conn=(HttpURLConnection)new URL(address.replace("/v1/catalog","/v2/catalog")).openConnection();
@@ -115,10 +115,10 @@ final class MoonId {
                 int status=conn.getResponseCode();
                 if(status==200){
                     try(InputStream in=conn.getInputStream()){body=read(in);}
-                    if(!body.equals(prefs.getString("designs",""))||MoonCatalog.current.images.isEmpty()){
+                    if(!body.equals(prefs.getString("designs",""))){
                         MoonCatalog.install(body,key);
                         prefs.edit().putString("designs",body).apply();
-                        new android.os.Handler(android.os.Looper.getMainLooper()).post(Frames::refresh);
+                        new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{Frames.refresh();Badges.tellNow();});
                     }
                 }else if(status!=404||!MoonCatalog.current.images.isEmpty())throw new IOException();
                 if(done!=null)Screen.say("Каталог обновлён");
@@ -140,7 +140,7 @@ final class MoonId {
         int n=name.charAt(6)-'0';
         Bitmap out=Bitmap.createBitmap(256,256,Bitmap.Config.ARGB_8888);
         Canvas c=new Canvas(out); Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-        int color=MARKS[n].colour;
+        int color=new int[]{0xff62b1eb,0xff28cbbd,0xffffaa2b}[n];
         p.setColor(color);
         if(name.charAt(5)=='r'){
             p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(10);c.drawCircle(128,128,109,p);

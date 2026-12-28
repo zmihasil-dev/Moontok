@@ -11,11 +11,11 @@ def verify(path):
             raise RuntimeError("CRC failed: " + broken)
         dex = [name for name in apk.namelist() if re.fullmatch(r"classes\d*\.dex", name)]
         code = apk.read(max(dex, key=lambda n:int(n[7:-4] or '1')))
-        for label in ('MoonId','MoonGrant','MoonStudio','MoonCode','MoonPalette','SettingsActivity','Region'):
+        for label in ('MoonId','MoonGrant','MoonShapeEditor','MoonShapes','MoonStudio','MoonCode','MoonPalette','SettingsActivity','Region'):
             marker = ('Lcat/narezany/margyt/' + label + ';').encode()
             if marker not in code:
                 raise RuntimeError("Missing class " + label)
-        for marker in ('MOON1','@Mihasil_rbx','@narezany','Moonlight','Moonrise Alpha 5'):
+        for marker in ('MOON1','@Mihasil_rbx','@narezany','Moonlight','Moonrise Alpha 6'):
             if marker.encode() not in code:
                 raise RuntimeError("Missing marker " + marker)
         print(f"CRC OK, {len(dex)} dex files, MoonStudio and region module present")

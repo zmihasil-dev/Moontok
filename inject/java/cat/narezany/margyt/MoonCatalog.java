@@ -15,6 +15,11 @@ final class MoonCatalog {
     final Frames.Frame[] frames=new Frames.Frame[41];
     final Map<String,Bitmap> images=new HashMap<>();
     private final Map<String,List<Integer>> awards=new HashMap<>();
+    private final Map<String,Map<String,Integer>> layouts=new HashMap<>();
+    Map<String,Integer> layout(MoonGrant grant){
+        Map<String,Integer> places=layouts.get(grant.id+"."+grant.revision);
+        return places==null?Collections.emptyMap():places;
+    }
     private long revision;
     private MoonCatalog(){}
     List<Integer> held(MoonGrant grant){
@@ -52,7 +57,7 @@ final class MoonCatalog {
             }
             next.images.put(path,bitmap);
             String kind=d.getString("kind");
-            if("badge".equals(kind))next.badges[slot]=new Badges.Badge("moon_custom"+slot,path,0xff489ec6,title,note,"");
+            if("badge".equals(kind))next.badges[slot]=new Badges.Badge("moon_custom"+slot,path,0,title,note,"");
             else if("frame".equals(kind))next.frames[slot]=new Frames.Frame("moon_custom"+slot,path,1.21f,0f,title,note,Collections.emptyMap());
             else throw new JSONException("kind");
         }
@@ -66,6 +71,18 @@ final class MoonCatalog {
                 slots.add(slot);
             }
             next.awards.put(row.getString(0)+"."+row.getLong(1),slots);
+        }
+        JSONArray layouts=json.optJSONArray("layouts");
+        if(layouts!=null)for(int i=0;i<layouts.length();i++){
+            JSONArray row=layouts.getJSONArray(i),pairs=row.getJSONArray(2);
+            Map<String,Integer> places=new HashMap<>();
+            for(int j=0;j<pairs.length();j++){
+                JSONArray pair=pairs.getJSONArray(j);
+                int place=pair.getInt(1);
+                if(place<0||place>107)throw new JSONException("position");
+                places.put(pair.getString(0),place);
+            }
+            next.layouts.put(row.getString(0)+"."+row.getLong(1),places);
         }
         current=next;
     }

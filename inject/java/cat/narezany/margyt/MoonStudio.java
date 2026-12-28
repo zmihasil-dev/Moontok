@@ -25,6 +25,7 @@ final class MoonStudio {
     private final String[] titles = {"Фон","Текст","Акцент","Ник","Навигация","Активная вкладка"};
     private final int[] draft = new int[6];
     private final LinearLayout body;
+    private final LinearLayout shapes;
 
     MoonStudio(Activity activity, Picker editor, Runnable changed) {
         host = activity;
@@ -43,6 +44,9 @@ final class MoonStudio {
         body.setOrientation(LinearLayout.VERTICAL);
         body.setPadding(dp(20),dp(40),dp(20),dp(42));
         scroll.addView(body);
+        shapes=new LinearLayout(host);
+        shapes.setOrientation(LinearLayout.VERTICAL);
+        new MoonShapeEditor(host,prefs,shapes);
         dialog.setContentView(scroll);
         render(changed);
         dialog.show();
@@ -73,7 +77,7 @@ final class MoonStudio {
     private void render(Runnable changed) {
         body.removeAllViews();
         label(body,"MoonStudio",27,0xfffafafa);
-        label(body,"Нажми на элемент макета или выбери цвет ниже. Изменения вступят в силу после применения.",14,0xffbabdc1);
+        label(body,"Нажми на элемент макета, чтобы изменить цвет. Формы кнопок можно выбрать под макетом.",14,0xffbabdc1);
         LinearLayout preview = new LinearLayout(host);
         preview.setOrientation(LinearLayout.VERTICAL);
         preview.setPadding(dp(8),dp(12),dp(8),dp(12));
@@ -87,6 +91,8 @@ final class MoonStudio {
         edit(label(preview,"@Mihasil_rbx",19,draft[3]),3,changed);
         edit(label(preview,"Лунная ночь  #moontok",15,draft[1]),1,changed);
         edit(label(preview,"⌂ Главная       ✉ Входящие       ♙ Профиль",13,draft[4]),4,changed);
+        body.addView(shapes,new LinearLayout.LayoutParams(-1,-2));
+        label(body,"Палитра",19,Color.WHITE);
         for (int i=0;i<draft.length;i++) {
             TextView row = label(body,titles[i]+String.format(Locale.ROOT,"    #%06X",draft[i]&0xffffff),16,0xffeeeeee);
             GradientDrawable dot = new GradientDrawable();
@@ -162,6 +168,6 @@ final class MoonStudio {
             dialog.dismiss();
             changed.run();
         });
-        label(body,"Закрыть без применения",15,0xffbabdc1).setOnClickListener(v -> dialog.dismiss());
+        label(body,"Закрыть MoonStudio",15,0xffbabdc1).setOnClickListener(v -> dialog.dismiss());
     }
 }

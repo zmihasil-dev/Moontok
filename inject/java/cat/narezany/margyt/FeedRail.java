@@ -20,6 +20,7 @@ public final class FeedRail {
     }
     static void reloadSettings(){
         shown=null;
+        listed=0;idled=0;
         java.util.List<View> views;
         synchronized(slots){views=new java.util.ArrayList<View>(slots.keySet());}
         for(View v:views)if(v!=null)v.post(()->apply(v));

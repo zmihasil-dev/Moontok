@@ -15,16 +15,23 @@
 <div class="grid"><section><div class="top"><h2 id="heading">Новая выдача</h2><button id="reset">Очистить</button></div>
 <label for="who">Moon ID или цифровой UID TikTok</label>
 <input id="who" placeholder="MID-… или 123456789" autocomplete="off" maxlength="36">
-<p>Введи цифровой UID или Moon ID. Ник не подойдёт.</p>
+<p>После публикации награды появятся автоматически. Получателю не нужен код. Ник вместо UID не подойдёт.</p>
 <h3>Значки</h3><div class="choices" id="badges"></div>
+<div id="placement" hidden>
+<h3>Позиции рядом с именем</h3>
+<p>1 — первый слева, 0 — скрыть. Большой номер ставит значок в конец. Учитываются и значки MargyT. Пустое поле оставляет обычный порядок.</p>
+<div id="positions"></div>
+<button id="saveOrder" hidden>Сохранить только позиции</button>
+<p id="orderNote" hidden>Срок и набор наград сохранятся. Позиции увидят пользователи Alpha 6 и новее.</p>
+</div>
 <h3>Рамка аватарки</h3><div class="choices" id="frames"></div>
 <h3>Срок всего набора</h3>
 <div class="period"><input aria-label="Количество" id="amount" type="number" step="1" min="1" max="36500" value="30">
 <select aria-label="Единица срока" id="unit"><option value="days">Дней</option><option value="hours">Часов</option><option value="forever">Навсегда</option></select></div>
 <p id="deadline"></p><p>Повторная выдача заменяет весь набор. Срок отсчитывается заново с момента выдачи.</p>
 <div class="top"><button class="primary" id="save">Выдать награды</button><button id="revoke" disabled>Отозвать всё</button></div>
-<div id="result" hidden><label for="code">Код для получателя</label><textarea rows="4" id="code" readonly></textarea><button id="copy">Скопировать код</button></div>
+<details id="result" hidden><summary>Резервный код</summary><label for="code">Только для встроенных наград на одном устройстве</label><textarea rows="4" id="code" readonly></textarea><button id="copy">Скопировать код</button></details>
 <div role="status" id="status"></div></section>
 <section><div class="top"><h2>Получатели</h2><span id="count"></span></div>
 <input aria-label="Поиск получателей" id="search" type="search" placeholder="Найти по Moon ID">
-<div id="users"></div><p>Открой запись, чтобы изменить набор или скопировать код. Награды видны всем пользователям с синхронизацией. Публичный каталог содержит псевдонимы, которые можно сопоставить с известным UID.</p><button id="sync">Синхронизировать</button></section></div></main></body></html>
+<div id="users"></div><p>Открой запись, чтобы изменить набор или срок. Награды видны всем пользователям с синхронизацией. Публичный каталог содержит псевдонимы, которые можно сопоставить с известным UID.</p><button id="sync">Синхронизировать</button></section></div></main></body></html>

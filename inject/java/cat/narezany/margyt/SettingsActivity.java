@@ -990,7 +990,7 @@ public class SettingsActivity extends Activity {
             theme.addView(quiet(Text.THEME_OLD));
         }
         theme.addView(line());
-        theme.addView(actionRow("palette", "MoonStudio", "Макет ленты · 6 цветов · 3 свои палитры",
+        theme.addView(actionRow("palette", "MoonStudio", "Формы кнопок · Макет ленты · Палитры",
                 () -> new MoonStudio(this, (name, initial, done) -> askColour(name, initial, done::accept),
                         () -> { markChanged(); rebuild(); })));
         theme.addView(line());
@@ -1024,7 +1024,17 @@ public class SettingsActivity extends Activity {
 
         column.addView(section(Text.BADGES));
         column.addView(collectionTabs(false));
-        if (!badgesBase) column.addView(wrap(moonCollection(false)));
+        if (!badgesBase) {
+            MoonGrant mine=MoonId.lookup(Account.liveId());
+            if(mine!=null){
+                java.util.List<Badges.Badge> ordered=Badges.forPlacement(mine);
+                for(Badges.Badge badge:ordered)if(badge.image.startsWith("moon:")){
+                    column.addView(wrap(moonOrder(mine,ordered)));
+                    break;
+                }
+            }
+            column.addView(wrap(moonCollection(false)));
+        }
         else {
         column.addView(badgeTabs());
         if (badgesTab == 1) {
@@ -2793,7 +2803,7 @@ public class SettingsActivity extends Activity {
     }
     private View moonShortcut(){
         String id=MoonId.current();
-        return wrap(actionRow("verified","Moon ID",id.isEmpty()?"Открой свой профиль TikTok для входа":"Мои награды и код активации",this::moonPanel));
+        return wrap(actionRow("verified","Moon ID",id.isEmpty()?"Открой свой профиль TikTok для входа":"Мои награды и синхронизация",this::moonPanel));
     }
     private void moonPanel(){
         String id=MoonId.current();
@@ -2807,12 +2817,15 @@ public class SettingsActivity extends Activity {
         int count=grant==null?0:Integer.bitCount(grant.badges);
         for(int slot:catalog.held(grant))if(catalog.badges[slot]!=null)count++;
         Frames.Frame ring=MoonId.frame(Account.liveId());
-        menu.text(id).text(grant==null || (count==0 && ring==null) ? "Наград пока нет. Передай свой Moon ID владельцу Moontok. Пароль не нужен."
+        menu.text(id).text(grant==null || (count==0 && ring==null) ? "Передай свой Moon ID владельцу Moontok. После выдачи награды появятся автоматически при синхронизации. Вводить код не нужно."
             : "Значков: "+count+" · Рамка: "+(ring==null?"нет":ring.title)
               +(grant.permanent()?" · Навсегда":" · До "+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new java.util.Date(grant.expires*1000))));
         menu.primary("Скопировать Moon ID",()->copy("Moon ID",id));
-        menu.quiet("Обновить награды",()->MoonId.sync(MoonId.url(),()->runOnUiThread(this::rebuild)));
-        menu.quiet("Активировать код",()->{
+        if(MoonId.url().isEmpty()){
+            menu.text("Автоматическое получение наград отключено.");
+            menu.quiet("Включить получение наград",()->MoonId.sync(MoonId.DEFAULT,()->runOnUiThread(this::rebuild)));
+        }else menu.quiet("Обновить награды",()->MoonId.sync(MoonId.url(),()->runOnUiThread(this::rebuild)));
+        menu.quiet("Резервная активация по коду",()->{
             Panel dialog=Panel.with(this,skin,"Код от Mihasil");
             EditText code=dialog.field("M1.…");
             dialog.primary("Применить",()->{Screen.say(MoonId.accept(code.getText().toString().trim()));rebuild();}).show();
@@ -2826,6 +2839,60 @@ public class SettingsActivity extends Activity {
             dialog.primary("Сохранить и обновить",()->MoonId.sync(url.getText().toString().trim(),()->runOnUiThread(this::rebuild))).show();
         });
         menu.show();
+    }
+    private View moonOrder(MoonGrant grant,java.util.List<Badges.Badge> items){
+        LinearLayout box=card();
+        box.addView(actionRow("verified","Порядок моих значков",
+                badgePlacementOpen?"Свернуть":"Переместить или скрыть",()->{badgePlacementOpen=!badgePlacementOpen;rebuild();}));
+        if(!badgePlacementOpen)return box;
+        box.addView(quiet("Стрелки меняют место рядом с именем на этом устройстве. Порядок для всех задаёт владелец в админке."));
+        java.util.Map<String,Integer> local=Badges.localPlaces(grant);
+        java.util.Map<String,Integer> positions=local.isEmpty()?MoonCatalog.current.layout(grant):local;
+        java.util.Set<String> hidden=new java.util.HashSet<>();
+        for(Badges.Badge item:items)if(Integer.valueOf(0).equals(positions.get(item.id)))hidden.add(item.id);
+        Runnable save=()->{
+            java.util.Map<String,Integer> next=new java.util.HashMap<>();
+            int number=0;
+            for(Badges.Badge item:items){
+                boolean visible=!hidden.contains(item.id);
+                if(visible)number++;
+                if(item.image.startsWith("moon:"))next.put(item.id,visible?number:0);
+            }
+            Badges.savePlaces(grant,next);
+            rebuild();
+        };
+        for(int i=0;i<items.size();i++){
+            final int at=i;
+            Badges.Badge item=items.get(i);
+            boolean moon=item.image.startsWith("moon:");
+            LinearLayout row=row();
+            row.setPadding(dp(10),dp(6),dp(10),dp(6));
+            row.addView(badgeDot(item));
+            row.addView(label(named(item)),grow());
+            if(moon){
+                boolean visible=!hidden.contains(item.id);
+                row.addView(mover(true,visible&&at>0,()->{
+                    java.util.Collections.swap(items,at,at-1);save.run();
+                }));
+                row.addView(mover(false,visible&&at<items.size()-hidden.size()-1,()->{
+                    java.util.Collections.swap(items,at,at+1);save.run();
+                }));
+                M3Switch toggle=new M3Switch(this);
+                toggle.colours(Accent.colour(),skin.muted(),skin.card);
+                toggle.setChecked(visible,false);
+                toggle.setOnChanged(on->{
+                    if(on)hidden.remove(item.id);else hidden.add(item.id);
+                    save.run();
+                });
+                row.addView(toggle,new LinearLayout.LayoutParams(dp(52),dp(32)));
+            }else row.addView(detail("MargyT"));
+            box.addView(line());
+            box.addView(row);
+        }
+        box.addView(button("Вернуть общий порядок",()->{
+            Badges.savePlaces(grant,java.util.Collections.emptyMap());rebuild();
+        }));
+        return box;
     }
     private View moonCollection(boolean frames) {
         LinearLayout box = card();
@@ -7980,7 +8047,7 @@ public class SettingsActivity extends Activity {
         column.addView(hero);heroView=hero;
         if(!ios)column.addView(searchField());
         LinearLayout studio=card();
-        studio.addView(actionRow("palette","MoonStudio","Палитры и макет ленты",
+        studio.addView(actionRow("palette","MoonStudio","Формы кнопок и палитры",
                 ()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),()->{markChanged();rebuild();})));
         studio.addView(line());
         studio.addView(actionRow("verified","Moon ID","Мои награды и синхронизация",this::moonPanel));

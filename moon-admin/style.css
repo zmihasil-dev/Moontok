@@ -64,3 +64,7 @@ summary{font-size:16px}
 #code{font:13px/1.5 monospace;margin-bottom:8px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}section,.creator,header,main{padding:16px}}
 @media(max-width:680px){.editor{grid-template-columns:1fr}.top{flex-wrap:wrap}}
+
+#positions label{display:flex;align-items:center;justify-content:space-between;gap:12px;overflow-wrap:anywhere;padding:4px 0}
+#positions input{width:90px;flex-shrink:0;margin:0}
+#saveOrder{margin-top:8px}
