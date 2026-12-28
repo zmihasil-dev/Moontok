@@ -5713,11 +5713,7 @@ public class SettingsActivity extends Activity {
             else M3Type.headlineMedium(view);
             view.setPadding(dp(32), dp(12), dp(24), dp(20));
         }
-        // five taps in a row and a cat turns up; one by accident does nothing
-        view.setOnClickListener(v -> {
-            
-            developerTap();
-        });
+        view.setOnClickListener(v -> developerTap());
         return view;
     }
 
@@ -7751,10 +7747,9 @@ public class SettingsActivity extends Activity {
         studio.addView(line());
         studio.addView(actionRow("verified","Moon ID","Мои награды и синхронизация",this::moonPanel));
         studio.addView(line());
-        LinearLayout pair=row();
-        pair.addView(actionRow("verified","Значки",null,()->openShelf("badges")),grow());
-        pair.addView(actionRow("account_circle","Рамки",null,()->openShelf("frames")),grow());
-        studio.addView(pair);
+        studio.addView(actionRow("verified","Значки",null,()->openShelf("badges")));
+        studio.addView(line());
+        studio.addView(actionRow("account_circle","Рамки",null,()->openShelf("frames")));
         column.addView(wrap(studio));
         LinearLayout support=card();
         support.addView(actionRow("star","Поддержать Moontok",MoonCatalog.PRICE+" · @milerne",this::supportMoon));
