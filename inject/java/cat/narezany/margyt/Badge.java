@@ -892,7 +892,15 @@ public final class Badge {
         @Override
         public int getSize(android.graphics.Paint paint, CharSequence text, int start, int end,
                            android.graphics.Paint.FontMetricsInt fm) {
-            return super.getSize(paint, text, start, end, fm) + gap;
+            if(fm!=null){
+                paint.getFontMetricsInt(fm);
+                int y=Math.round(-.36f*paint.getTextSize()), half=(getDrawable().getBounds().height()+1)/2;
+                fm.ascent=Math.min(fm.ascent,y-half);
+                fm.descent=Math.max(fm.descent,y+half);
+                fm.top=Math.min(fm.top,fm.ascent);
+                fm.bottom=Math.max(fm.bottom,fm.descent);
+            }
+            return getDrawable().getBounds().width()+gap;
         }
 
         @Override
@@ -900,8 +908,13 @@ public final class Badge {
                          float x, int top, int y, int bottom, android.graphics.Paint paint) {
             Drawable d = getDrawable();
             drawnLeft = x + gap;
-            drawnRight = drawnLeft + (d != null ? d.getBounds().width() : 0);
-            super.draw(canvas, text, start, end, x + gap, top, y, bottom, paint);
+            if(d==null||d.getBounds().isEmpty())return;
+            int w=d.getBounds().width(),h=d.getBounds().height();
+            drawnRight=drawnLeft+w;
+            int save=canvas.save();
+            canvas.translate(drawnLeft,Math.round(y-.36f*paint.getTextSize()-h*.5f));
+            d.draw(canvas);
+            canvas.restoreToCount(save);
         }
     }
 

@@ -13,6 +13,7 @@ import java.util.Arrays;
 
 final class MoonShapeEditor {
     private final Activity host;
+    private final Skin skin;
     private final SharedPreferences prefs;
     private final int[] choice=new int[3];
     private final String[] art=new String[3];
@@ -20,6 +21,7 @@ final class MoonShapeEditor {
 
     MoonShapeEditor(Activity host,SharedPreferences prefs,LinearLayout body){
         this.host=host;
+        skin=((SettingsActivity)host).studioSkin();
         this.prefs=prefs;
         list=column();
         body.addView(list,new LinearLayout.LayoutParams(-1,-2));
@@ -53,14 +55,14 @@ final class MoonShapeEditor {
             @Override protected void onDraw(Canvas c){
                 float scale=Math.min(getWidth(),getHeight())/24f;
                 c.scale(scale,scale);
-                paint.setColor(Color.WHITE);
+                paint.setColor(skin.text);
                 c.drawPath(icon,paint);
             }
         };
     }
     private void render(){
         list.removeAllViews();
-        list.addView(text("Формы кнопок в ленте",19,Color.WHITE));
+        list.addView(text("Формы кнопок в ленте",19,skin.text));
         for(int i=0;i<3;i++){
             final int k=i;
             LinearLayout row=new LinearLayout(host);
@@ -68,23 +70,23 @@ final class MoonShapeEditor {
             row.setPadding(dp(12),dp(4),dp(4),dp(4));
             row.addView(sample(i,choice[i]),dp(34),dp(34));
             LinearLayout labels=column();
-            labels.addView(text(MoonShapes.BUTTONS[i],16,Color.WHITE));
-            TextView detail=text(MoonShapes.NAMES[choice[i]],13,0xffbfc3c7);
+            labels.addView(text(MoonShapes.BUTTONS[i],16,skin.text));
+            TextView detail=text(MoonShapes.NAMES[choice[i]],13,skin.muted());
             detail.setPadding(dp(10),0,0,dp(8));labels.addView(detail);
             row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
-            row.addView(text("›",24,0xffbfc3c7));
-            if(Design.glass())row.setBackground(new MoonGlass(row,null,0xff242628,0xff111213,dp(16)));
-            else surface(row,0xff212325);
+            row.addView(text("›",24,skin.muted()));
+            if(Design.glass())row.setBackground(new MoonGlass(row,null,skin.card,skin.page,dp(16)));
+            else surface(row,skin.card);
             row.setOnClickListener(v->choose(k));
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
             params.bottomMargin=dp(4);
             list.addView(row,params);
         }
-        TextView save=text("Применить формы",16,Color.BLACK);
-        surface(save,0xfff3f4f4);save.setGravity(Gravity.CENTER);save.setMinHeight(dp(48));
+        TextView save=text("Применить формы",16,skin.page);
+        surface(save,skin.text);save.setGravity(Gravity.CENTER);save.setMinHeight(dp(48));
         save.setOnClickListener(v->apply());
         list.addView(save,new LinearLayout.LayoutParams(-1,-2));
-        list.addView(text("Выбор сохраняется сразу. Чтобы убрать форму, выбери «По умолчанию».",13,0xffbfc3c7));
+        list.addView(text("Выбор сохраняется сразу. Чтобы убрать форму, выбери «По умолчанию».",13,skin.muted()));
     }
     void apply(){
         MoonShapes.apply(prefs,choice,art);
@@ -94,7 +96,7 @@ final class MoonShapeEditor {
         ScrollView scroll=new ScrollView(host);
         LinearLayout items=column();
         items.setPadding(dp(12),dp(10),dp(12),dp(10));
-        items.setBackgroundColor(0xff171819);scroll.addView(items);
+        items.setBackgroundColor(skin.page);scroll.addView(items);
         AlertDialog dialog=new AlertDialog.Builder(host).setTitle(MoonShapes.BUTTONS[index])
             .setView(scroll).setNegativeButton("Отмена",null).create();
         for(int n=0;n<=MoonShapes.CUSTOM;n++){
@@ -103,13 +105,13 @@ final class MoonShapeEditor {
             LinearLayout row=new LinearLayout(host);row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(12),dp(8),dp(8),dp(8));
             row.addView(sample(index,id),dp(30),dp(30));
-            row.addView(text(MoonShapes.NAMES[id],16,Color.WHITE),new LinearLayout.LayoutParams(0,-2,1));
-            if(choice[index]==id){surface(row,0xff303336);row.addView(text("✓",18,Color.WHITE));}
+            row.addView(text(MoonShapes.NAMES[id],16,skin.text),new LinearLayout.LayoutParams(0,-2,1));
+            if(choice[index]==id){surface(row,skin.card);row.addView(text("✓",18,skin.text));}
             row.setOnClickListener(v->{choice[index]=id;MoonShapes.apply(prefs,choice,art);render();dialog.dismiss();});
             items.addView(row);
         }
-        TextView draw=text(art[index].isEmpty()?"Нарисовать свою форму":"Изменить свой рисунок",16,Color.BLACK);
-        surface(draw,Color.WHITE);draw.setMinHeight(dp(48));draw.setGravity(Gravity.CENTER);
+        TextView draw=text(art[index].isEmpty()?"Нарисовать свою форму":"Изменить свой рисунок",16,skin.page);
+        surface(draw,skin.text);draw.setMinHeight(dp(48));draw.setGravity(Gravity.CENTER);
         draw.setOnClickListener(v->{dialog.dismiss();draw(index);});
         items.addView(draw,0,new LinearLayout.LayoutParams(-1,-2));
         dialog.show();

@@ -1,10 +1,18 @@
 # Moontok
 
-[Скачать 1.0.1 для Android](https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.1/Moontok-1.0.1.apk) · [Канал Moontok](https://t.me/Moontokmod) · [Выпуски на GitHub](https://github.com/zmihasil-dev/Moontok/releases)
+[Последний опубликованный выпуск для Android](https://github.com/zmihasil-dev/Moontok/releases/latest) · [Канал Moontok](https://t.me/Moontokmod) · [Выпуски на GitHub](https://github.com/zmihasil-dev/Moontok/releases)
 
 В разделе Releases откройте Assets и выберите файл с расширением APK. Архивы Source code содержат исходный код. Первый релиз сохраняет отладочную подпись предыдущих версий. Перед установкой сохраните черновики.
 
 Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, палитрами и набором лунных иконок. Это самостоятельная модификация [MargyT](https://git.narez.xyz/narezany/MargyT) от @narezany. Автор основы не выпускает эту версию.
+
+## 1.0.6 · Локальная сборка
+
+В центральной раскладке ник и статистика выравниваются под фотографией. Боковые позиции учитывают размер аватара. Значки рядом с ником сохраняют прежний размер и выравниваются по тексту.
+
+## 1.0.5 · Локальная сборка
+
+В профиле удерживайте аватар и перетащите его в левый, средний или правый круг. В MoonStudio откройте «Положение аватара», чтобы выбрать позицию без жеста или вернуть исходный вид. Раскладка действует локально. MoonStudio использует оформление настроек. Новые ролики сохраняются с именем вида `moontok_7710279225101552914.mp4`.
 
 ## 1.0.4 · Локальное исправление
 
@@ -55,6 +63,6 @@ Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, �
 
 ## Сборка
 
-Нужны JDK 17, Python 3.12 с Pillow 11.3.0 и универсальный APK TikTok 47.9.3. Исходный APK и ключи в репозиторий не входят. Положите файл в apk/tiktok.apk. В Windows задайте JAVA_HOME и запустите build-moontok.ps1 из PowerShell. Зависимости Java скачиваются при первом запуске. Для сборки без PowerShell установите MARGYT_NO_PARTY=1 и выполните `python -m margyt apk/tiktok.apk -o build/Moontok-1.0.4.apk`. Нативные ART-хуки и праздничная игра в эту версию не включены.
+Нужны JDK 17, Python 3.12 с Pillow 11.3.0 и универсальный APK TikTok 47.9.3. Исходный APK и ключи в репозиторий не входят. Положите файл в apk/tiktok.apk. В Windows задайте JAVA_HOME и запустите build-moontok.ps1 из PowerShell. Зависимости Java скачиваются при первом запуске. Для сборки без PowerShell установите MARGYT_NO_PARTY=1 и выполните `python -m margyt apk/tiktok.apk -o build/Moontok-1.0.6.apk`. Нативные ART-хуки и праздничная игра в эту версию не включены.
 
 [Проверка](MOONTOK.md) · [Лицензия GPL-3.0](LICENSE) · [Дополнительные условия](ADDITIONAL-TERMS.md)

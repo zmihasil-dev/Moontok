@@ -156,8 +156,7 @@ public final class VideoActions {
     temporary.delete();
     if(!Net.download(address,temporary,(percent,got,size)->{int overall=(slot*100+percent)/count;DownloadTasks.progress(key,overall);Screen.progress(key,Text.DOWNLOADING,overall);},control)){last=new java.io.IOException("Download failed or cancelled");continue;}
     String[] format=audio?DownloadQuality.audioFormat(temporary):image?DownloadQuality.imageFormat(temporary):DownloadQuality.videoFormat(temporary);
-    String base=aid==null||aid.length()==0?"post":aid.replaceAll("[^A-Za-z0-9_-]","_");
-    return MediaFiles.save(c,temporary,"margyt_"+base+suffix+"_"+java.util.UUID.randomUUID()+"."+format[0],format[1],control);
+    return MediaFiles.save(c,temporary,MoonFileName.media(aid,suffix,format[0]),format[1],control);
    }catch(Throwable error){last=error;Diary.note("media source failed: "+error);}
   }
   if(last instanceof Exception)throw (Exception)last;

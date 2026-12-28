@@ -1,7 +1,17 @@
 package cat.narezany.margyt;
 import java.util.Arrays;
 class MoonTests {
- public static void main(String[] args) {
+ public static void main(String[] args) throws Exception {
+  String name=MoonFileName.media("7710279225101552914","","mp4");
+  if(!name.equals("moontok_7710279225101552914.mp4") ||
+     !MoonFileName.media("../","","mp4").matches("moontok_[0-9]+[.]mp4") ||
+     !MoonFileName.media("99","_3","jpg").equals("moontok_99_3.jpg"))throw new Error("media name");
+  java.io.File dir=java.nio.file.Files.createTempDirectory("moonfile").toFile();
+  dir.deleteOnExit();
+  java.io.File first=MoonFileName.reserve(dir,name), second=MoonFileName.reserve(dir,name);
+  first.deleteOnExit();second.deleteOnExit();
+  if(!first.getName().equals(name)||!second.getName().equals("moontok_7710279225101552914_2.mp4"))throw new Error("duplicate");
+  System.out.println("Download ID, fallback, photo index and duplicate OK");
   String link="https://iili.io/A4Bk9r2.jpg";
   String file=MoonLink.file(link);
   String tag=MoonLink.code(file);

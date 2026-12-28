@@ -982,6 +982,7 @@ final class Md3 {
         View avatar = head.findViewById(profileAvatar);
         MoonProfile.bind(avatar,MoonProfile.AVATAR);
         if (avatar == null || avatar.getParent() != head) return;
+        if(head instanceof android.widget.LinearLayout && MoonDock.layout((android.widget.LinearLayout)head,avatar))return;
         int at = head.indexOfChild(avatar);
         ViewGroup.LayoutParams given = avatar.getLayoutParams();
         if (on(PROFILE)) {

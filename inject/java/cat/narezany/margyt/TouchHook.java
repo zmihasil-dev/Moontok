@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * The touches of a TikTok screen, seen on their way in and never taken (2.4).
+ * The touches of a TikTok screen, observed before dispatch (2.4).
  *
  * The window's callback is wrapped once per window: every touch is shown to the parts of the mod that watch gestures
  * (the profile video opening from its card, VideoOpenTransition) and then goes to TikTok exactly as it came.
@@ -36,6 +36,7 @@ final class TouchHook {
                         if (args != null && args.length == 1 && args[0] instanceof MotionEvent
                                 && method.getName().equals("dispatchTouchEvent")) {
                             try {
+                                if (MoonDock.touch(activity,base,(MotionEvent)args[0])) return true;
                                 if (MusicTab.touch(activity, (MotionEvent) args[0])) return true;
                                 if (PresentsTab.touch(activity, (MotionEvent) args[0])) return true;
                             } catch (Throwable error) {

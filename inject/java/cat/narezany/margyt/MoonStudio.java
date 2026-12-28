@@ -17,7 +17,7 @@ import java.util.Locale;
 final class MoonStudio {
     interface Pick { void accept(int value); }
     interface Picker { void edit(String name, int colour, Pick done); }
-    private final Activity host;
+    private final SettingsActivity host;
     private final Picker picker;
     private final Dialog dialog;
     private final SharedPreferences prefs;
@@ -27,7 +27,7 @@ final class MoonStudio {
     private final LinearLayout body;
     private final LinearLayout shapes;
 
-    MoonStudio(Activity activity, Picker editor, Runnable changed) {
+    MoonStudio(SettingsActivity activity, Picker editor, Runnable changed) {
         host = activity;
         picker = editor;
         prefs = AccountAppearance.prefs(host);
@@ -37,14 +37,18 @@ final class MoonStudio {
             int value = AppearanceColors.get(roles[i]);
             draft[i] = (value == 0 ? defaults[i] : value) | 0xff000000;
         }
-        dialog = new Dialog(host, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        dialog = new Dialog(host, android.R.style.Theme_DeviceDefault_NoActionBar);
         ScrollView scroll = new ScrollView(host);
-        scroll.setBackgroundColor(0xff111213);
+        dialog.getWindow().setStatusBarColor(host.studioSkin().page);
+        dialog.getWindow().setNavigationBarColor(host.studioSkin().page);
+        if(Design.glass())scroll.setBackground(GlassBackdrop.page(host.studioSkin().page));
+        else scroll.setBackgroundColor(host.studioSkin().page);
         body = new LinearLayout(host);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(20),dp(40),dp(20),dp(42));
+        body.setPadding(0,dp(8),0,dp(42));
         scroll.addView(body);
         shapes=new LinearLayout(host);
+        shapes.setPadding(dp(16),0,dp(16),dp(12));
         shapes.setOrientation(LinearLayout.VERTICAL);
         new MoonShapeEditor(host,prefs,shapes);
         dialog.setContentView(scroll);
@@ -77,34 +81,35 @@ final class MoonStudio {
     private boolean formsOpen;
     private void render(Runnable changed) {
         body.removeAllViews();
-        label(body,"MoonStudio",27,0xfffafafa);
-        label(body,"Профиль",16,0xff9fbbb7);
-        TextView profile=label(body,"Аватар, шапка и статистика    ›",17,Color.WHITE);
-        fill(profile,0xff242628);
-        profile.setOnClickListener(v->new MoonProfileEditor(host,picker));
-        TextView move=label(body,"Переместить элементы пальцем    ›",17,Color.WHITE);
-        move.setOnClickListener(v->MoonArrange.menu(host));
-        TextView walls=label(body,"Фоны профиля и комментариев    ›",17,Color.WHITE);
-        walls.setOnClickListener(v->MoonWalls.open(host));
-        label(body,"Нижняя панель",16,0xff9fbbb7);
-        TextView navigation=label(body,"Линза при удержании    ›",17,Color.WHITE);
-        navigation.setOnClickListener(v->MoonProfileEditor.navigation(host));
-        TextView form=label(body,"Формы кнопок ленты   ＋",17,Color.WHITE);
-        fill(form,0xff242628);
-        if(!formsOpen)shapes.setVisibility(View.GONE);
-        form.setText(formsOpen?"Формы кнопок ленты   −":"Формы кнопок ленты   ＋");
-        form.setOnClickListener(v->{
-            formsOpen=!formsOpen;
-            shapes.setVisibility(formsOpen?View.VISIBLE:View.GONE);
-            form.setText(formsOpen?"Формы кнопок ленты   −":"Формы кнопок ленты   ＋");
-        });
-        body.addView(shapes,new LinearLayout.LayoutParams(-1,-2));
-        label(body,"Палитра ленты",19,Color.WHITE);
+        Skin skin=host.studioSkin();
+        body.addView(host.studioTop(dialog::dismiss));
+        body.addView(host.header("Профиль"));
+        LinearLayout group=host.card();
+        group.addView(host.actionRow("account_circle","Стиль профиля","Шапка, аватар и статистика",()->new MoonProfileEditor(host,picker)));
+        group.addView(host.line());
+        group.addView(host.actionRow("view_compact","Положение аватара",MoonDock.description(host),()->MoonDock.menu(host,()->render(changed))));
+        group.addView(host.line());
+        group.addView(host.actionRow("animation","Расстановка в профиле","Двигай элементы пальцем",()->MoonArrange.menu(host)));
+        group.addView(host.line());
+        group.addView(host.actionRow("image","Фоны профиля и комментариев","Галерея и общие фоны",()->MoonWalls.open(host)));
+        body.addView(host.wrap(group));
+        body.addView(host.header("Лента и навигация"));
+        group=host.card();
+        group.addView(host.actionRow("animation","Линза при удержании","Длина стекла под пальцем",()->MoonProfileEditor.navigation(host)));
+        group.addView(host.line());
+        group.addView(host.actionRow("palette","Формы кнопок",formsOpen?"Свернуть":"Лайк, комментарий и закладка",()->{
+            formsOpen=!formsOpen;render(changed);
+        }));
+        body.addView(host.wrap(group));
+        if(formsOpen)body.addView(shapes,new LinearLayout.LayoutParams(-1,-2));
+        body.addView(host.header("Палитра ленты"));
         LinearLayout preview = new LinearLayout(host);
         preview.setOrientation(LinearLayout.VERTICAL);
         preview.setPadding(dp(8),dp(12),dp(8),dp(12));
         fill(preview,draft[0]);
-        body.addView(preview);
+        LinearLayout.LayoutParams frame=new LinearLayout.LayoutParams(-1,-2);
+        frame.setMargins(dp(16),0,dp(16),dp(8));
+        body.addView(preview,frame);
         edit(preview,0,changed);
         edit(label(preview,"Подписки     •     Для тебя",16,draft[5]),5,changed);
         TextView plus = label(preview,"＋ Подписаться",15,draft[2]);
@@ -113,9 +118,10 @@ final class MoonStudio {
         edit(label(preview,"@Mihasil_rbx",19,draft[3]),3,changed);
         edit(label(preview,"Лунная ночь  #moontok",15,draft[1]),1,changed);
         edit(label(preview,"⌂ Главная       ✉ Входящие       ♙ Профиль",13,draft[4]),4,changed);
-        label(body,"Палитра",19,Color.WHITE);
+        group=host.card();
         for (int i=0;i<draft.length;i++) {
-            TextView row = label(body,titles[i]+String.format(Locale.ROOT,"    #%06X",draft[i]&0xffffff),16,0xffeeeeee);
+            if(i>0)group.addView(host.line());
+            TextView row = label(group,titles[i]+String.format(Locale.ROOT,"    #%06X",draft[i]&0xffffff),16,skin.text);
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);
             dot.setColor(draft[i]);
@@ -124,15 +130,17 @@ final class MoonStudio {
             row.setCompoundDrawables(null,null,dot,null);
             edit(row,i,changed);
         }
+        body.addView(host.wrap(group));
         if (MoonCode.contrast(draft[0],draft[1]) < 4.5)
-            label(body,"Текст может сливаться с фоном",14,0xffffba85);
-        label(body,"Мои палитры · удерживай для сохранения",14,0xffbabdc1);
+            label(body,"Текст может сливаться с фоном",14,skin.text);
+        body.addView(host.header("Мои палитры · удерживай для сохранения"));
         LinearLayout slots = new LinearLayout(host);
-        body.addView(slots);
+        body.addView(host.wrap(slots));
         for(int i=1;i<=3;i++) {
             String key="moon.slot."+i+".";
-            TextView slot=label(slots,"  "+i+(prefs.contains(key+0)?"  ●":"  ○"),17,0xfff7f7f7);
-            slot.setMinimumWidth(dp(78));
+            TextView slot=label(slots,"  "+i+(prefs.contains(key+0)?"  ●":"  ○"),17,skin.text);
+            slot.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+            slot.setGravity(Gravity.CENTER);
             slot.setOnLongClickListener(v -> {
                 SharedPreferences.Editor store=prefs.edit();
                 for(int k=0;k<draft.length;k++) store.putInt(key+k,draft[k]);
@@ -150,15 +158,15 @@ final class MoonStudio {
                 render(changed);
             });
         }
-        LinearLayout share = new LinearLayout(host);
-        body.addView(share);
-        label(share,"Копировать код",15,0xfff7f7f7).setOnClickListener(v -> {
+        LinearLayout share = host.card();
+        label(share,"Копировать код",15,skin.text).setOnClickListener(v -> {
             android.content.ClipboardManager clipboard = (android.content.ClipboardManager)
                     host.getSystemService(Activity.CLIPBOARD_SERVICE);
             clipboard.setPrimaryClip(android.content.ClipData.newPlainText("MoonStudio",MoonCode.encode(draft)));
             Toast.makeText(host,"Код палитры скопирован",Toast.LENGTH_SHORT).show();
         });
-        label(share,"Ввести код",15,0xfff7f7f7).setOnClickListener(v -> {
+        share.addView(host.line());
+        label(share,"Ввести код",15,skin.text).setOnClickListener(v -> {
             EditText field = new EditText(host);
             field.setHint("MOON1-…");
             field.setMaxLines(4);
@@ -176,9 +184,11 @@ final class MoonStudio {
                 render(changed);
             });
         });
-        TextView apply = label(body,"Применить палитру",17,Color.BLACK);
+        body.addView(host.wrap(share));
+        TextView apply = label(body,"Применить палитру",17,skin.page);
+        apply.setLayoutParams(new LinearLayout.LayoutParams(frame));
         apply.setGravity(Gravity.CENTER);
-        fill(apply,0xfff4f4f4);
+        fill(apply,skin.text);
         apply.setOnClickListener(v -> {
             Themes.setMaterial(false);
             Themes.setEnabled(true);
@@ -189,6 +199,6 @@ final class MoonStudio {
             dialog.dismiss();
             changed.run();
         });
-        label(body,"Закрыть MoonStudio",15,0xffbabdc1).setOnClickListener(v -> dialog.dismiss());
+        label(body,"Закрыть MoonStudio",15,skin.muted()).setOnClickListener(v -> dialog.dismiss());
     }
 }

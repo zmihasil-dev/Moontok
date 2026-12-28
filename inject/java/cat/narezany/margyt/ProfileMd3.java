@@ -39,19 +39,22 @@ final class ProfileMd3 {
     /** The column of a profile, put in order (or back in TikTok's order when `on` is false). */
     static void column(ViewGroup column, boolean on, int headId, int editId, int handleId, int collegeId, int tabsId) {
         try {
+            int dock=MoonDock.mode(column);
             if (on) {
                 // asked on every layout of the screen; arranging moves views, which lays the
                 // screen out again: done only when TikTok has changed the column since
-                int before = shape(column);
+                int before = shape(column)*31+dock;
                 if (Integer.valueOf(before).equals(column.getTag(ARRANGED))) return;
-                ProfileHead.prepare(column, headId);
+                if(dock==1)ProfileHead.restore(column);
+                else ProfileHead.prepare(column, headId);
                 arrange(column, headId, editId, handleId, collegeId, tabsId);
-                column.setTag(ARRANGED, shape(column));
+                column.setTag(ARRANGED, shape(column)*31+dock);
             } else {
                 column.setTag(ARRANGED, null);
                 palettes.remove(column);
                 undo(column);
-                ProfileHead.restore(column);
+                if(dock==0||dock==2)ProfileHead.prepare(column,headId);
+                else ProfileHead.restore(column);
             }
         } catch (Throwable error) {
             android.util.Log.e("MargyT-md3", "column", error);

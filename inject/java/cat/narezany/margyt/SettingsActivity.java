@@ -49,6 +49,20 @@ public class SettingsActivity extends Activity {
     void accountAppearanceChanged(){skin=Skin.forSettings(this);rebuild();}
 
     private Skin skin;
+    Skin studioSkin(){return skin;}
+    View studioTop(Runnable back){
+        LinearLayout top=row();
+        top.setPadding(edge(),dp(12),edge(),dp(12));
+        ImageView arrow=glyphView(SettingsGlyph.make("arrow_forward",skin.text));
+        arrow.setScaleX(-1f);
+        top.addView(button(Design.glass(),arrow,"Назад",v->back.run()),dp(42),dp(42));
+        TextView title=label("MoonStudio");
+        title.setPadding(dp(14),0,0,0);
+        title.setTextSize(27);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        top.addView(title,grow());
+        return top;
+    }
     private FrameLayout root;
     private final java.util.Map<String,View> settingTargets=new java.util.HashMap<>();
     private LinearLayout column;
@@ -981,7 +995,7 @@ public class SettingsActivity extends Activity {
             theme.addView(quiet(Text.THEME_OLD));
         }
         theme.addView(line());
-        theme.addView(actionRow("palette", "MoonStudio", "Формы кнопок · Макет ленты · Палитры",
+        theme.addView(actionRow("palette", "MoonStudio", "Профиль, формы кнопок и палитра",
                 () -> new MoonStudio(this, (name, initial, done) -> askColour(name, initial, done::accept),
                         () -> { markChanged(); rebuild(); })));
         theme.addView(line());
@@ -4531,7 +4545,7 @@ public class SettingsActivity extends Activity {
     }
 
     /** A row that does something at once, rather than setting anything. */
-    private View actionRow(String picture, String title, String detail, final Runnable action) {
+    View actionRow(String picture, String title, String detail, final Runnable action) {
         LinearLayout row = row();
         row.addView(icon(picture));
         boolean value = detail != null && detail.length() <= 14;
@@ -6141,7 +6155,7 @@ public class SettingsActivity extends Activity {
     }
 
     private View studioShortcut() {
-        return wrap(actionRow("palette","☾  MoonStudio","Открыть редактор ленты и палитр",
+        return wrap(actionRow("palette","☾  MoonStudio","Профиль, формы кнопок и палитра",
                 () -> new MoonStudio(this, (name, initial, done) -> askColour(name, initial, done::accept),
                         () -> { markChanged(); rebuild(); })));
     }
@@ -7749,7 +7763,7 @@ public class SettingsActivity extends Activity {
         if(!ios)column.addView(searchField());
         column.addView(header("Оформление"));
         LinearLayout studio=card();
-        studio.addView(actionRow("palette","MoonStudio","Формы кнопок и палитра ленты",
+        studio.addView(actionRow("palette","MoonStudio","Профиль, формы кнопок и палитра",
                 ()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),()->{markChanged();rebuild();})));
         studio.addView(line());
         studio.addView(actionRow("account_circle","Стиль профиля","Шапка, аватар и статистика",()->new MoonProfileEditor(this,(name,initial,done)->askColour(name,initial,done::accept))));
@@ -7838,7 +7852,7 @@ public class SettingsActivity extends Activity {
                 new android.graphics.drawable.ColorDrawable(skin.page), warm, cool});
     }
 
-    private View header(String text) {
+    View header(String text) {
         TextView view = new TextView(this);
         view.setText(text);
         view.setTextColor(skin.text);
@@ -8697,7 +8711,7 @@ public class SettingsActivity extends Activity {
         root.post(()->Design.own(root));
     }
 
-    private LinearLayout card() {
+    LinearLayout card() {
         return new Expressive.Group(this, skin.card, (Accent.colour() & 0xFFFFFF) | 0x33000000);
     }
 
@@ -8775,7 +8789,7 @@ public class SettingsActivity extends Activity {
     }
 
     /** A lone row is a one-tile list, so it looks like every other group. */
-    private View wrap(View card) {
+    View wrap(View card) {
         if (card instanceof Expressive.Group) explain((ViewGroup) card);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -8811,7 +8825,7 @@ public class SettingsActivity extends Activity {
         return Expressive.mix(skin.card, Accent.colour(), 0.24f);
     }
 
-    private View line() {
+    View line() {
         if (Design.glass()) {
             View rule = new View(this);
             android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {

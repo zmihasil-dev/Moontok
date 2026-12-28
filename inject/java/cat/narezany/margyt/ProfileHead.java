@@ -90,7 +90,12 @@ final class ProfileHead {
     }
 
     static void prepare(ViewGroup column, int modernHeadId) {
-        if (column.getTag(STATE) instanceof State || column.findViewById(modernHeadId) != null) return;
+        if(column.getTag(STATE) instanceof State){
+            State held=(State)column.getTag(STATE);
+            MoonDock.layout(held.header,held.avatar.view);
+            return;
+        }
+        if(column.findViewById(modernHeadId)!=null)return;
         View avatar = null, info = null;
         int avatarId = id(column, "bti"), nameId = id(column, "t75"), statId = id(column, "tl6");
         for (int i = 0; i < column.getChildCount(); i++) {
@@ -147,6 +152,7 @@ final class ProfileHead {
             fitStat(counter, statId, id(column, "tl5"));
         }
         column.addView(header, Math.min(state.avatar.index, column.getChildCount()));
+        MoonDock.layout(header,avatar);
     }
 
     private static void move(View view, ViewGroup into, ViewGroup.LayoutParams params, State state) {

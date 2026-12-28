@@ -105,8 +105,7 @@ final class MoonProfile {
         GradientDrawable g=surface(p,role,dp);
         if(role==HEADER)g.setBounds(0,0,w,h);
         else{
-            int size=Math.min(w,h);
-            g.setBounds((w-size)/2,(h-size)/2,(w+size)/2,(h+size)/2);
+            g.setBounds(MoonHeader.portrait(v));
         }
         v.getOverlay().add(g);state.overlay=g;
     }

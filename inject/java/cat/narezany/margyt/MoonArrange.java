@@ -37,6 +37,30 @@ final class MoonArrange {
         });
         if(!editing)position(page,saved(page.getContext()));
     }
+    static View avatarAt(View root,int x,int y){
+        if(editing)return null;
+        Rect bounds=new Rect();
+        for(ViewGroup page:pages){
+            if(page==null||page.getRootView()!=root||!page.isShown()||!page.hasWindowFocus())continue;
+            View avatar=find(page,"tgt");
+            if(avatar==null)avatar=find(page,"bti");
+            if(avatar!=null&&avatar.getGlobalVisibleRect(bounds)){
+                int[] xy=new int[2];root.getLocationOnScreen(xy);
+                bounds.offset(xy[0],xy[1]);
+                if(bounds.width()>bounds.height()*1.5f){
+                    int mid=bounds.centerX();bounds.left=mid-bounds.height()/2;bounds.right=mid+bounds.height()/2;
+                }
+                if(bounds.contains(x,y))return avatar;
+            }
+        }
+        return null;
+    }
+    static void dockChanged(Context c){
+        float[] next=saved(c).clone();
+        next[0]=next[1]=0;
+        commit(c,next);
+        for(ViewGroup page:new ArrayList<>(pages))if(page!=null)page.requestLayout();
+    }
     private static View find(View page,String name){
         int id=page.getResources().getIdentifier(name,"id",page.getContext().getPackageName());
         return id==0?null:page.findViewById(id);

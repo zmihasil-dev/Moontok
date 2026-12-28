@@ -6,7 +6,8 @@ final class MediaFiles {
   if(Build.VERSION.SDK_INT<29){
    if(context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)!=android.content.pm.PackageManager.PERMISSION_GRANTED)throw new SecurityException("Storage permission required");
    String root=mime.startsWith("audio")?Environment.DIRECTORY_MUSIC:mime.startsWith("image")?Environment.DIRECTORY_PICTURES:Environment.DIRECTORY_MOVIES;File dir=new File(Environment.getExternalStoragePublicDirectory(root),Gallery.FOLDER);dir.mkdirs();
-   File target=new File(dir,name);boolean okay=false;
+   File target=MoonFileName.reserve(dir,name);
+   boolean okay=false;
    try{try(InputStream in=new FileInputStream(source);OutputStream out=new FileOutputStream(target)){copy(in,out,control);}okay=true;}finally{if(!okay)target.delete();}
    android.media.MediaScannerConnection.scanFile(context,new String[]{target.getAbsolutePath()},new String[]{mime},null);return root+"/"+Gallery.FOLDER;
   }
