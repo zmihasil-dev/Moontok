@@ -53,7 +53,7 @@ public final class InboxReadAll {
                             case "invoke": start(); return unit;
                             case "hashCode": return System.identityHashCode(proxy);
                             case "equals": return proxy == args[0];
-                            case "toString": return "MargyT inbox read all";
+                            case "toString": return "Moontok inbox read all";
                             default: return null;
                         }
                     });

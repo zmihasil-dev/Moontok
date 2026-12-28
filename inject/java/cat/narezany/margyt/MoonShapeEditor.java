@@ -73,7 +73,8 @@ final class MoonShapeEditor {
             detail.setPadding(dp(10),0,0,dp(8));labels.addView(detail);
             row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
             row.addView(text("›",24,0xffbfc3c7));
-            surface(row,0xff212325);
+            if(Design.glass())row.setBackground(new MoonGlass(row,null,0xff242628,0xff111213,dp(16)));
+            else surface(row,0xff212325);
             row.setOnClickListener(v->choose(k));
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
             params.bottomMargin=dp(4);
@@ -83,7 +84,7 @@ final class MoonShapeEditor {
         surface(save,0xfff3f4f4);save.setGravity(Gravity.CENTER);save.setMinHeight(dp(48));
         save.setOnClickListener(v->apply());
         list.addView(save,new LinearLayout.LayoutParams(-1,-2));
-        list.addView(text("Формы можно менять отдельно от палитры.",13,0xffbfc3c7));
+        list.addView(text("Выбор сохраняется сразу. Чтобы убрать форму, выбери «По умолчанию».",13,0xffbfc3c7));
     }
     void apply(){
         MoonShapes.apply(prefs,choice,art);
@@ -104,7 +105,7 @@ final class MoonShapeEditor {
             row.addView(sample(index,id),dp(30),dp(30));
             row.addView(text(MoonShapes.NAMES[id],16,Color.WHITE),new LinearLayout.LayoutParams(0,-2,1));
             if(choice[index]==id){surface(row,0xff303336);row.addView(text("✓",18,Color.WHITE));}
-            row.setOnClickListener(v->{choice[index]=id;render();dialog.dismiss();});
+            row.setOnClickListener(v->{choice[index]=id;MoonShapes.apply(prefs,choice,art);render();dialog.dismiss();});
             items.addView(row);
         }
         TextView draw=text(art[index].isEmpty()?"Нарисовать свою форму":"Изменить свой рисунок",16,Color.BLACK);
@@ -146,7 +147,7 @@ final class MoonShapeEditor {
             if(mask.indexOf('1')<0){
                 Toast.makeText(host,"Сначала нарисуй форму",Toast.LENGTH_SHORT).show();return;
             }
-            art[index]=mask;choice[index]=MoonShapes.CUSTOM;
+            art[index]=mask;choice[index]=MoonShapes.CUSTOM;MoonShapes.apply(prefs,choice,art);
             render();dialog.dismiss();
         });
     }

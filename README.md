@@ -1,10 +1,21 @@
 # Moontok
 
-[Скачать Alpha 6 R2 для Android](https://github.com/zmihasil-dev/Moontok/releases/download/moonrise-alpha-6-r2/Moontok-alpha6.apk) · [Канал Moontok](https://t.me/Moontokmod) · [Выпуски на GitHub](https://github.com/zmihasil-dev/Moontok/releases)
+[Скачать 1.0.0 для Android](https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.0/Moontok-1.0.0.apk) · [Канал Moontok](https://t.me/Moontokmod) · [Выпуски на GitHub](https://github.com/zmihasil-dev/Moontok/releases)
 
-В разделе Releases откройте Assets и выберите файл с расширением APK. Архивы Source code содержат исходный код. Это тестовая сборка с отладочной подписью. Перед установкой сохраните черновики.
+В разделе Releases откройте Assets и выберите файл с расширением APK. Архивы Source code содержат исходный код. Первый релиз сохраняет отладочную подпись предыдущих версий. Перед установкой сохраните черновики.
 
 Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, палитрами и набором лунных иконок. Это самостоятельная модификация [MargyT](https://git.narez.xyz/narezany/MargyT) от @narezany. Автор основы не выпускает эту версию.
+
+## 1.0.0 · Ирбис
+
+Маскот Moontok — снежный барс. Нажмите на него в шапке стеклянных настроек для выбора облика или своей картинки. Обновления доступны на GitHub.
+
+В MoonStudio можно менять длину стеклянной панели, настраивать формы трёх кнопок ленты и оформлять профили. Доступны пресеты, рамка и размер аватара, отступы, оформление шапки и чисел статистики. Настройки оформления действуют на этом устройстве. В разделе значков можно перемешивать и скрывать полученные награды обеих коллекций.
+
+
+В стиле «Жидкое стекло» поиск и верхняя панель настроек показывают размытый фон на Android 12 и новее. На Android 13 и новее шейдер добавляет преломление и адаптивные блики. При ограниченной производительности или недоступности эффектов используются полупрозрачные поверхности. В настройках переключатели плавно меняют форму при касании. Тема Material 3 сохранена.
+
+Для Android адаптированы расчёт пружины и подсветка края из [Liquid Glass on Android Views](https://github.com/JosephMontfort/Liquid-Glass-on-Android-Views). [Лицензия MIT и сведения об авторстве](third_party/liquid-glass/ANDROID-VIEWS-LICENSE.md).
 
 ## Moonrise Alpha 6 R2
 
@@ -26,6 +37,6 @@ Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, �
 
 ## Сборка
 
-Нужны JDK 17, Python 3.12 с Pillow 11.3.0 и универсальный APK TikTok 47.9.3. Исходный APK и ключи в репозиторий не входят. Положите файл в apk/tiktok.apk. В Windows задайте JAVA_HOME и запустите build-moontok.ps1 из PowerShell. Зависимости Java скачиваются при первом запуске. Для сборки без PowerShell установите MARGYT_NO_PARTY=1 и выполните `python -m margyt apk/tiktok.apk -o build/Moontok-alpha6.apk`. Нативные ART-хуки и праздничная игра в эту версию не включены.
+Нужны JDK 17, Python 3.12 с Pillow 11.3.0 и универсальный APK TikTok 47.9.3. Исходный APK и ключи в репозиторий не входят. Положите файл в apk/tiktok.apk. В Windows задайте JAVA_HOME и запустите build-moontok.ps1 из PowerShell. Зависимости Java скачиваются при первом запуске. Для сборки без PowerShell установите MARGYT_NO_PARTY=1 и выполните `python -m margyt apk/tiktok.apk -o build/Moontok-1.0.0.apk`. Нативные ART-хуки и праздничная игра в эту версию не включены.
 
 [Проверка](MOONTOK.md) · [Лицензия GPL-3.0](LICENSE) · [Дополнительные условия](ADDITIONAL-TERMS.md)

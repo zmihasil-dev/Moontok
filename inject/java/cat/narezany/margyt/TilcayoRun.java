@@ -46,9 +46,9 @@ final class TilcayoRun {
     static final String KEY = "fun_tilcayo_run";
     static final String SKIN_KEY = "fun_tilcayo_skin";
     /** The skins (assets/make_tilcayo_skins.py), all by narezany; gold only for those who supported MargyT. */
-    static final String[] SKINS = {"classic", "alien", "gold", "crown", "anime", "taco", "watermelon", "sausage", "santa", "rapper", "snow"};
+    static final String[] SKINS = {"classic", "portrait"};
     /** Who made each skin, "" for nobody in particular; shown under it in the settings. */
-    static final String[] AUTHORS = {"narezany", "narezany", "narezany", "narezany", "квукато^^", "alowka812", "", "Losos", "sh_krytoi", "Рэп", "k1chigey"};
+    static final String[] AUTHORS = {"", ""};
     /** Where the cheeks are in each picture, as parts of its width (left, right) and height. */
     private static final float[][] CHEEKS = {
             {0.69f, 0.955f, 0.585f}, {0.69f, 0.955f, 0.585f}, {0.69f, 0.955f, 0.585f}, {0.69f, 0.955f, 0.585f},
@@ -184,9 +184,11 @@ final class TilcayoRun {
         if (CUSTOM.equals(skin)) {
             return hasCustom(context) ? BitmapFactory.decodeFile(customFile(context).getAbsolutePath()) : null;
         }
-        String file = "classic".equals(skin) ? "margyt/tilcayo_run.png" : "margyt/tilcayo_run_" + skin + ".png";
+        String file = "portrait".equals(skin) ? "moontok/irbis.jpg" : "moontok/irbis.png";
         try (java.io.InputStream in = context.getAssets().open(file)) {
-            return BitmapFactory.decodeStream(in);
+            BitmapFactory.Options opt = new BitmapFactory.Options();
+            opt.inSampleSize = 4;
+            return BitmapFactory.decodeStream(in, null, opt);
         } catch (Throwable error) {
             Diary.note("tilcayo run picture " + skin + ": " + error);
             return null;

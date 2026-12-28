@@ -20,7 +20,6 @@ public final class FeedRail {
     }
     static void reloadSettings(){
         shown=null;
-        listed=0;idled=0;
         java.util.List<View> views;
         synchronized(slots){views=new java.util.ArrayList<View>(slots.keySet());}
         for(View v:views)if(v!=null)v.post(()->apply(v));
@@ -39,6 +38,7 @@ public final class FeedRail {
             View v=(View)content;
             synchronized(slots){if(!slots.containsKey(v))slots.put(v,new State(kind,v.getVisibility()));}
             v.setTag(KNOWN,Boolean.TRUE);
+            if(kind<3)MoonRail.bind(v,kind,component);
             apply(v);
             if(kind==0)NotInterested.attach(v,NativeRead.get(NativeRead.item(component),"getAweme"));
             if(kind==3)VideoActions.bindNative(component);
@@ -71,26 +71,7 @@ public final class FeedRail {
         if(view.getVisibility()!=next)view.setVisibility(next);
         Md3.rail(view,state.kind);
     }
-    /** The icons of the buttons on screen, looked at before each frame: a tap changes one without anything being laid out. */
-    private static View[] seen=new View[0];private static int[] kinds=new int[0];private static long listed;
-    private static long idled;
-    static void icons(){
-        LikeCake.tick();
-        long now=android.os.SystemClock.uptimeMillis();
-        // with the round icons off there is nothing to swap; it is looked at
-        // twice a second all the same, so that turning them off puts TikTok's back
-        if(!Md3.isOn(Md3.KEY_ICONS)){if(now-idled<500L)return;idled=now;}
-        if(now-listed>500L){
-            listed=now;
-            synchronized(slots){
-                java.util.List<View> views=new java.util.ArrayList<View>();java.util.List<Integer> which=new java.util.ArrayList<Integer>();
-                for(Map.Entry<View,State> entry:slots.entrySet()){View v=entry.getKey();if(v!=null&&v.isAttachedToWindow()){views.add(v);which.add(entry.getValue().kind);}}
-                seen=views.toArray(new View[0]);kinds=new int[which.size()];for(int i=0;i<kinds.length;i++)kinds[i]=which.get(i);
-            }
-        }
-        View[] views=seen;int[] which=kinds;
-        for(int i=0;i<views.length&&i<which.length;i++)Md3.icons(views[i],which[i]);
-    }
+    static void icons(){LikeCake.tick();}
     /** Every button the mod has been handed, in no order. */
     static java.util.List<View> views(){synchronized(slots){return new java.util.ArrayList<View>(slots.keySet());}}
     /** The like button of the video on screen: the one of the like slots that is the most in view. */

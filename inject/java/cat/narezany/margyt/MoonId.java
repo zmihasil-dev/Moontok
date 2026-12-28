@@ -12,7 +12,7 @@ final class MoonId {
         badge(0,"Основатель"),badge(1,"Команда"),badge(2,"Звезда")};
     static final Frames.Frame[] RINGS={ring(0,"Затмение"),ring(1,"Аврора"),ring(2,"Солнце")};
     private static Badges.Badge badge(int n,String name){
-        return new Badges.Badge("moon_badge"+n,"moon:b"+n,0,name,"Значок Moontok · выдан Mihasil","");
+        return new Badges.Badge("moon_badge"+n,"moon:b"+n,new int[]{0xff62b1eb,0xff28cbbd,0xffffaa2b}[n],name,"Значок Moontok · выдан Mihasil","");
     }
     private static Frames.Frame ring(int n,String name){
         return new Frames.Frame("moon_ring"+n,"moon:r"+n,1.21f,0f,name,"Рамка Moontok",Collections.emptyMap());

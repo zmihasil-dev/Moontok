@@ -89,7 +89,6 @@ public final class SettingsRow implements Application.ActivityLifecycleCallbacks
         Patches.sync(activity);
         if (!Version.LITE) {
             SocialLibrary.refresh(null);
-            Updater.resumed(activity);
             Tutorial.maybeShow(activity);
         }
         Probe.stop(Probe.SHOWN, probe);
@@ -356,7 +355,7 @@ public final class SettingsRow implements Application.ActivityLifecycleCallbacks
         circle.setColor(0xFF000000);
         glyph.setBackground(circle);
         glyph.setClipToOutline(true);
-        glyph.setContentDescription("MargyT");
+        glyph.setContentDescription("Moontok");
         row.addView(glyph, new LinearLayout.LayoutParams(dp(activity, 24), dp(activity, 24)));
 
         TextView title = new TextView(activity);

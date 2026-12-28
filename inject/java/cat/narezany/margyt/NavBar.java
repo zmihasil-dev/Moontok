@@ -138,7 +138,24 @@ final class NavBar {
     }
 
     /** After a backup is restored: read the setting again. */
+    private static volatile int length=-1;
+    static int lengthPercent(){
+        if(length<0){
+            SharedPreferences p=prefs();
+            if(p==null)return 0;
+            length=p.getInt("moon.nav.width",0);
+        }
+        return length;
+    }
+    static void lengthPercent(int percent){
+        length=percent==0?0:Math.min(100,Math.max(60,percent));
+        SharedPreferences p=prefs();
+        if(p!=null)p.edit().putInt("moon.nav.width",length).apply();
+        for(View bar:new java.util.ArrayList<>(BARS.keySet()))if(bar!=null)bar.invalidate();
+    }
+
     static void reloadSettings() {
+        length=-1;
         enabled = null;
     }
 
@@ -426,6 +443,7 @@ final class NavBar {
         private final android.graphics.RenderNode barNode = new android.graphics.RenderNode("margyt-tab-bar");
         private LiveGlass bubbleGlass;
         /** Where the drop is along the bar, and how far it has grown into the held lens (0 to 1). */
+        private int lastLength=-1;
         private float dropX = Float.NaN, hold;
         private long dropAt;
         private final float unit;
@@ -589,6 +607,12 @@ final class NavBar {
                 ground = under;
                 accent = tint;
                 changed = true;
+            }
+            int widthSetting=Design.glass()?lengthPercent():-1;
+            if(widthSetting!=lastLength){
+                lastLength=widthSetting;
+                dropX=Float.NaN;
+                changed=true;
             }
             if (bar.getWidth() != wide || bar.getHeight() != tall) {
                 wide = bar.getWidth();
@@ -794,7 +818,7 @@ final class NavBar {
             if (glass) {
                 float room = Math.min(bottom - top - 6f * unit, 58f * unit);
                 float middle = (top + bottom) / 2f;
-                float side = 18f * unit;
+                float side = MoonWidth.side(wide,unit,tabs.length,lastLength);
                 body.set(side, middle - room / 2f, wide - side, middle + room / 2f);
                 float inside = 4f * unit, left = body.left + inside, right = body.right - inside;
                 float each = (right - left) / tabs.length;

@@ -53,7 +53,7 @@ public final class TuneService extends Service {
     public void onCreate() {
         super.onCreate();
         try {
-            MediaSession created = new MediaSession(this, "MargyT");
+            MediaSession created = new MediaSession(this, "Moontok");
             created.setCallback(new MediaSession.Callback() {
                 @Override
                 public void onPlay() {

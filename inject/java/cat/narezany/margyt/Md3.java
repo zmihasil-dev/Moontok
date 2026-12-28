@@ -436,8 +436,7 @@ final class Md3 {
     static void rail(View slot, int which) {
         try {
             if (slot == null) return;
-            forgetIcons(slot, 0);
-            icons(slot, which);
+            MoonRail.refresh(slot);
             strip(slot);
         } catch (Throwable error) {
             Diary.detail("md3: rail: " + error);
@@ -479,136 +478,6 @@ final class Md3 {
         });
         DRAWN[which] = path;
         return path;
-    }
-
-    /**
-     * One of those icons as a picture TikTok's own icon can hold in place of
-     * its own. TikTok colours what it holds by handing it a filter and an
-     * alpha, so this takes both and is white until told otherwise: a liked
-     * heart comes out red the way TikTok's does.
-     */
-    private static final class Glyph extends Drawable {
-        final int which;
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-        private android.graphics.Path shape;
-        Glyph(int which) {
-            this.which = which;
-            shape = MoonShapes.forButton(which);
-            paint.setColor(0xFFFFFFFF);
-        }
-
-        @Override
-        public void draw(Canvas canvas) {
-            Rect box = getBounds();
-            if (box.isEmpty()) return;
-            int saved = canvas.save();
-            // Google leaves more room round an icon than TikTok does
-            float grown = 1.14f, side = Math.min(box.width(), box.height()) * grown;
-            canvas.translate(box.exactCenterX() - side / 2f, box.exactCenterY() - side / 2f);
-            // the share arrow is Google's reply arrow, turned to point the other way
-            if (which == 3) canvas.scale(-1f, 1f, side / 2f, 0f);
-            canvas.scale(side / 24f, side / 24f);
-            canvas.drawPath(shape==null?glyph(which):shape, paint);
-            canvas.restoreToCount(saved);
-        }
-
-        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
-        @Override public void setColorFilter(ColorFilter filter) { paint.setColorFilter(filter); }
-        @Override public void setTint(int colour) { paint.setColor(colour); }
-        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
-    }
-
-    private static final String TUX_ICON = "com.bytedance.tux.drawable.TuxIconDrawable";
-    private static java.lang.reflect.Field tuxPicture;
-    private static boolean tuxAsked;
-    /** What each of TikTok's icons held before it was given one of these, to give back. */
-    private static final java.util.WeakHashMap<Drawable, Drawable> HELD = new java.util.WeakHashMap<Drawable, Drawable>();
-    private static final int PICTURE = 0x4D617254;
-
-    /**
-     * The icon of one of the buttons beside a video, made Google's. TikTok's
-     * icon is a holder with the picture inside it, and it is the picture that
-     * is changed: the holder goes on sizing it, colouring it and animating it
-     * as before. Looked at again before every frame, because a tap on the
-     * heart swaps the holder for another.
-     */
-    private static void icon(View view, int which, int depth) {
-        if (view == null || depth > 5 || which < 0 || which >= GLYPHS.length) return;
-        if (view instanceof android.widget.ImageView) {
-            android.widget.ImageView image = (android.widget.ImageView) view;
-            Drawable shown = image.getDrawable();
-            if (shown == null || shown == view.getTag(PICTURE)) return;
-            view.setTag(PICTURE, shown);
-            if (!shown.getClass().getName().equals(TUX_ICON)) return;
-            try {
-                if (!tuxAsked) {
-                    tuxAsked = true;
-                    java.lang.reflect.Field first = null;
-                    for (java.lang.reflect.Field field : shown.getClass().getDeclaredFields()) {
-                        if (field.getType() != Drawable.class || java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
-                        if (first == null || field.getName().compareTo(first.getName()) < 0) first = field;
-                    }
-                    if (first != null) first.setAccessible(true);
-                    tuxPicture = first;
-                }
-                if (tuxPicture == null) return;
-                Object inside = tuxPicture.get(shown);
-                boolean on = MoonShapes.forButton(which)!=null;
-                if (on && inside instanceof Drawable && !(inside instanceof Glyph)) {
-                    synchronized (HELD) {
-                        HELD.put(shown, (Drawable) inside);
-                    }
-                    Glyph ours = new Glyph(which);
-                    ours.setBounds(((Drawable) inside).getBounds());
-                    tuxPicture.set(shown, ours);
-                    shown.invalidateSelf();
-                } else if (on && inside instanceof Glyph) {
-                    Glyph current=(Glyph)inside;
-                    android.graphics.Path next=MoonShapes.forButton(which);
-                    if(current.shape!=next){
-                        current.shape=next;
-                        shown.invalidateSelf();
-                    }
-                } else if (!on && inside instanceof Glyph) {
-                    Drawable before;
-                    synchronized (HELD) {
-                        before = HELD.remove(shown);
-                    }
-                    if (before != null) {
-                        tuxPicture.set(shown, before);
-                        shown.invalidateSelf();
-                    }
-                }
-            } catch (Throwable error) {
-                Diary.detail("md3: icon: " + error);
-                tuxPicture = null;
-            }
-            return;
-        }
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) icon(group.getChildAt(i), which, depth + 1);
-        }
-    }
-
-    /** The icons of one button looked at again: which button it is, is what the mod was told when handed it. */
-    static void icons(View slot, int which) {
-        try {
-            if (slot != null && slot.getVisibility() == View.VISIBLE) icon(slot, which, 0);
-        } catch (Throwable ignored) {
-            // a button taken apart in the middle of a frame is looked at again on the next
-        }
-    }
-
-    /** The switch was turned: every icon is looked at afresh, whatever it was the last time. */
-    private static void forgetIcons(View view, int depth) {
-        if (view == null || depth > 5) return;
-        view.setTag(PICTURE, null);
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) forgetIcons(group.getChildAt(i), depth + 1);
-        }
     }
 
     // ------------------------------------------------------- finding things
@@ -800,7 +669,10 @@ final class Md3 {
                     tabStrip((ViewGroup) view);
                     return;
                 }
+                if(id==profileHead)MoonProfile.bind(view,MoonProfile.HEADER);
+                if(id==profileAvatar)MoonProfile.bind(view,MoonProfile.AVATAR);
                 if (id == statNumber) {
+                    MoonProfile.bind(view,MoonProfile.NUMBER);
                     stats(view);
                     return;
                 }
@@ -1107,6 +979,7 @@ final class Md3 {
      */
     private static void head(ViewGroup head) {
         View avatar = head.findViewById(profileAvatar);
+        MoonProfile.bind(avatar,MoonProfile.AVATAR);
         if (avatar == null || avatar.getParent() != head) return;
         int at = head.indexOfChild(avatar);
         ViewGroup.LayoutParams given = avatar.getLayoutParams();

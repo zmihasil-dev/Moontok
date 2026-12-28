@@ -4,7 +4,7 @@ package cat.narezany.margyt;
  * Lens shader adapted from QWEA0/Liquid-Glass-Android, MIT.
  * Upstream revision: 16afe4d8b5d08a370d3f8c50b08d7f5c6eb5da4d.
  * See third_party/liquid-glass/LICENSE and NOTICE.md.
- * Optical formulas are upstream; Java integration and shared backdrop are MargyT's.
+ * Adaptive edge lighting adapted from GlassRuntimeEffects.kt, see ANDROID-VIEWS-LICENSE.md.
  */
 final class GlassShader {
     private GlassShader() {}
@@ -227,7 +227,10 @@ final class GlassShader {
                 float spec = (hair * (0.82 * lobeF + 0.42 * lobeB) + glow * 0.19 * lobeF)
                              * specStrength * (1.0 - 0.35 * press);
                 col *= 1.0 - 0.09 * max(0.0, n.y) * slope;
-                col += float3(0.94, 0.97, 1.0) * spec;
+                // Adaptive rim from GlassRuntimeEffects.kt, MIT, pandadog.
+                float bright = smoothstep(0.72, 0.95, dot(col, float3(0.2126,0.7152,0.0722)));
+                float3 reflected = col + (float3(1.0) - col) * spec;
+                col = mix(reflected, col * (1.0 - 0.22 * spec), bright);
 
                 col = clamp(col, float3(0.0), float3(1.0));
                 return half4(half3(col * cov), half(cov));

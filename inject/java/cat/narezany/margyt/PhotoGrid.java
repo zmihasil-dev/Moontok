@@ -38,7 +38,7 @@ final class PhotoGrid {
     private static final int PER_LINE = 4;
     private static final java.util.concurrent.ExecutorService LOADER =
             java.util.concurrent.Executors.newFixedThreadPool(3, run -> {
-                Thread thread = new Thread(run, "MargyT photos");
+                Thread thread = new Thread(run, "Moontok photos");
                 thread.setDaemon(true);
                 thread.setPriority(Thread.MIN_PRIORITY);
                 return thread;

@@ -84,7 +84,7 @@ final class GiftCode {
         final String uid = Account.id();
         final String token = Mine.token();
         if (uid == null || token.length() == 0 || !Proof.proved()) {
-            Screen.say(Local.of("Сначала подтверди аккаунт: настройки MargyT, Профиль, Значки."));
+            Screen.say(Local.of("Сначала подтверди аккаунт: настройки Moontok, Профиль, Значки."));
             return;
         }
         Screen.say(Local.of("Готовлю твою ссылку..."));
@@ -98,7 +98,7 @@ final class GiftCode {
                 else if (answer.code == 403 && answer.body != null && answer.body.contains("supporters"))
                     trouble = Local.of("Чат только для тех, у кого есть значок саппортера.");
                 else if (answer.code == 403)
-                    trouble = Local.of("Сначала подтверди аккаунт: настройки MargyT, Профиль, Значки.");
+                    trouble = Local.of("Сначала подтверди аккаунт: настройки Moontok, Профиль, Значки.");
             } catch (Throwable error) {
                 Diary.note("supporter chat: " + error);
             }

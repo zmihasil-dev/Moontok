@@ -106,7 +106,7 @@ final class GiftSheets {
     }
 
     static String coinsCount(long n) {
-        return counted(n, "марги-коин", "марги-коина", "марги-коинов", "марги-коїн", "марги-коїни", "марги-коїнів", "Margy coin", "Margy coins");
+        return counted(n, "коин", "коина", "коинов", "коїн", "коїни", "коїнів", "coin", "coins");
     }
 
     static LinearLayout anonRow(Context c, Colours k, boolean[] state) {
@@ -642,7 +642,7 @@ final class GiftSheets {
             one.fromAvatar = Account.profileAvatar();
         }
         if (one.from == null || one.from.isEmpty()) {
-            String origin = "code".equals(one.origin) ? Local.of("Промокод") : "admin".equals(one.origin) ? "MargyT" : null;
+            String origin = "code".equals(one.origin) ? Local.of("Промокод") : "admin".equals(one.origin) ? "Moontok" : null;
             if (origin != null) rows.add(new Object[]{Local.of("От"), text(activity, origin, k.ink, 15, true)});
         }
         if (one.anon) {
@@ -741,7 +741,7 @@ final class GiftSheets {
             buy.setOnClickListener(v -> {
                 if (busy[0]) return;
                 if (Coins.balance() >= 0 && Coins.balance() < one.sale) {
-                    Screen.say(Local.of("Не хватает марги-коинов"));
+                    Screen.say(Local.of("Не хватает коинов"));
                     return;
                 }
                 busy[0] = true;
@@ -772,7 +772,7 @@ final class GiftSheets {
             ImageView gift = new ImageView(activity);
             gift.setImageDrawable(SettingsGlyph.make("redeem", k.onTonal));
             note.addView(gift, lp(activity, 22, 22, 0, 0, 10, 0));
-            TextView words = text(activity, Local.of("Подарки и марги-коины включаются в «Смешнявках». Хочешь такие же? Включи"), k.onTonal, 13, false);
+            TextView words = text(activity, Local.of("Подарки и коины включаются в «Смешнявках». Хочешь такие же? Включи"), k.onTonal, 13, false);
             words.setSingleLine(false);
             note.addView(words, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             TextView turn = text(activity, Local.of("Включить"), k.onPrimary, 13, true);
@@ -785,7 +785,7 @@ final class GiftSheets {
             turn.setOnClickListener(v -> {
                 Goodies.set(true);
                 sheet.close();
-                Screen.say(Local.of("Подарки и марги-коины включены"));
+                Screen.say(Local.of("Подарки и коины включены"));
             });
             Motion.touch(turn);
             note.addView(turn, lp(activity, -2, 34, 10, 0, 0, 0));

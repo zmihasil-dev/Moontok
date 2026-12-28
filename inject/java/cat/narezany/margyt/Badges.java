@@ -204,30 +204,40 @@ public static final String KEY = "badges_on";
     public static Badge[] of(String uid) {
         Badge[] base=original(uid);
         MoonGrant grant=MoonId.lookup(uid);
-        if(grant==null)return base;
+        boolean own=uid!=null&&!uid.isEmpty()&&uid.equals(Account.liveId());
+        if(grant==null&&(!own||base==null))return base;
         java.util.List<Badge> both=new java.util.ArrayList<>();
-        for(int i=0;i<3;i++)if((grant.badges&(1<<i))!=0)both.add(MoonId.MARKS[i]);
         MoonCatalog catalog=MoonCatalog.current;
-        for(int slot:catalog.held(grant))if(catalog.badges[slot]!=null)both.add(catalog.badges[slot]);
-        if(both.isEmpty())return base;
-        Map<String,Integer> places=catalog.layout(grant);
-        if(uid.equals(Account.liveId())){
-            Map<String,Integer> local=localPlaces(grant);
-            if(!local.isEmpty())places=local;
+        if(grant!=null){
+            for(int i=0;i<3;i++)if((grant.badges&(1<<i))!=0)both.add(MoonId.MARKS[i]);
+            for(int slot:catalog.held(grant))if(catalog.badges[slot]!=null)both.add(catalog.badges[slot]);
         }
-        return MoonOrder.merge(both,base==null?java.util.Collections.<Badge>emptyList():java.util.Arrays.asList(base),
-                places,badge->badge.id).toArray(new Badge[0]);
+        java.util.List<Badge> original=base==null?java.util.Collections.emptyList():java.util.Arrays.asList(base);
+        if(own){
+            Map<String,Integer> local=localPlaces(grant);
+            if(!local.isEmpty()){
+                both.addAll(original);
+                return MoonOrder.merge(both,java.util.Collections.<Badge>emptyList(),local,Badges::placeId).toArray(new Badge[0]);
+            }
+        }
+        if(both.isEmpty())return base;
+        return MoonOrder.merge(both,original,catalog.layout(grant),badge->badge.id).toArray(new Badge[0]);
     }
 
-    private static String layoutKey(MoonGrant g){return "layout."+g.id;}
-    private static volatile MoonGrant cachedGrant;
-    private static volatile Map<String,Integer> cachedPlaces;
+    static String placeId(Badge item){return item.image.startsWith("moon:")?item.id:"base:"+item.id;}
+    private static String layoutKey(MoonGrant g){return "layout."+(g==null?MoonGrant.ref(MoonId.current()):g.id);}
+    private static String cachedUid;
+    private static MoonGrant cachedGrant;
+    private static Map<String,Integer> cachedPlaces;
     static synchronized Map<String,Integer> localPlaces(MoonGrant g){
-        if(cachedGrant==g&&cachedPlaces!=null)return cachedPlaces;
+        String uid=Account.liveId();
+        if(uid==null||uid.isEmpty())return java.util.Collections.emptyMap();
+        if(uid.equals(cachedUid)&&cachedGrant==g&&cachedPlaces!=null)return cachedPlaces;
+        cachedUid=uid;
         Map<String,Integer> result=new HashMap<>();
         try{
             JSONObject stored=new JSONObject(Margy.context().getSharedPreferences("moon_positions",0).getString(layoutKey(g),"{}"));
-            if(stored.optLong("rev")==g.revision){
+            if(stored.optLong("rev")== (g==null?0:g.revision)){
                 JSONObject places=stored.getJSONObject("places");
                 java.util.Iterator<String> ids=places.keys();
                 while(ids.hasNext()){
@@ -242,11 +252,11 @@ public static final String KEY = "badges_on";
         return cachedPlaces;
     }
     static synchronized void savePlaces(MoonGrant g,Map<String,Integer> positions){
-        if(g==null||g!=MoonId.lookup(Account.liveId())){Screen.say("Обнови список наград");return;}
+        if(MoonId.current().isEmpty()||g!=MoonId.lookup(Account.liveId())){Screen.say("Обнови список наград");return;}
         try{
             android.content.SharedPreferences.Editor e=Margy.context().getSharedPreferences("moon_positions",0).edit();
             if(positions.isEmpty())e.remove(layoutKey(g));
-            else e.putString(layoutKey(g),new JSONObject().put("rev",g.revision).put("places",new JSONObject(positions)).toString());
+            else e.putString(layoutKey(g),new JSONObject().put("rev",g==null?0:g.revision).put("places",new JSONObject(positions)).toString());
             e.apply();
             cachedGrant=null;
             cachedPlaces=null;
@@ -256,6 +266,9 @@ public static final String KEY = "badges_on";
         java.util.List<Badge> result=new java.util.ArrayList<>();
         Badge[] visible=of(Account.liveId());
         if(visible!=null)java.util.Collections.addAll(result,visible);
+        Badge[] base=original(Account.liveId());
+        if(base!=null)for(Badge item:base)if(!result.contains(item))result.add(item);
+        if(g==null)return result;
         for(int i=0;i<3;i++)if((g.badges&(1<<i))!=0&&!result.contains(MoonId.MARKS[i]))result.add(MoonId.MARKS[i]);
         MoonCatalog catalog=MoonCatalog.current;
         for(int i:catalog.held(g))if(catalog.badges[i]!=null&&!result.contains(catalog.badges[i]))result.add(catalog.badges[i]);

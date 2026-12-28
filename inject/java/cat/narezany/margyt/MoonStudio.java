@@ -77,7 +77,12 @@ final class MoonStudio {
     private void render(Runnable changed) {
         body.removeAllViews();
         label(body,"MoonStudio",27,0xfffafafa);
-        label(body,"Нажми на элемент макета, чтобы изменить цвет. Формы кнопок можно выбрать под макетом.",14,0xffbabdc1);
+        TextView profile=label(body,"Профиль    ›",18,Color.WHITE);
+        fill(profile,0xff242628);
+        profile.setOnClickListener(v->new MoonProfileEditor(host,picker));
+        TextView navigation=label(body,"Длина стеклянной панели    ›",17,Color.WHITE);
+        navigation.setOnClickListener(v->MoonProfileEditor.navigation(host));
+        label(body,"Палитра ленты",19,Color.WHITE);
         LinearLayout preview = new LinearLayout(host);
         preview.setOrientation(LinearLayout.VERTICAL);
         preview.setPadding(dp(8),dp(12),dp(8),dp(12));

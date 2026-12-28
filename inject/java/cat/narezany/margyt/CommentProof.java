@@ -44,7 +44,7 @@ final class CommentProof {
                     said = Text.PROVE_AUTO_NO_CODE;
                     return;
                 }
-                cid = NativeComment.publish(VIDEO, "MargyT " + code);
+                cid = NativeComment.publish(VIDEO, "Moontok " + code);
                 for (int look = 0; look < LOOKS && !proved && uid.equals(Account.liveId()); look++) {
                     Thread.sleep(look == 0 ? 2500L : 6000L);
                     proved = check(cid);

@@ -93,6 +93,7 @@ public class SettingsActivity extends Activity {
     /** Where a receipt goes: the channel's own messages, not somebody's inbox. */
     private static final String TTCUZ = "https://t.me/ttcuzmod";
     private static final String SKYTOK = "https://t.me/SkyTok_Mod";
+    private static final String RELEASES = "https://github.com/zmihasil-dev/Moontok/releases/latest";
     private static final String GIT = "https://git.narez.xyz/narezany/MargyT";
     private static final String DOCS_PLUGINS =
             "https://git.narez.xyz/narezany/MargyT/src/branch/main/docs/plugins.md";
@@ -247,7 +248,13 @@ public class SettingsActivity extends Activity {
         scroll.addView(column, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> updateDock(true));
+        scroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
+            updateDock(true);
+            if(Design.glass()){
+                if(floatingSearch!=null)floatingSearch.postInvalidateOnAnimation();
+                if(dock!=null&&dock.getVisibility()==View.VISIBLE)dock.postInvalidateOnAnimation();
+            }
+        });
         root=new FrameLayout(this);
         root.setBackgroundColor(skin.page);
         root.addView(scroll, new FrameLayout.LayoutParams(
@@ -786,7 +793,7 @@ public class SettingsActivity extends Activity {
             column.addView(heroSearch());
         } else column.addView(backArrow());
         if (settingsGroup == COINS_PAGE) {
-            column.addView(title(Local.of("Марги-коины")));
+            column.addView(title(Local.of("Коины")));
             column.addView(new CoinsPage(this, skin));
             showRestartBar();
             return;
@@ -823,11 +830,6 @@ public class SettingsActivity extends Activity {
         Shelf open = shelf(settingsPage);
         if (open != null && open.group != settingsGroup) { settingsPage = null; open = null; }
         if (!homeHero) column.addView(title(settingsGroup == 0 ? (Version.LITE ? "Moontok Lite" : "Moontok") : open != null ? open.title : groupName(settingsGroup)));
-        // 2.3.1: the birthday letter, a gold note under the title that opens the invitation
-        if (!homeHero && settingsGroup == 0 && searchQuery.length() == 0) {
-            View letter = Party.letter(this, null);
-            if (letter != null) column.addView(letter);
-        }
         if(!homeHero && (settingsGroup==0 || searchQuery.length()>0) && !(Design.glass() && settingsGroup==0))column.addView(searchBox());
         if (open != null && open.note.length() > 0) { View lead = lead(open.note); lead.setTag(LEAD, Boolean.TRUE); column.addView(lead); }
         // a search builds every page as if to show it, reads them, and shows what it found instead
@@ -1013,15 +1015,10 @@ public class SettingsActivity extends Activity {
 
         column.addView(section(Text.BADGES));
         column.addView(collectionTabs(false));
+        MoonGrant currentGrant=MoonId.lookup(Account.liveId());
+        java.util.List<Badges.Badge> ordered=Badges.forPlacement(currentGrant);
+        if(!ordered.isEmpty())column.addView(wrap(moonOrder(currentGrant,ordered)));
         if (!badgesBase) {
-            MoonGrant mine=MoonId.lookup(Account.liveId());
-            if(mine!=null){
-                java.util.List<Badges.Badge> ordered=Badges.forPlacement(mine);
-                for(Badges.Badge badge:ordered)if(badge.image.startsWith("moon:")){
-                    column.addView(wrap(moonOrder(mine,ordered)));
-                    break;
-                }
-            }
             column.addView(wrap(moonCollection(false)));
         }
         else {
@@ -1051,6 +1048,8 @@ public class SettingsActivity extends Activity {
         column.addView(wrap(account));
 
         column.addView(section(Text.PROFILE_VIEW));
+        column.addView(wrap(actionRow("account_circle","Стиль профиля","Шапка, аватар и статистика",
+                ()->new MoonProfileEditor(this,(name,initial,done)->askColour(name,initial,done::accept)))));
         LinearLayout look = card();
         final SettingsPictures.Layout layout = new SettingsPictures.Layout(this, skin, Flags.isOn(Flags.KEY_NEW_PROFILE));
         look.addView(layout);
@@ -1316,14 +1315,9 @@ public class SettingsActivity extends Activity {
         plugins.addView(actionRow("add", Local.of("Добавить плагин"), null, this::showPluginAdd));
         plugins.addView(line());
         if (DevLink.linked(this)) {
-            plugins.addView(actionRow("extension", Local.of("MargyCode подключён"), Local.of("Его агент пишет и ставит плагины. Нажми, чтобы отключить"), () -> {
+            plugins.addView(actionRow("extension", Local.of("Отключить внешний редактор"), Local.of("Его агент пишет и ставит плагины. Нажми, чтобы отключить"), () -> {
                 DevLink.unlink(this);
                 rebuild();
-            }));
-        } else {
-            plugins.addView(actionRow("extension", Local.of("Писать плагины через ИИ"), Local.of("Установи MargyCode и подключи Moontok в его настройках. Агент сам напишет плагин и проверит его прямо на телефоне"), () -> {
-                android.content.Intent code = getPackageManager().getLaunchIntentForPackage(DevLink.MARGYCODE);
-                if (code != null) startActivity(code); else Screen.say(Local.of("MargyCode не установлен, он есть в Margy Store"));
             }));
         }
         List<Plugins.Info> installed = Plugins.list();
@@ -1411,24 +1405,7 @@ public class SettingsActivity extends Activity {
 
         column.addView(section(Text.UPDATE));
         LinearLayout updates = card();
-        updates.addView(actionRow("download", Text.UPDATE_CHECK,
-                Updater.newer() ? Text.UPDATE_THERE_IS + " " + Updater.latest() : null,
-                () -> Updater.check(this, true)));
-        updates.addView(line());
-        if (Updater.storeInstalled(this)) {
-            updates.addView(actionRow("extension", Text.UPDATE_OPEN_STORE, Text.UPDATE_IN_STORE, () -> Updater.openStore(this)));
-            updates.addView(line());
-        }
-        updates.addView(actionRow("download", Text.UPDATE_DOWNLOAD_STORE,
-                Updater.storeInstalled(this) ? null : Text.UPDATE_IN_STORE, () -> Updater.downloadStore(this)));
-        updates.addView(line());
-        updates.addView(toggleRow("info", Text.UPDATE_REMIND, Updater.remind(this),
-                on -> Updater.setRemind(this, on)));
-        if (Updater.waiting(this)) {
-            updates.addView(line());
-            updates.addView(actionRow("extension", Text.UPDATE_INSTALL, null,
-                    () -> Updater.install(this)));
-        }
+        updates.addView(linkRow("download", "Выпуски Moontok", "GitHub", RELEASES));
         column.addView(wrap(updates));
 
         column.addView(section(Text.DIAGNOSTICS));
@@ -1663,7 +1640,7 @@ public class SettingsActivity extends Activity {
 
     }
 
-    /** The fat tilcayo, as wide as the screen will have him. */
+    /** Snow leopard, as wide as the screen will have him. */
     private View fatCat() {
         final ImageView cat = new ImageView(this);
         cat.setAdjustViewBounds(true);
@@ -2069,15 +2046,15 @@ public class SettingsActivity extends Activity {
         if (MargyId.linked()) {
             String display = MargyId.displayName();
             String user = MargyId.username();
-            String heading = display.length() > 0 ? display : (user.length() > 0 ? "@" + user : "Margy ID");
+            String heading = display.length() > 0 ? display : (user.length() > 0 ? "@" + user : "ID основы");
             String sub = MargyId.deactivated()
-                    ? Local.of("Margy ID деактивирован · нажми для управления")
-                    : (user.length() > 0 ? "@" + user + " · Margy ID" : Local.of("Управление Margy ID"));
+                    ? Local.of("ID основы деактивирован · нажми для управления")
+                    : (user.length() > 0 ? "@" + user + " · ID основы" : Local.of("Управление ID основы"));
             text.addView(label(heading));
             text.addView(detail(sub));
         } else {
-            text.addView(label(Local.of("Привязать к Margy ID")));
-            text.addView(detail(Local.of("Единый аккаунт Margy и значок в профиль")));
+            text.addView(label(Local.of("Привязать к ID основы")));
+            text.addView(detail(Local.of("Единый аккаунт основы и значок в профиль")));
         }
         row.addView(text, grow());
         ImageView ch = new ImageView(this);
@@ -2092,7 +2069,7 @@ public class SettingsActivity extends Activity {
             proveAccount(this::openMargyId);
             return;
         }
-        final android.app.Dialog wait = Popup.shown(this, Local.of("Открываю Margy ID…"));
+        final android.app.Dialog wait = Popup.shown(this, Local.of("Открываю ID основы…"));
         MargyId.ticket((url, trouble) -> {
             try {
                 if (wait != null && wait.isShowing()) wait.dismiss();
@@ -2104,7 +2081,7 @@ public class SettingsActivity extends Activity {
                 return;
             }
             if (url == null || url.length() == 0) {
-                Screen.say(trouble != null ? trouble : Local.of("Не получилось связаться с Margy ID. Попробуй позже."));
+                Screen.say(trouble != null ? trouble : Local.of("Не получилось связаться с ID основы. Попробуй позже."));
                 return;
             }
             margyIdOpened = true;
@@ -2573,7 +2550,7 @@ public class SettingsActivity extends Activity {
         for (int i=0;i<2;i++) {
             boolean base = i==1;
             boolean selected = base == (frames ? framesBase : badgesBase);
-            TextView tab = label(base ? "MargyT" : "☾  Moontok");
+            TextView tab = label(base ? "Основа" : "☾  Moontok");
             tab.setGravity(Gravity.CENTER);
             tab.setSelected(selected);
             GradientDrawable fill = new Design.FixedGradient();
@@ -2632,21 +2609,21 @@ public class SettingsActivity extends Activity {
     }
     private View moonOrder(MoonGrant grant,java.util.List<Badges.Badge> items){
         LinearLayout box=card();
-        box.addView(actionRow("verified","Порядок моих значков",
+        box.addView(actionRow("verified","Общий порядок значков",
                 badgePlacementOpen?"Свернуть":"Переместить или скрыть",()->{badgePlacementOpen=!badgePlacementOpen;rebuild();}));
         if(!badgePlacementOpen)return box;
-        box.addView(quiet("Стрелки меняют место рядом с именем на этом устройстве. Порядок для всех задаёт владелец в админке."));
+        box.addView(quiet("Перемешивай значки Moontok и основы стрелками. Порядок и видимость сохраняются на этом устройстве."));
         java.util.Map<String,Integer> local=Badges.localPlaces(grant);
-        java.util.Map<String,Integer> positions=local.isEmpty()?MoonCatalog.current.layout(grant):local;
+        java.util.Map<String,Integer> positions=local.isEmpty()&&grant!=null?MoonCatalog.current.layout(grant):local;
         java.util.Set<String> hidden=new java.util.HashSet<>();
-        for(Badges.Badge item:items)if(Integer.valueOf(0).equals(positions.get(item.id)))hidden.add(item.id);
+        for(Badges.Badge item:items)if(Integer.valueOf(0).equals(positions.get(Badges.placeId(item))))hidden.add(Badges.placeId(item));
         Runnable save=()->{
             java.util.Map<String,Integer> next=new java.util.HashMap<>();
             int number=0;
             for(Badges.Badge item:items){
-                boolean visible=!hidden.contains(item.id);
+                boolean visible=!hidden.contains(Badges.placeId(item));
                 if(visible)number++;
-                if(item.image.startsWith("moon:"))next.put(item.id,visible?number:0);
+                next.put(Badges.placeId(item),visible?number:0);
             }
             Badges.savePlaces(grant,next);
             rebuild();
@@ -2658,9 +2635,13 @@ public class SettingsActivity extends Activity {
             LinearLayout row=row();
             row.setPadding(dp(10),dp(6),dp(10),dp(6));
             row.addView(badgeDot(item));
-            row.addView(label(named(item)),grow());
-            if(moon){
-                boolean visible=!hidden.contains(item.id);
+            LinearLayout labelBox=new LinearLayout(this);
+            labelBox.setOrientation(LinearLayout.VERTICAL);
+            labelBox.addView(label(named(item)));
+            labelBox.addView(detail(moon?"Moontok":"Основа"));
+            row.addView(labelBox,grow());
+            {
+                boolean visible=!hidden.contains(Badges.placeId(item));
                 row.addView(mover(true,visible&&at>0,()->{
                     java.util.Collections.swap(items,at,at-1);save.run();
                 }));
@@ -2671,15 +2652,15 @@ public class SettingsActivity extends Activity {
                 toggle.colours(Accent.colour(),skin.muted(),skin.card);
                 toggle.setChecked(visible,false);
                 toggle.setOnChanged(on->{
-                    if(on)hidden.remove(item.id);else hidden.add(item.id);
+                    if(on)hidden.remove(Badges.placeId(item));else hidden.add(Badges.placeId(item));
                     save.run();
                 });
                 row.addView(toggle,new LinearLayout.LayoutParams(dp(52),dp(32)));
-            }else row.addView(detail("MargyT"));
+            }
             box.addView(line());
             box.addView(row);
         }
-        box.addView(button("Вернуть общий порядок",()->{
+        box.addView(button("Сбросить порядок и видимость",()->{
             Badges.savePlaces(grant,java.util.Collections.emptyMap());rebuild();
         }));
         return box;
@@ -2749,14 +2730,14 @@ public class SettingsActivity extends Activity {
         return box;
     }
 
-    /** The code Margy Chat shows, typed in here; what Margy Chat says back is said here as it is. */
+    /** The code чат основы shows, typed in here; what чат основы says back is said here as it is. */
     private void askChatCode() {
         if (!Proof.proved()) {
             proveAccount();
             return;
         }
-        final Panel panel = Panel.with(this, skin, Local.of("Код из Margy Chat"));
-        panel.text(Local.of("Его показывает Margy Chat в настройках, в разделе «Аккаунт»: «Привязать MargyT». Код живёт 15 минут."));
+        final Panel panel = Panel.with(this, skin, Local.of("Код из чат основы"));
+        panel.text(Local.of("Его показывает чат основы в настройках, в разделе «Аккаунт»: «Привязать приложение». Код живёт 15 минут."));
         final android.widget.EditText code = panel.field("ABC123");
         code.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         code.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(6), new android.text.InputFilter.AllCaps()});
@@ -2771,7 +2752,7 @@ public class SettingsActivity extends Activity {
                     if (isFinishing() || isDestroyed()) return;
                     if (ok) {
                         panel.close();
-                        Screen.say(Local.of("Значок «Выжил в Margy Chat» твой"));
+                        Screen.say(Local.of("Значок «Выжил в чат основы» твой"));
                         ordering = null;
                         rebuild();
                         return;
@@ -5646,7 +5627,6 @@ public class SettingsActivity extends Activity {
             // the mailbox, at the far end of the bar
             bar.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
             if (Goodies.on()) bar.addView(CoinsScreen.button(this, skin.text, dp(48)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
-            bar.addView(Mailbox.button(this, skin.text, dp(48)), new LinearLayout.LayoutParams(dp(48), dp(48)));
         }
         bar.setContentDescription(settingsGroup == 0 ? "TikTok" : Local.of("Настройки"));
         bar.setOnClickListener(v -> goBack());
@@ -5703,7 +5683,7 @@ public class SettingsActivity extends Activity {
             view.setSingleLine(true);
             view.setEllipsize(android.text.TextUtils.TruncateAt.END);
             view.setPadding(dp(4), 0, dp(8), 0);
-            view.setOnClickListener(v -> { Cats.tapped(view); developerTap(); });
+            view.setOnClickListener(v -> { developerTap(); });
             if (settingsGroup == 0) {
                 // the app's own icon in colour before its name, as on the launcher
                 ImageView mark = new ImageView(this);
@@ -5715,7 +5695,6 @@ public class SettingsActivity extends Activity {
             }
             topBar.addView(view, grow());
             if (settingsGroup == 0 && Goodies.on()) topBar.addView(CoinsScreen.button(this, skin.text, dp(48)), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
-            if (settingsGroup == 0 && !Version.LITE) topBar.addView(Mailbox.button(this, skin.text, dp(48)), new LinearLayout.LayoutParams(dp(48), dp(48)));
             View none = new View(this); none.setVisibility(View.GONE);
             return none;
         }
@@ -5736,7 +5715,7 @@ public class SettingsActivity extends Activity {
         }
         // five taps in a row and a cat turns up; one by accident does nothing
         view.setOnClickListener(v -> {
-            Cats.tapped(view);
+            
             developerTap();
         });
         return view;
@@ -6170,8 +6149,6 @@ public class SettingsActivity extends Activity {
         column.addView(studioShortcut());
         column.addView(moonShortcut());
         if (searchOpen) column.addView(heroSearch());
-        View letter = Party.letter(this, null);
-        if (letter != null) column.addView(letter);
         if (Badges.freeStillOpen() && !Mine.hasFree()) column.addView(freeBanner());
         column.addView(quickChips());
         dock = buildDock();
@@ -6268,7 +6245,7 @@ public class SettingsActivity extends Activity {
         update.addView(check);
         update.setContentDescription(Local.of("Проверить обновления"));
         Motion.touch(update);
-        update.setOnClickListener(v -> Updater.check(this, true));
+        update.setOnClickListener(v -> open(RELEASES));
         LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         at.leftMargin = dp(6);
         card.addView(update, at);
@@ -6678,7 +6655,7 @@ public class SettingsActivity extends Activity {
         nick.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nick.setPadding(dp(8), 0, 0, 0);
         paintName(nick, ownName());
-        nick.setOnClickListener(v -> { Cats.tapped(nick); developerTap(); });
+        nick.setOnClickListener(v -> { developerTap(); });
         who.addView(nick, grow());
         whoBox.addView(who, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout.LayoutParams whoAt = new LinearLayout.LayoutParams(0, dp(44), 1f);
@@ -6687,7 +6664,6 @@ public class SettingsActivity extends Activity {
         bar.addView(whoBox, whoAt);
 
         if (Goodies.on()) bar.addView(md3HeroButton(CoinsScreen.button(this, pillInk, dp(42)), pillBg, pillInk, 16, null, null));
-        bar.addView(md3HeroButton(Mailbox.button(this, pillInk, dp(42)), pillBg, pillInk, 16, null, null));
         final boolean open = searchOpen || searchQuery.length() > 0;
         bar.addView(md3HeroButton(glyphView(open ? SettingsGlyph.make("close", pillInk) : new Expressive.Magnifier(pillInk)),
                 pillBg, pillInk, 16, Text.SEARCH, v -> {
@@ -6709,7 +6685,7 @@ public class SettingsActivity extends Activity {
         word.setIncludeFontPadding(false);
         word.setGravity(Gravity.CENTER_HORIZONTAL);
         word.setShadowLayer(dp(4), 0, dp(1), 0x22000000);
-        word.setOnClickListener(v -> { Cats.tapped(word); developerTap(); });
+        word.setOnClickListener(v -> { developerTap(); });
         brand.addView(word, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView ver = new TextView(this);
         ver.setText("v" + Version.MOD);
@@ -6919,12 +6895,8 @@ public class SettingsActivity extends Activity {
         pill.setOrientation(LinearLayout.HORIZONTAL);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setPadding(dp(16), 0, dp(6), 0);
-        GradientDrawable glass = new Design.FixedGradient();
-        glass.setCornerRadius(dp(25));
-        glass.setColor((Expressive.mix(skin.card, skin.text, 0.06f) & 0xFFFFFF) | 0xF2000000);
-        glass.setStroke(Math.max(1, dp(1) / 2), (skin.text & 0xFFFFFF) | 0x26000000);
-        pill.setBackground(glass);
-        pill.setElevation(dp(8));
+        pill.setBackground(new MoonGlass(pill,column,skin.card,skin.page,dp(25)));
+        pill.setElevation(dp(5));
         ImageView lens = new ImageView(this);
         lens.setImageDrawable(new Expressive.Magnifier(skin.muted()));
         pill.addView(lens, new LinearLayout.LayoutParams(dp(20), dp(20)));
@@ -6975,7 +6947,7 @@ public class SettingsActivity extends Activity {
             int bottom = where[1] + root.getHeight() - navigationBar() - dp(12);
             int keyboardTop = getResources().getDisplayMetrics().heightPixels + statusBarAllowance() - keyboard;
             float lift = keyboard > 0 ? Math.min(0, keyboardTop - dp(10) - bottom) : 0;
-            if (floatingSearch.getTranslationY() != lift) floatingSearch.setTranslationY(lift);
+            if (floatingSearch.getTranslationY() != lift) {floatingSearch.setTranslationY(lift);floatingSearch.invalidate();}
         };
         root.getViewTreeObserver().addOnGlobalLayoutListener(liftWatch);
     }
@@ -7690,7 +7662,7 @@ public class SettingsActivity extends Activity {
     private void aboutPanel() {
         Panel.with(this, skin, "Moontok " + Version.MOD)
                 .text((Version.NAME.length() > 0 ? Version.NAME + "\n" : "") + "TikTok " + Version.TIKTOK + "\n\n" + Text.MADE_BY)
-                .primary(Local.of("Проверить обновления"), () -> Updater.check(this, true))
+                .primary(Local.of("Проверить обновления"), () -> open(RELEASES))
                 .quiet(Text.BACKUP_EXPORT, this::createBackup)
                 .quiet(Text.BACKUP_IMPORT, this::pickBackup)
                 .quiet(Text.CLOSE, null).show();
@@ -7700,7 +7672,7 @@ public class SettingsActivity extends Activity {
 
     private View glassBar() {
         android.widget.FrameLayout bar = new android.widget.FrameLayout(this);
-        bar.setBackgroundColor((skin.page & 0xFFFFFF) | 0xF0000000);
+        bar.setBackground(new MoonGlass(bar,column,skin.page,skin.page,0));
         bar.setPadding(0, statusBar(), 0, 0);
         TextView name = new TextView(this);
         name.setText(Version.LITE ? "Moontok Lite" : "Moontok");
@@ -7749,7 +7721,6 @@ public class SettingsActivity extends Activity {
         top.addView(button(ios, arrow, "TikTok", v -> goBack()), new LinearLayout.LayoutParams(dp(42), dp(42)));
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         if (Goodies.on()) top.addView(button(ios, CoinsScreen.button(this, skin.text, dp(42)), null, null), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42)));
-        if (!Version.LITE) top.addView(button(ios, Mailbox.button(this, skin.text, dp(42)), null, null), new LinearLayout.LayoutParams(dp(42), dp(42)));
         column.addView(top);
         LinearLayout hero=new LinearLayout(this);
         hero.setOrientation(LinearLayout.VERTICAL);
@@ -7759,15 +7730,23 @@ public class SettingsActivity extends Activity {
         big.setTextSize(32);
         big.setTypeface(Typeface.DEFAULT_BOLD);
         hero.addView(big);
-        TextView release=detail(Version.NAME);
+        TextView release=detail(Version.MOD + " · Ирбис");
         release.setTextColor(skin.muted());
         hero.addView(release);
-        hero.setOnClickListener(v->{Cats.tapped(big);developerTap();});
+        hero.setOnClickListener(v->{developerTap();});
         hero.setOnLongClickListener(v->{aboutPanel();return true;});
-        column.addView(hero);heroView=hero;
+        LinearLayout banner = row();
+        banner.setGravity(Gravity.CENTER_VERTICAL);
+        banner.addView(hero, grow());
+        android.widget.ImageView mascot = new android.widget.ImageView(this);
+        mascot.setImageBitmap(TilcayoRun.sprite(this));
+        mascot.setContentDescription("Ирбис · выбрать облик");
+        mascot.setOnClickListener(v -> openShelf("tilcayo"));
+        banner.addView(mascot,dp(88),dp(92));
+        column.addView(banner);heroView=banner;
         if(!ios)column.addView(searchField());
         LinearLayout studio=card();
-        studio.addView(actionRow("palette","MoonStudio","Формы кнопок и палитры",
+        studio.addView(actionRow("palette","MoonStudio","Профиль, длина панели, формы и цвета",
                 ()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),()->{markChanged();rebuild();})));
         studio.addView(line());
         studio.addView(actionRow("verified","Moon ID","Мои награды и синхронизация",this::moonPanel));
@@ -8824,7 +8803,7 @@ public class SettingsActivity extends Activity {
         if (Design.glass()) {
             View rule = new View(this);
             android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[] {
-                    new android.graphics.drawable.ColorDrawable(skin.card),
+                    new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT),
                     new android.graphics.drawable.InsetDrawable(new android.graphics.drawable.ColorDrawable((skin.text & 0xFFFFFF) | 0x24000000), dp(62), 0, 0, 0)});
             rule.setBackground(layers);
             rule.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dp(1) / 2)));

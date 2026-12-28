@@ -86,7 +86,8 @@ final class Panel {
             background.setCornerRadii(new float[]{dp(32),dp(32),dp(32),dp(32),dp(28),dp(28),dp(28),dp(28)});
             background.setStroke(dp(1), (skin.text & 0xFFFFFF) | 0x18000000);
         }
-        card.setBackground(background);
+        if(Design.glass())card.setBackground(new MoonGlass(card,null,skin.card,skin.page,dp(28)));
+        else card.setBackground(background);
 
         if (title != null && title.length() > 0) {
             TextView head = new TextView(context);

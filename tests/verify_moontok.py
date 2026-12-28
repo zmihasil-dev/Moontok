@@ -6,16 +6,21 @@ import sys
 
 def verify(path):
     with zipfile.ZipFile(path) as apk:
+        for name in ('irbis.png','irbis.jpg','owner.pub'):
+            asset = 'assets/moontok/' + name
+            assert apk.read(asset) == Path(asset).read_bytes()
+        assert hashlib.sha256(apk.read('assets/moontok/owner.pub')).hexdigest() == '84f7797e267d2c6a183560b73377845a9a6c6f282b79526017c05e899b1b34c4'
+        assert not any('tilcayo_run' in n for n in apk.namelist())
         broken = apk.testzip()
         if broken:
             raise RuntimeError("CRC failed: " + broken)
         dex = [name for name in apk.namelist() if re.fullmatch(r"classes\d*\.dex", name)]
         code = apk.read(max(dex, key=lambda n:int(n[7:-4] or '1')))
-        for label in ('MoonId','MoonGrant','MoonShapeEditor','MoonShapes','MoonStudio','MoonCode','MoonPalette','SettingsActivity','Region'):
+        for label in ('MoonWidth','MoonRail','MoonProfile','MoonProfileEditor','MoonId','MoonGrant','MoonShapeEditor','MoonGlass','GlassSpring','MoonShapes','MoonStudio','MoonCode','MoonPalette','SettingsActivity','Region'):
             marker = ('Lcat/narezany/margyt/' + label + ';').encode()
             if marker not in code:
                 raise RuntimeError("Missing class " + label)
-        for marker in ('MOON1','@Mihasil_rbx','@narezany','Moonlight','Moonrise Alpha 6 R2'):
+        for marker in ('MOON1','@Mihasil_rbx','@narezany','Moonlight','Irbis 1.0.0'):
             if marker.encode() not in code:
                 raise RuntimeError("Missing marker " + marker)
         print(f"CRC OK, {len(dex)} dex files, MoonStudio and region module present")

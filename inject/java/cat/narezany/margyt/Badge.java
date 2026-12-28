@@ -826,7 +826,7 @@ public final class Badge {
 
         @Override
         public void onClick(View widget) {
-            if (Version.TEST || Version.LITE) android.util.Log.i("MargyT", "badge: tapped, in " + widget.getContext());
+            if (Version.TEST || Version.LITE) android.util.Log.i("Moontok", "badge: tapped, in " + widget.getContext());
             if (badge.gift != null) {
                 android.app.Activity activity = null;
                 for (android.content.Context c = widget.getContext(); c != null; c = c instanceof android.content.ContextWrapper ? ((android.content.ContextWrapper) c).getBaseContext() : null) {
@@ -846,7 +846,7 @@ public final class Badge {
                 }
             }
             String head = badge.title != null && badge.title.length() > 0
-                    ? badge.title : "MargyT";
+                    ? badge.title : "Moontok";
             Popup.show(widget.getContext(), head, badge.text, badge.button,
                     large(widget, badge));
         }
@@ -913,7 +913,7 @@ public final class Badge {
             int action = event.getAction();
             if (action == MotionEvent.ACTION_DOWN) {
                 pressed = span(v, event) != null;
-                if (Version.TEST || Version.LITE) android.util.Log.i("MargyT", "badge: a touch on a name, on the badge: " + pressed);
+                if (Version.TEST || Version.LITE) android.util.Log.i("Moontok", "badge: a touch on a name, on the badge: " + pressed);
                 return pressed;
             }
             if (!pressed) return false;

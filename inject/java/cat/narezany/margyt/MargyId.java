@@ -153,7 +153,7 @@ final class MargyId {
         final String avatar = Account.profileAvatar();
         Net.away("margyid ticket", () -> {
             String url = null;
-            String trouble = Local.of("Не получилось связаться с Margy ID. Попробуй позже.");
+            String trouble = Local.of("Не получилось связаться с ID основы. Попробуй позже.");
             try {
                 JSONObject req = new JSONObject()
                         .put("uid", uid)

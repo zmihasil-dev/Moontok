@@ -93,26 +93,21 @@ final class Local {
         add("Уже у тебя", "Вже в тебе", "Already yours");
         add("Поддержать", "Підтримати", "Support");
         add("Сейчас у тебя монет: ", "Зараз у тебе монет: ", "Your coins now: ");
-        add("Зарегистрироваться в Margy Chat, худшей соцсети на свете, и заработать там 30 💎 за посты. Потом взять код в настройках аккаунта Margy Chat и ввести его здесь. Только для личных аккаунтов, не каналов и не ботов.", "Зареєструватися в Margy Chat, найгіршій соцмережі на світі, і заробити там 30 💎 за пости. Потім узяти код у налаштуваннях акаунта Margy Chat і ввести його тут. Лише для особистих акаунтів, не каналів і не ботів.", "Sign up to Margy Chat, the worst social network in the world, and earn 30 💎 there with your posts. Then take the code from your Margy Chat account settings and type it in here. Personal accounts only, not channels or bots.");
+        add("Зарегистрироваться в чат основы, худшей соцсети на свете, и заработать там 30 💎 за посты. Потом взять код в настройках аккаунта чат основы и ввести его здесь. Только для личных аккаунтов, не каналов и не ботов.", "Зареєструватися в чат основы, найгіршій соцмережі на світі, і заробити там 30 💎 за пости. Потім узяти код у налаштуваннях акаунта чат основы і ввести його тут. Лише для особистих акаунтів, не каналів і не ботів.", "Sign up to чат основы, the worst social network in the world, and earn 30 💎 there with your posts. Then take the code from your чат основы account settings and type it in here. Personal accounts only, not channels or bots.");
         add("Ввести код", "Ввести код", "Enter the code");
-        add("Открыть Margy Chat", "Відкрити Margy Chat", "Open Margy Chat");
-        add("Код из Margy Chat", "Код із Margy Chat", "The code from Margy Chat");
-        add("Его показывает Margy Chat в настройках, в разделе «Аккаунт»: «Привязать MargyT». Код живёт 15 минут.", "Його показує Margy Chat у налаштуваннях, у розділі «Акаунт»: «Прив'язати MargyT». Код живе 15 хвилин.", "Margy Chat shows it in its settings, under Account: Link MargyT. A code lasts 15 minutes.");
+        add("Открыть чат основы", "Відкрити чат основы", "Open чат основы");
+        add("Код из чат основы", "Код із чат основы", "The code from чат основы");
+        add("Его показывает чат основы в настройках, в разделе «Аккаунт»: «Привязать Moontok». Код живёт 15 минут.", "Його показує чат основы у налаштуваннях, у розділі «Акаунт»: «Прив'язати Moontok». Код живе 15 хвилин.", "чат основы shows it in its settings, under Account: Link Moontok. A code lasts 15 minutes.");
         add("Получить значок", "Отримати значок", "Get the badge");
         add("В коде 6 букв и цифр", "У коді 6 літер і цифр", "The code is 6 letters and digits");
-        add("Значок «Выжил в Margy Chat» твой", "Значок «Вижив у Margy Chat» твій", "The Survived Margy Chat badge is yours");
+        add("Значок «Выжил в чат основы» твой", "Значок «Вижив у чат основы» твій", "The Survived чат основы badge is yours");
         add("Не получилось, попробуй ещё раз", "Не вийшло, спробуй ще раз", "That didn't work, try again");
         add("Ссылки в комментариях", "Посилання в коментарях", "Links in comments");
         add("Адреса в комментариях становятся голубыми, и по ним можно нажать.", "Адреси в коментарях стають блакитними, і на них можна натиснути.", "Addresses in comments turn blue, and you can tap them.");
         add("Нечем открыть ссылку", "Немає чим відкрити посилання", "Nothing can open this link");
-        add("Подключить MargyCode?", "Підключити MargyCode?", "Connect MargyCode?");
-        add("Агент MargyCode сможет ставить плагины в TikTok, смотреть экраны, нажимать и читать журнал, чтобы писать плагины за тебя.\n\nПлагин работает внутри TikTok со всеми его правами, в том числе с твоим аккаунтом, поэтому подключай, только если доверяешь модели, с которой работаешь. Отключить можно в настройках мода, в разделе «Плагины».", "Агент MargyCode зможе ставити плагіни в TikTok, дивитися екрани, натискати й читати журнал, щоб писати плагіни за тебе.\n\nПлагін працює всередині TikTok з усіма його правами, зокрема з твоїм акаунтом, тому підключай, лише якщо довіряєш моделі, з якою працюєш. Вимкнути можна в налаштуваннях мода, у розділі «Плагіни».", "MargyCode's agent will be able to install plugins in TikTok, look at screens, tap and read the log, to write plugins for you.\n\nA plugin runs inside TikTok with all its rights, your account included, so connect only if you trust the model you work with. You can disconnect in the mod's settings, under Plugins.");
         add("Подключить", "Підключити", "Connect");
-        add("MargyCode подключён", "MargyCode підключено", "MargyCode is connected");
         add("Его агент пишет и ставит плагины. Нажми, чтобы отключить", "Його агент пише й ставить плагіни. Натисни, щоб вимкнути", "Its agent writes and installs plugins. Tap to disconnect");
         add("Писать плагины через ИИ", "Писати плагіни через ШІ", "Write plugins with AI");
-        add("Установи MargyCode и подключи Moontok в его настройках. Агент сам напишет плагин и проверит его прямо на телефоне", "Встанови MargyCode і підключи Moontok у його налаштуваннях. Агент сам напише плагін і перевірить його прямо на телефоні", "Install MargyCode and connect Moontok in its settings. The agent writes the plugin and tests it right on the phone");
-        add("MargyCode не установлен, он есть в Margy Store", "MargyCode не встановлено, він є в Margy Store", "MargyCode isn't installed. It's in Margy Store");
         add("Рамки аватарки", "Рамки аватарки", "Avatar frames");
         add("Рамка вокруг аватарки, её видят все с модом", "Рамка навколо аватарки, її бачать усі з модом", "A frame round your avatar, for everyone with the mod");
         add("Точки на экране, чтобы не тошнило в дороге", "Крапки на екрані, щоб не нудило в дорозі", "Dots on the screen so you don't get sick on the road");
@@ -1075,10 +1070,10 @@ final class Local {
         add("Не получилось загрузить подарки", "Не вдалося завантажити подарунки", "Could not load gifts");
         add("подарок", "подарунок", "gift");
         add("Вкладка «Подарки» в профиле", "Вкладка «Подарунки» в профілі", "Gifts tab in profiles");
-        add("Марги-коины", "Маргі-коїни", "Margy Coins");
-        add("марги-коинов", "маргі-коїнів", "Margy Coins");
-        add("Задание выполнено, марги-коины начислены", "Завдання виконано, маргі-коїни нараховано", "Quest done, Margy Coins added");
-        add("Не хватает марги-коинов", "Не вистачає маргі-коїнів", "Not enough Margy Coins");
+        add("Коины", "Коїни", "Coins");
+        add("коинов", "коїнів", "Coins");
+        add("Задание выполнено, коины начислены", "Завдання виконано, коїни нараховано", "Quest done, Coins added");
+        add("Не хватает коинов", "Не вистачає коїнів", "Not enough Coins");
         add("Уже улучшен", "Вже покращено", "Already upgraded");
         add("Это нельзя", "Так не можна", "Not allowed");
         add("Коины дают за задания: смотри видео, ставь лайки, читай комментарии. Задания обновляются каждый день и каждую неделю, за коины покупаются и улучшаются подарки", "Коїни дають за завдання: дивись відео, став вподобання, читай коментарі. Завдання оновлюються щодня і щотижня, за коїни купуються й покращуються подарунки", "Coins come from quests: watch videos, like, read comments. Quests reset daily and weekly; coins buy and upgrade gifts");
@@ -1095,7 +1090,7 @@ final class Local {
         add("Покупка подарка", "Купівля подарунка", "Gift bought");
         add("Улучшение подарка", "Покращення подарунка", "Gift upgraded");
         add("подарков", "подарунків", "gifts");
-        add("Подарков пока нет. Их покупают за марги-коины, дарят друзья или дают промокоды", "Подарунків поки немає. Їх купують за маргі-коїни, дарують друзі або дають промокоди", "No gifts yet. Buy them with Margy Coins, get them from friends or promo codes");
+        add("Подарков пока нет. Их покупают за коины, дарят друзья или дают промокоды", "Подарунків поки немає. Їх купують за коїни, дарують друзі або дають промокоди", "No gifts yet. Buy them with Coins, get them from friends or promo codes");
         add("Подарков пока нет. Подари первый!", "Подарунків поки немає. Подаруй перший!", "No gifts yet. Give the first one!");
         add("Фон", "Фон", "Backdrop");
         add("Узор", "Візерунок", "Pattern");
@@ -1125,8 +1120,8 @@ final class Local {
         add("Есть у всех поддержавших", "Є в усіх, хто підтримав", "Every supporter has it");
         add("Загружаю шрифты", "Завантажую шрифти", "Loading fonts");
         add("заданий", "завдань", "quests");
-        add("Выполни заданий марги-коинов:", "Виконай завдань марги-коїнів:", "Finish Margy coin quests:");
-        add("Плакатный есть у всех поддержавших, Моно даётся за 50 выполненных заданий марги-коинов. Остальные выдаются промокодами и в розыгрышах", "Плакатний є в усіх, хто підтримав, Моно дається за 50 виконаних завдань марги-коїнів. Інші видаються промокодами й у розіграшах", "Supporters all have Poster, Mono comes after 50 finished Margy coin quests. The rest come from promo codes and giveaways");
+        add("Выполни заданий коинов:", "Виконай завдань коїнів:", "Finish coin quests:");
+        add("Плакатный есть у всех поддержавших, Моно даётся за 50 выполненных заданий коинов. Остальные выдаются промокодами и в розыгрышах", "Плакатний є в усіх, хто підтримав, Моно дається за 50 виконаних завдань коїнів. Інші видаються промокодами й у розіграшах", "Supporters all have Poster, Mono comes after 50 finished coin quests. The rest come from promo codes and giveaways");
         add("Не прочитано", "Не прочитано", "Unread");
         add("Шрифт ника", "Шрифт ніка", "Name font");
         add("Шрифт видят все, у кого Moontok. Один на ник, работает вместе с градиентом и значками", "Шрифт бачать усі, у кого Moontok. Один на нік, працює разом із градієнтом і значками", "Everyone with Moontok sees the font. One per name, it works together with the gradient and badges");
@@ -1140,8 +1135,8 @@ final class Local {
         add("Аноним", "Анонім", "Anonymous");
         add("Подарить с маркета", "Подарувати з маркету", "Gift from the market");
         add("Подарок сразу уйдёт в этот профиль", "Подарунок одразу піде в цей профіль", "The gift goes to this profile right away");
-        add("Подарки и марги-коины включаются в «Смешнявках». Хочешь такие же? Включи", "Подарунки й марги-коїни вмикаються у «Смішнявках». Хочеш такі самі? Увімкни", "Gifts and Margy coins live in Silly things. Want some too? Turn them on");
-        add("Подарки и марги-коины включены", "Подарунки й марги-коїни увімкнено", "Gifts and Margy coins are on");
+        add("Подарки и коины включаются в «Смешнявках». Хочешь такие же? Включи", "Подарунки й коїни вмикаються у «Смішнявках». Хочеш такі самі? Увімкни", "Gifts and coins live in Silly things. Want some too? Turn them on");
+        add("Подарки и коины включены", "Подарунки й коїни увімкнено", "Gifts and coins are on");
         add("Обменять на", "Обміняти на", "Trade for");
         add("ещё", "ще", "left");
         add("дн.", "дн.", "d");
@@ -1157,8 +1152,8 @@ final class Local {
         add("Видимость", "Видимість", "Visibility");
         add("Носить можно только улучшенный подарок", "Носити можна лише покращений подарунок", "Only upgraded gifts can be worn");
         add("Этот подарок не коллекционный", "Цей подарунок не колекційний", "This gift isn't collectible");
-        add("Подарки и марги-коины", "Подарунки й марги-коїни", "Gifts and Margy coins");
-        add("Вкладка подарков в профилях, магазин и маркет подарков, марги-коины за задания и обмен значков на коины.", "Вкладка подарунків у профілях, крамниця й маркет подарунків, марги-коїни за завдання й обмін значків на коїни.", "A gifts tab on profiles, the gift shop and market, Margy coins for quests and trading badges for coins.");
+        add("Подарки и коины", "Подарунки й коїни", "Gifts and coins");
+        add("Вкладка подарков в профилях, магазин и маркет подарков, коины за задания и обмен значков на коины.", "Вкладка подарунків у профілях, крамниця й маркет подарунків, коїни за завдання й обмін значків на коїни.", "A gifts tab on profiles, the gift shop and market, coins for quests and trading badges for coins.");
         add("≈ цена", "≈ ціна", "≈ value");
         add("Владельцы", "Власники", "Owners");
         add("Войди в аккаунт TikTok", "Увійди в акаунт TikTok", "Sign in to TikTok");
@@ -1426,9 +1421,9 @@ final class Local {
         add("Гламурная",
                 "Гламурна",
                 "Glamour");
-        add("Толстый тилкайо",
-                "Товстий тілкайо",
-                "Fat tilcayo");
+        add("Снежный барс",
+                "Сніговий барс",
+                "Snow leopard");
         // 2.3.1: the mailbox
         add("Автор SkyTok: анимации интерфейса и другое",
                 "Автор SkyTok: анімації інтерфейсу та інше",
@@ -1799,16 +1794,16 @@ final class Local {
         add("Экспорт настроек", "Експорт налаштувань", "Export settings");
         add("включено", "увімкнено", "on");
         add("выключено", "вимкнено", "off");
-        add("Привязать к Margy ID", "Прив’язати до Margy ID", "Link to Margy ID");
-        add("Единый аккаунт Margy и значок в профиль", "Єдиний акаунт Margy і значок у профіль", "Single Margy account and a profile badge");
-        add("Управление Margy ID", "Керування Margy ID", "Manage Margy ID");
-        add("Margy ID деактивирован · нажми для управления", "Margy ID деактивовано · натисни для керування", "Margy ID deactivated · tap to manage");
-        add("Открываю Margy ID…", "Відкриваю Margy ID…", "Opening Margy ID…");
-        add("Не получилось связаться с Margy ID. Попробуй позже.", "Не вдалося зв’язатися з Margy ID. Спробуй пізніше.", "Couldn't reach Margy ID. Try again later.");
+        add("Привязать к ID основы", "Прив’язати до ID основы", "Link to ID основы");
+        add("Единый аккаунт основы и значок в профиль", "Єдиний акаунт і значок у профіль", "Single account and a profile badge");
+        add("Управление ID основы", "Керування ID основы", "Manage ID основы");
+        add("ID основы деактивирован · нажми для управления", "ID основы деактивовано · натисни для керування", "ID основы deactivated · tap to manage");
+        add("Открываю ID основы…", "Відкриваю ID основы…", "Opening ID основы…");
+        add("Не получилось связаться с ID основы. Попробуй позже.", "Не вдалося зв’язатися з ID основы. Спробуй пізніше.", "Couldn't reach ID основы. Try again later.");
         add("Выбрать фото", "Вибрати фото", "Choose photo");
         add("Не удалось открыть внешнюю ссылку", "Не вдалося відкрити зовнішнє посилання", "Couldn't open external link");
-        add("Привязать аккаунт TikTok к Margy ID. Единый аккаунт для сервисов Margy, значок выдаётся сразу после привязки.",
-                "Прив’язати акаунт TikTok до Margy ID. Єдиний акаунт для сервісів Margy, значок видається одразу після прив’язки.",
-                "Link your TikTok account to Margy ID. A single account for Margy services, with the badge granted right away.");
+        add("Привязать аккаунт TikTok к ID основы. Единый аккаунт для сервисов Margy, значок выдаётся сразу после привязки.",
+                "Прив’язати акаунт TikTok до ID основы. Єдиний акаунт для сервісів Margy, значок видається одразу після прив’язки.",
+                "Link your TikTok account to ID основы. A single account for services, with the badge granted right away.");
     }
 }

@@ -24,7 +24,7 @@ final class MoonCatalog {
     static final int SUPPORT=41;
     static final String PRICE="Значок «Поддержавший» за 100 звёзд Telegram";
     private MoonCatalog(){
-        badges[SUPPORT]=new Badges.Badge("moon_custom41","moon:x41",0,"Поддержавший",
+        badges[SUPPORT]=new Badges.Badge("moon_custom41","moon:x41",0xffffbd32,"Поддержавший",
             PRICE+". Напиши @milerne и отправь свой Moon ID. После проверки оплаты Mihasil выдаст значок вручную.","");
     }
     List<Integer> held(MoonGrant grant){

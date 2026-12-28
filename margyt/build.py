@@ -269,13 +269,8 @@ class Build:
             manifest_module.add_activity(manifest, PACKAGE + ".PartyActivity", SETTINGS_LABEL,
                                          self.tools.framework_constant("Theme_Black_NoTitleBar_Fullscreen"),
                                          orientation=6, config_changes=0x0DA0)
-        # where MargyCode asks to be let in: a window over whatever's on screen, 0x01030010 is Theme.Translucent.NoTitleBar
-        manifest_module.add_activity(manifest, PACKAGE + ".DevLinkActivity", SETTINGS_LABEL, 0x01030010)
         # a .mtp opened from a file manager comes to the mod (Theme.NoDisplay: it only hands the file on)
         manifest_module.add_file_opener(manifest, PACKAGE + ".PluginOpenActivity", "Плагин Moontok", 0x01030055, "mtp", ["application/octet-stream", "application/zip", "application/x-zip-compressed"])
-        # Margy Store under its new name and its old one: without this Android 11
-        # and later will not tell the mod whether the store is there at all
-        manifest_module.add_queries(manifest, ["cat.narezany.store", "cat.narezany.patcher", "cat.narezany.margycode"])
         self.detail("%s declared, the plugin store" % STORE_ACTIVITY)
 
         if not self.lite and not manifest_module.has_activity(manifest, TIKTOK_SETTINGS):
@@ -582,7 +577,7 @@ class Build:
                            "true" if os.environ.get("MARGYT_PROFILE") == "1" else "false",
                            "true" if self.lite else "false",
                            "true" if os.environ.get("MARGYT_PARTY_PREVIEW") == "1" else "false",
-                           "true" if NO_PARTY else "false",
+                           "false",
                            "true" if ART else "false")
             )
         self.detail("MargyT %s%s%s on TikTok %s%s"
@@ -664,12 +659,8 @@ class Build:
         # the anti-burn eye: two small transparent PNGs, drawn as they are
         for eye in ("burn_eye_open.png", "burn_eye_closed.png"):
             entries.append(("assets/margyt/" + eye, os.path.join(asset_root, eye)))
-        # the fat tilcayo cut out of its background, for the running cats (TilcayoRun)
-        entries.append(("assets/margyt/tilcayo_run.png", os.path.join(asset_root, "tilcayo_run.png")))
-        # its skins: alien, gold for supporters and crowned (assets/make_tilcayo_skins.py), and the
-        # ones people sent in, cut out of their photos
-        for skin in ("alien", "gold", "crown", "anime", "taco", "watermelon", "sausage", "santa", "rapper", "snow"):
-            entries.append(("assets/margyt/tilcayo_run_%s.png" % skin, os.path.join(asset_root, "tilcayo_run_%s.png" % skin)))
+        for image in ("irbis.png", "irbis.jpg"):
+            entries.append(("assets/moontok/" + image, os.path.join(asset_root, "moontok", image)))
         # the default font (Nunito, rounded, with Cyrillic) and the chalk hand of the thanks page (Caveat),
         # both from Google Fonts under the OFL, which travels with them
         for font in ("nunito.ttf", "nunito-OFL.txt", "caveat.ttf", "caveat-OFL.txt"):

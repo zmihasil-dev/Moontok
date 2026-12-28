@@ -281,6 +281,7 @@ public final class M3Switch extends View {
         canvas.drawCircle(x,getHeight()/2f,dp(isPressed()?7.4f:6.5f),paint);
     }
 
+    private final GlassSpring squeeze=new GlassSpring();
     private void drawIos(Canvas canvas){
         float w=getWidth(),h=getHeight();
         float eased=position*position*(3f-2f*position);
@@ -289,14 +290,24 @@ public final class M3Switch extends View {
         paint.setColor(blend(off,Accent.colour(),eased));
         box.set(0,0,w,h);
         canvas.drawRoundRect(box,h/2f,h/2f,paint);
-        float inset=dp(2f),knob=h-inset*2,stretch=isPressed()?dp(7f):0f;
+        boolean active=isPressed()||dragging;
+        float pressure=squeeze.sample(android.os.SystemClock.uptimeMillis(),active,Motion.enabled(getContext()));
+        if(squeeze.moving(active))postInvalidateOnAnimation();
+        float inset=dp(2f),knob=h-inset*2;
+        float stretch=Math.min(dp(7f),Math.max(0,w-h))*pressure;
+        float compress=knob*.075f*pressure;
         float p=getLayoutDirection()==LAYOUT_DIRECTION_RTL?1-position:position;
         float left=inset+(w-inset*2-knob-stretch)*p;
-        box.set(left,inset,left+knob+stretch,inset+knob);
+        box.set(left,inset+compress,left+knob+stretch,inset+knob-compress);
         paint.setColor(0x26000000);
         box.offset(0,dp(1f));canvas.drawRoundRect(box,knob/2f,knob/2f,paint);box.offset(0,-dp(1f));
-        paint.setColor(0xFFFFFFFF);
+        paint.setColor(Color.argb(Math.round(241-65*pressure),255,255,255));
         canvas.drawRoundRect(box,knob/2f,knob/2f,paint);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(Math.max(1f,dp(.9f)));
+        paint.setColor(0xeeffffff);
+        canvas.drawRoundRect(box,knob/2f,knob/2f,paint);
+        paint.setStyle(Paint.Style.FILL);
     }
 
     private void drawGlass(Canvas canvas){

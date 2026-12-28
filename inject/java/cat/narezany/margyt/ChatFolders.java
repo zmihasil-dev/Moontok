@@ -702,7 +702,7 @@ final class ChatFolders {
                 String name = method.getName();
                 if (name.equals("equals")) return proxy == args[0];
                 if (name.equals("hashCode")) return System.identityHashCode(proxy);
-                if (name.equals("toString")) return "MargyT folders";
+                if (name.equals("toString")) return "Moontok folders";
                 if (name.equals("LIZ")) committed();
                 return null;
             });

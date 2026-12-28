@@ -263,7 +263,9 @@ final class Expressive {
             if (Design.glass()) {
                 GradientDrawable surface = new GradientDrawable();
                 surface.setColor(fill); surface.setCornerRadius(outer);
-                setBackground(new Design.Surface(this, surface));
+                if(context instanceof SettingsActivity)
+                    setBackground(new MoonGlass(this,null,fill,fill,outer));
+                else setBackground(new Design.Surface(this, surface));
             }
         }
 
