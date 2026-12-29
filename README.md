@@ -1,24 +1,24 @@
 <div align="center">
 
-<img src="assets/moontok/guide-banner.png" width="100%" alt="Moontok — мод TikTok для Android с Ирбисом" />
+<img src="assets/moontok/guide-banner-83bbc3cb2d.png" width="100%" alt="Moontok — мод TikTok для Android с Ирбисом" />
 
 **Настройте TikTok под себя в MoonStudio.**<br>
 Рисуйте кнопки ленты, меняйте оформление профиля и делитесь палитрами с друзьями.
 
 <p>
-  <a href="https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.14/Moontok-1.0.14.apk"><img src="assets/moontok/guide-apk.png" width="152" alt="Скачать APK" /></a>
-  <a href="https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.14"><img src="assets/moontok/guide-app.png" width="160" alt="Версия 1.0.14" /></a>
-  <a href="#сборка"><img src="assets/moontok/guide-base.png" width="155" alt="TikTok 47.9.3" /></a>
+  <a href="https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.14/Moontok-1.0.14.apk"><img src="assets/moontok/guide-apk-73a3494472.png" width="152" alt="Скачать APK" /></a>
+  <a href="https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.14"><img src="assets/moontok/guide-app-e275c1d1ad.png" width="160" alt="Версия 1.0.14" /></a>
+  <a href="#сборка"><img src="assets/moontok/guide-base-be91e25453.png" width="155" alt="TikTok 47.9.3" /></a>
 </p>
 
 <p>
-  <a href="https://github.com/zmihasil-dev/Moon-Patcher/releases"><img src="assets/moontok/guide-patch.png" width="262" alt="Обновления через Moon Patcher" /></a>
-  <a href="https://t.me/Moontokmod"><img src="assets/moontok/guide-tg.png" width="233" alt="Канал Moontokmod" /></a>
+  <a href="https://github.com/zmihasil-dev/Moon-Patcher/releases"><img src="assets/moontok/guide-patch-5d5cda39e3.png" width="262" alt="Обновления через Moon Patcher" /></a>
+  <a href="https://t.me/Moontokmod"><img src="assets/moontok/guide-tg-dc855fd2c7.png" width="233" alt="Канал Moontokmod" /></a>
 </p>
 
 <p>
-  <a href="#сборка"><img src="assets/moontok/guide-build.png" width="146" alt="Как собрать Moontok" /></a>
-  <a href="LICENSE"><img src="assets/moontok/guide-lic.png" width="195" alt="Лицензия GPL-3.0" /></a>
+  <a href="#сборка"><img src="assets/moontok/guide-build-d01340d59b.png" width="146" alt="Как собрать Moontok" /></a>
+  <a href="LICENSE"><img src="assets/moontok/guide-lic-a44ffbeb5f.png" width="195" alt="Лицензия GPL-3.0" /></a>
 </p>
 
 [Все выпуски](https://github.com/zmihasil-dev/Moontok/releases) · [Условия использования](ADDITIONAL-TERMS.md)
