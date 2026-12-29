@@ -22,7 +22,7 @@ final class MoonProfileEditor {
         p=MoonProfile.settings(a).clone();
         dialog=new Dialog(a,android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         LinearLayout root=new LinearLayout(a);
-        root.setOrientation(LinearLayout.VERTICAL);root.setBackgroundColor(0xff121415);
+        root.setOrientation(LinearLayout.VERTICAL);if(Design.glass())root.setBackground(GlassBackdrop.page(0xff121415));else root.setBackgroundColor(0xff121415);
         root.setPadding(px(18),px(38),px(18),px(26));
         dialog.setContentView(root);
         LinearLayout title=new LinearLayout(a);
@@ -40,7 +40,7 @@ final class MoonProfileEditor {
             MoonProfile.save(host,p);dialog.dismiss();
             Toast.makeText(host,"Стиль профилей сохранён",Toast.LENGTH_SHORT).show();
         });
-        save.setTextColor(Color.BLACK);save.setBackgroundColor(0xffeeeeee);
+        save.setTextColor(Color.BLACK);if(Design.glass())save.setBackground(new MoonGlass(save,null,0xffeeeeee,0xff121415,px(22)));else save.setBackgroundColor(0xffeeeeee);
         actions.addView(save,new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
         render();dialog.show();
     }
@@ -50,6 +50,7 @@ final class MoonProfileEditor {
     }
     private TextView button(String title,Runnable run){
         TextView t=text(title,15);t.setMinHeight(px(48));t.setGravity(Gravity.CENTER);
+        if(Design.glass())t.setBackground(new MoonGlass(t,null,0xff232627,0xff121415,px(20)));
         t.setOnClickListener(v->run.run());return t;
     }
     private void preset(int[] preset){
@@ -121,7 +122,7 @@ final class MoonProfileEditor {
         }
     }
     private void select(TextView t,boolean on){
-        t.setSelected(on);t.setBackgroundColor(on?0xffe6e9eb:0xff232627);t.setTextColor(on?0xff101213:0xffced2d5);
+        t.setSelected(on);if(Design.glass())t.setBackground(new MoonGlass(t,null,on?0xffe6e9eb:0xff232627,0xff121415,px(18)));else t.setBackgroundColor(on?0xffe6e9eb:0xff232627);t.setTextColor(on?0xff101213:0xffced2d5);
     }
     private final class Preview extends View {
         private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);

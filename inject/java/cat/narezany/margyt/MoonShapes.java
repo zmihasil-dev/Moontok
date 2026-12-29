@@ -7,7 +7,7 @@ import android.graphics.Path;
 
 /** Paths use the same 24 unit coordinate space as Md3.Glyph. */
 final class MoonShapes {
-    static final String[] BUTTONS={"Лайк","Комментарии","Сохранить"};
+    static final String[] BUTTONS={"Лайк","Комментарии","Сохранить","Поделиться"};
     static final String[] NAMES={"По умолчанию","Сердце","Облачко","Закладка","Звезда","Луна","Молния","Ромб","Цветок","Корона","Своя форма"};
     static final int CUSTOM=NAMES.length-1, SIZE=32;
     private static volatile Path[] active;
@@ -22,7 +22,7 @@ final class MoonShapes {
     }
     static void apply(SharedPreferences prefs,int[] chosen,String[] art){
         SharedPreferences.Editor editor=prefs.edit();
-        for(int i=0;i<3;i++){
+        for(int i=0;i<BUTTONS.length;i++){
             editor.putInt(key(i),chosen[i]);
             editor.putString(key(i)+".art",art[i]);
         }
@@ -36,8 +36,8 @@ final class MoonShapes {
         Context c=Margy.context();
         if(c==null)return null;
         SharedPreferences prefs=AccountAppearance.prefs(c);
-        Path[] next=new Path[3];
-        for(int i=0;i<3;i++){
+        Path[] next=new Path[BUTTONS.length];
+        for(int i=0;i<BUTTONS.length;i++){
             int id=choice(prefs,i);
             if(id!=0)next[i]=make(id,drawing(prefs,i));
         }
@@ -45,13 +45,14 @@ final class MoonShapes {
         return next;
     }
     static Path forButton(int i){
-        if(i<0||i>2)return null;
+        if(i<0||i>=BUTTONS.length)return null;
         Path[] paths=read();
         return paths==null?null:paths[i];
     }
     static boolean any(){
         Path[] paths=read();
-        return paths!=null&&(paths[0]!=null||paths[1]!=null||paths[2]!=null);
+        if(paths!=null)for(Path p:paths)if(p!=null)return true;
+        return MoonIcons.any();
     }
     static Path make(int id,String data){
         if(id>=1&&id<=3)return Md3.glyph(id-1);

@@ -49,6 +49,7 @@ public class SettingsActivity extends Activity {
     void accountAppearanceChanged(){skin=Skin.forSettings(this);rebuild();}
 
     private Skin skin;
+    Runnable moonIconChanged;
     Skin studioSkin(){return skin;}
     View studioTop(Runnable back){
         LinearLayout top=row();
@@ -4845,6 +4846,12 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request>=MoonIcons.REQUEST&&request<MoonIcons.REQUEST+4){
+            Runnable callback=moonIconChanged;moonIconChanged=null;
+            if(result==RESULT_OK&&data!=null&&data.getData()!=null)
+                MoonIcons.load(this,request-MoonIcons.REQUEST,data.getData(),callback);
+            return;
+        }
         if (result != RESULT_OK || data == null) return;
         Uri source = data.getData();
         if (source == null) return;
@@ -7718,7 +7725,8 @@ public class SettingsActivity extends Activity {
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.OVAL);
         mask.setColor(0xFFFFFFFF);
-        box.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ripple()), round, mask));
+        if(Design.glass())box.setBackground(new MoonGlass(box,null,skin.card,skin.page,dp(21)));
+        else box.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(ripple()), round, mask));
         box.addView(inside, new android.widget.FrameLayout.LayoutParams("coins".equals(inside.getTag()) ? ViewGroup.LayoutParams.WRAP_CONTENT : dp(42), dp(42), Gravity.CENTER));
         if (said != null) box.setContentDescription(said);
         if (tap != null) box.setOnClickListener(tap);

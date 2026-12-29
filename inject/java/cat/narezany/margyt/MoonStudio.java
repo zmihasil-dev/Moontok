@@ -50,7 +50,7 @@ final class MoonStudio {
         shapes=new LinearLayout(host);
         shapes.setPadding(dp(16),0,dp(16),dp(12));
         shapes.setOrientation(LinearLayout.VERTICAL);
-        new MoonShapeEditor(host,prefs,shapes);
+        new MoonShapeEditor(host,prefs,shapes,picker);
         dialog.setContentView(scroll);
         render(changed);
         dialog.show();
@@ -97,7 +97,7 @@ final class MoonStudio {
         group=host.card();
         group.addView(host.actionRow("animation","Линза при удержании","Длина стекла под пальцем",()->MoonProfileEditor.navigation(host)));
         group.addView(host.line());
-        group.addView(host.actionRow("palette","Формы кнопок",formsOpen?"Свернуть":"Лайк, комментарий и закладка",()->{
+        group.addView(host.actionRow("palette","Кнопки ленты",formsOpen?"Свернуть":"Картинки, формы и эффекты нажатия",()->{
             formsOpen=!formsOpen;render(changed);
         }));
         body.addView(host.wrap(group));
@@ -188,7 +188,8 @@ final class MoonStudio {
         TextView apply = label(body,"Применить палитру",17,skin.page);
         apply.setLayoutParams(new LinearLayout.LayoutParams(frame));
         apply.setGravity(Gravity.CENTER);
-        fill(apply,skin.text);
+        if(Design.glass())apply.setBackground(new MoonGlass(apply,null,skin.text,skin.page,dp(22)));
+        else fill(apply,skin.text);
         apply.setOnClickListener(v -> {
             Themes.setMaterial(false);
             Themes.setEnabled(true);

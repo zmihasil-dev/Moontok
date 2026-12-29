@@ -321,7 +321,11 @@ final class Expressive {
                     view.setLayoutParams(params);
                 }
                 if (!ours(view)) continue;
-                if (Design.glass()) { view.setBackgroundColor(Color.TRANSPARENT); continue; }
+                if (Design.glass()) {
+                    if(view.isClickable())MoonGlass.row(view,Math.min(outer,dp(getContext(),18)));
+                    else view.setBackgroundColor(Color.TRANSPARENT);
+                    continue;
+                }
                 if (Design.fluent() && getContext() instanceof SettingsActivity) {
                     GradientDrawable shape = new Design.FixedGradient();
                     shape.setColor(fill);

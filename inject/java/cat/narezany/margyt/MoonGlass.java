@@ -19,6 +19,97 @@ final class MoonGlass extends Drawable {
     private Object layer;
     private boolean failed;
     private int opacity=255;
+    private boolean windowPane,clear,pressed;
+    private Object refraction;
+    private boolean disabled;
+    // Keep shader work local to a small pressed control. Never filter the feed.
+    private void refract(){
+        if(Build.VERSION.SDK_INT<33||disabled||windowPane||source!=null)return;
+        try{
+            if(!pressed){
+                if(refraction!=null)((TouchLens)refraction).stop();
+                return;
+            }
+            if(!host.isHardwareAccelerated()||!host.isClickable()||host.getHeight()>dp*125
+                ||!Motion.enabled(host.getContext())||DevicePerformance.limited(host.getContext()))return;
+            if(refraction==null)refraction=new TouchLens(host);
+            ((TouchLens)refraction).at(Float.isNaN(touchX)?area.centerX():touchX,
+                    Float.isNaN(touchX)?area.centerY():touchY,Math.min(62*dp,host.getHeight()*.9f));
+        }catch(RuntimeException|LinkageError failure){disabled=true;refraction=null;}
+    }
+    private static final class TouchLens implements View.OnAttachStateChangeListener {
+        private final View view;
+        private final RuntimeShader shader=new RuntimeShader(
+                "uniform shader content;uniform float2 center;uniform float radius;"+
+                "half4 main(float2 p){float2 d=p-center;float q=length(d)/max(radius,1.0);"+
+                "float falloff=1.0-smoothstep(0.0,1.0,q);"+
+                "return content.eval(p-d*(0.105*falloff*falloff));}");
+        private boolean active;
+        TouchLens(View v){view=v;}
+        void at(float x,float y,float radius){
+            shader.setFloatUniform("center",x,y);shader.setFloatUniform("radius",radius);
+            view.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader,"content"));
+            if(!active)view.addOnAttachStateChangeListener(this);
+            active=true;
+        }
+        void stop(){
+            if(!active)return;
+            view.setRenderEffect(null);view.removeOnAttachStateChangeListener(this);active=false;
+        }
+        public void onViewAttachedToWindow(View v){}
+        public void onViewDetachedFromWindow(View v){stop();}
+    }
+    private float touchX=Float.NaN,touchY;
+    private long release;
+    private final Matrix shineMatrix=new Matrix();
+    private final RadialGradient shine=new RadialGradient(0,0,1,
+            new int[]{0x22ffffff,0x0affffff,0x3cffffff,0x00ffffff},
+            new float[]{0f,.68f,.89f,1f},Shader.TileMode.CLAMP);
+
+    // This pane belongs to a separate window. Android composites the current
+    // video behind it; never capture the player's previous frame here.
+    static void pane(android.app.Dialog dialog,View card,Skin skin,float radius){
+        MoonGlass bg=new MoonGlass(card,null,skin.card,skin.page,radius);
+        bg.windowPane=true;
+        card.setBackground(bg);
+        android.view.Window window=dialog.getWindow();
+        if(window==null)return;
+        Design.FixedGradient outline=new Design.FixedGradient();
+        outline.setColor(0x01000000);outline.setCornerRadius(radius);
+        window.setBackgroundDrawable(outline);
+        window.getDecorView().setTag(0x7e0c0757,Boolean.TRUE);
+    }
+    static boolean paneRoot(View root){return Boolean.TRUE.equals(root.getTag(0x7e0c0757));}
+    static void row(View v,float radius){
+        if(v.getBackground() instanceof MoonGlass)return;
+        MoonGlass bg=new MoonGlass(v,null,0xff000000,0xff000000,radius);
+        bg.clear=true;v.setBackground(bg);
+    }
+    @Override public boolean isStateful(){return true;}
+    @Override public void setHotspot(float x,float y){
+        touchX=x;touchY=y;if(pressed){refract();invalidateSelf();}
+    }
+    @Override protected boolean onStateChange(int[] states){
+        boolean down=false;
+        for(int state:states)if(state==android.R.attr.state_pressed)down=true;
+        if(down==pressed)return false;
+        pressed=down;refract();
+        release=down||!Motion.enabled(host.getContext())?0:android.os.SystemClock.uptimeMillis();
+        invalidateSelf();return true;
+    }
+    private void light(Canvas c){
+        float t=pressed?1:release==0?0:1-(android.os.SystemClock.uptimeMillis()-release)/190f;
+        if(t<=0){release=0;return;}
+        float x=Float.isNaN(touchX)?area.centerX():touchX;
+        float y=Float.isNaN(touchX)?area.centerY():touchY;
+        float r=Math.min(area.width()*.56f,Math.min(area.height()*.82f,54*dp))*(1.15f-.15f*t);
+        shineMatrix.setScale(r*1.35f,r);shineMatrix.postTranslate(x,y);
+        shine.setLocalMatrix(shineMatrix);
+        paint.setStyle(Paint.Style.FILL);paint.setShader(shine);paint.setAlpha(Math.round(t*opacity));
+        c.drawRoundRect(area,radius,radius,paint);
+        paint.setShader(null);
+        if(!pressed)host.postInvalidateOnAnimation();
+    }
 
     MoonGlass(View host,View source,int fill,int page,float radius){
         this.host=host;this.source=source;this.fill=fill;this.page=page;this.radius=radius;
@@ -36,6 +127,7 @@ final class MoonGlass extends Drawable {
 
     @Override public void draw(Canvas c){
         if(area.isEmpty())return;
+        if(clear){light(c);return;}
         int save=c.save();
         boolean live=false;
         try{
@@ -59,6 +151,7 @@ final class MoonGlass extends Drawable {
             paint.setShader(null);paint.setStyle(Paint.Style.FILL);
             paint.setColor(fill);
             int alpha=live?(dark?149:166):source==null?222:243;
+            if(windowPane)alpha=Build.VERSION.SDK_INT>=31?174:211;
             paint.setAlpha(alpha*opacity/255);
             c.drawRoundRect(area,radius,radius,paint);
             paint.setStyle(Paint.Style.STROKE);
@@ -67,6 +160,7 @@ final class MoonGlass extends Drawable {
             area.inset(stroke/2,stroke/2);
             c.drawRoundRect(area,Math.max(0,radius-stroke/2),Math.max(0,radius-stroke/2),paint);
             area.set(getBounds());
+            light(c);
         }finally{c.restoreToCount(save);}
     }
     @Override public void getOutline(Outline outline){outline.setRoundRect(getBounds(),radius);}

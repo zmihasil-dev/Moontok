@@ -1006,7 +1006,8 @@ public final class Popup {
         GradientDrawable background = new GradientDrawable();
         background.setColor(m3() ? Design.m3SurfaceHigh(skin) : skin.card);
         background.setCornerRadius(Math.max(skin.radius, dp(context, 28)));
-        card.setBackground(background);
+        if(Design.glass())MoonGlass.pane(dialog,card,skin,Math.max(skin.radius,dp(context,28)));
+        else card.setBackground(background);
 
         if (title != null && title.length() > 0) {
             TextView head = new TextView(context);
@@ -1052,7 +1053,8 @@ public final class Popup {
             GradientDrawable pill = new GradientDrawable();
             pill.setColor(Accent.colour());
             pill.setCornerRadius(dp(context, 24));
-            close.setBackground(pill);
+            if(Design.glass())close.setBackground(new MoonGlass(close,null,Accent.colour(),skin.page,dp(context,24)));
+            else close.setBackground(pill);
         }
         close.setOnClickListener(new View.OnClickListener() {
             @Override

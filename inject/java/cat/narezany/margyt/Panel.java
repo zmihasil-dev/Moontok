@@ -86,7 +86,7 @@ final class Panel {
             background.setCornerRadii(new float[]{dp(32),dp(32),dp(32),dp(32),dp(28),dp(28),dp(28),dp(28)});
             background.setStroke(dp(1), (skin.text & 0xFFFFFF) | 0x18000000);
         }
-        if(Design.glass())card.setBackground(new MoonGlass(card,null,skin.card,skin.page,dp(28)));
+        if(Design.glass())MoonGlass.pane(dialog,card,skin,dp(28));
         else card.setBackground(background);
 
         if (title != null && title.length() > 0) {
@@ -474,6 +474,7 @@ final class Panel {
             b.setBackground(Expressive.tile(context, fill, rip, round, round, held));
             b.setFocusable(true);
         }
+        if(Design.glass())b.setBackground(new MoonGlass(b,null,main?Accent.colour():skin.card,skin.page,round));
         Motion.touch(b);
         b.setMinHeight(dp(m3 ? (main ? (compact ? 44 : 48) : (compact ? 42 : 46)) : (compact ? 40 : 48)));
         b.setFocusable(true);

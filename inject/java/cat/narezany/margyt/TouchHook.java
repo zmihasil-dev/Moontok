@@ -36,6 +36,7 @@ final class TouchHook {
                         if (args != null && args.length == 1 && args[0] instanceof MotionEvent
                                 && method.getName().equals("dispatchTouchEvent")) {
                             try {
+                                MoonBurst.touch(activity,(MotionEvent)args[0]);
                                 if (MoonDock.touch(activity,base,(MotionEvent)args[0])) return true;
                                 if (MusicTab.touch(activity, (MotionEvent) args[0])) return true;
                                 if (PresentsTab.touch(activity, (MotionEvent) args[0])) return true;

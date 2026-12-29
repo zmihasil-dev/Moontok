@@ -79,8 +79,14 @@ final class MoonHeader {
                     bottom=Math.max(bottom,children.get(end).getBottom());
                     end++;
                 }
-                if(end==i+1){
-                    centerRows(first,middle-first.getLeft(),depth+1);
+                int startX=g.getClipToPadding()?g.getPaddingLeft():0;
+                int endX=g.getWidth()-(g.getClipToPadding()?g.getPaddingRight():0);
+                if(end==i+1&&first instanceof ViewGroup){
+                    // Center a compact wrapper before aligning its children. The
+                    // inner coordinate space moves with it, including touch bounds.
+                    float dx=MoonRow.offset(middle,first.getLeft(),first.getRight(),startX,endX);
+                    shift(first,dx);
+                    centerRows(first,middle-first.getLeft()-dx,depth+1);
                 }else{
                     Rect row=new Rect();
                     for(int k=i;k<end;k++){
@@ -88,7 +94,7 @@ final class MoonHeader {
                         ink(child,child.getLeft(),row,0);
                     }
                     if(!row.isEmpty()){
-                        float dx=middle-row.exactCenterX();
+                        float dx=MoonRow.offset(middle,row.left,row.right,startX,endX);
                         for(int k=i;k<end;k++)shift(children.get(k),dx);
                     }
                 }
@@ -98,7 +104,7 @@ final class MoonHeader {
         }
         Rect bounds=new Rect();
         ink(v,0,bounds,0);
-        if(!bounds.isEmpty())shift(v,middle-bounds.exactCenterX());
+        if(!bounds.isEmpty())shift(v,MoonRow.offset(middle,bounds.left,bounds.right,0,v.getWidth()));
     }
     private void ink(View v,int x,Rect out,int depth){
         if(depth>8||v.getVisibility()!=View.VISIBLE||v.getAlpha()<.05f)return;

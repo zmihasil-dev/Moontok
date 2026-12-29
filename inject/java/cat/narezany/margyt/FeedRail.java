@@ -38,7 +38,7 @@ public final class FeedRail {
             View v=(View)content;
             synchronized(slots){if(!slots.containsKey(v))slots.put(v,new State(kind,v.getVisibility()));}
             v.setTag(KNOWN,Boolean.TRUE);
-            if(kind<3)MoonRail.bind(v,kind,component);
+            MoonRail.bind(v,kind,component);
             apply(v);
             if(kind==0)NotInterested.attach(v,NativeRead.get(NativeRead.item(component),"getAweme"));
             if(kind==3)VideoActions.bindNative(component);
@@ -70,6 +70,9 @@ public final class FeedRail {
         int next=state.kind==2&&Repost.replacing(view)?View.INVISIBLE:shown(state.kind)?state.wanted:View.GONE;
         if(view.getVisibility()!=next)view.setVisibility(next);
         Md3.rail(view,state.kind);
+    }
+    static int kind(View v){
+        synchronized(slots){State s=slots.get(v);return s==null?-1:s.kind;}
     }
     static void icons(){LikeCake.tick();}
     /** Every button the mod has been handed, in no order. */

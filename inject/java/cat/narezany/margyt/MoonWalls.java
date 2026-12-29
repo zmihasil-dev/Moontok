@@ -328,7 +328,7 @@ final class MoonWalls {
         v.setTextColor(title?Color.WHITE:run==null?0xffb7bec4:0xffe7f2ef);
         v.setPadding(dp(c,15),dp(c,12),dp(c,15),dp(c,12));
         if(run!=null){
-            GradientDrawable bg=new GradientDrawable();bg.setColor(0xff24282a);bg.setCornerRadius(dp(c,15));v.setBackground(bg);
+            GradientDrawable bg=new GradientDrawable();bg.setColor(0xff24282a);bg.setCornerRadius(dp(c,15));if(Design.glass())v.setBackground(new MoonGlass(v,null,0xff24282a,0xff111315,dp(c,18)));else v.setBackground(bg);
             v.setMinHeight(dp(c,48));v.setGravity(Gravity.CENTER_VERTICAL);v.setOnClickListener(x->run.run());
         }
         LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(c,6);
@@ -366,7 +366,7 @@ final class MoonWalls {
     }
     static void open(Activity a){
         Dialog d=new Dialog(a,android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-        ScrollView scroll=new ScrollView(a);scroll.setBackgroundColor(0xff111315);
+        ScrollView scroll=new ScrollView(a);if(Design.glass())scroll.setBackground(GlassBackdrop.page(0xff111315));else scroll.setBackgroundColor(0xff111315);
         LinearLayout list=new LinearLayout(a);list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(dp(a,16),dp(a,34),dp(a,16),dp(a,32));
         scroll.addView(list);d.setContentView(scroll);

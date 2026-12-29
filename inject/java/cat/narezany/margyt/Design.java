@@ -324,6 +324,14 @@ final class Design {
         Window window = dialog.getWindow();
         if (window == null) return;
         window(window, colour);
+        if(glass()&&MoonGlass.paneRoot(window.getDecorView())){
+            if(Build.VERSION.SDK_INT>=31){
+                try{window.setBackgroundBlurRadius(Math.round(19*window.getDecorView().getResources().getDisplayMetrics().density));}
+                catch(RuntimeException ignored){}
+            }
+            window.setDimAmount(.28f);
+            return;
+        }
         own(window.getDecorView());
         if (frosted()) window.setDimAmount(.24f);
     }

@@ -2,6 +2,21 @@ package cat.narezany.margyt;
 import java.util.Arrays;
 class MoonTests {
  public static void main(String[] args) throws Exception {
+  // Narrow name wrapper under the centered avatar, as on a 1280 px display.
+  float wrapper=MoonRow.offset(613,0,452,0,1226);
+  float inside=MoonRow.offset(613-wrapper,0,446,0,452);
+  if(wrapper!=387||inside!=3||inside+446>452)throw new Error("nickname clipped");
+  for(int width:new int[]{280,320,360,412,640,1226}){
+   for(int w=1;w<=width-24;w++){
+    for(int x:new int[]{0,12,width-w}){
+     float dx=MoonRow.offset(width*.5f,x,x+w,12,width-12);
+     if(x+dx<12||x+dx+w>width-12||Math.abs(x+dx+w*.5f-width*.5f)>.01f)
+       throw new Error("row outside parent");
+    }
+   }
+  }
+  if(MoonRow.offset(100,0,400,0,300)!=0)throw new Error("oversize moved");
+  System.out.println("Nested profile name, inline badges and row bounds OK");
   String name=MoonFileName.media("7710279225101552914","","mp4");
   if(!name.equals("moontok_7710279225101552914.mp4") ||
      !MoonFileName.media("../","","mp4").matches("moontok_[0-9]+[.]mp4") ||
