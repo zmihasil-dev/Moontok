@@ -102,21 +102,11 @@ public class SettingsActivity extends Activity {
     /** Where the mod, its people and its money live. */
     private static final String CHANNEL = "https://t.me/Moontokmod";
     private static final String FORUM = "https://t.me/margeletforum";
-    private static final String OWNER_TELEGRAM = "https://t.me/narezany";
-    private static final String OWNER_TIKTOK =
-            "https://tiktok.com/@narezany?_r=1&_t=ZT-99hPDJ26hji_";
-    /** Where a receipt goes: the channel's own messages, not somebody's inbox. */
     private static final String TTCUZ = "https://t.me/ttcuzmod";
     private static final String SKYTOK = "https://t.me/SkyTok_Mod";
     private static final String RELEASES = "https://github.com/zmihasil-dev/Moontok/releases/latest";
-    private static final String GIT = "https://git.narez.xyz/narezany/MargyT";
     private static final String DOCS_PLUGINS =
             "https://git.narez.xyz/narezany/MargyT/src/branch/main/docs/plugins.md";
-    private static final String YOOMONEY = "https://yoomoney.ru/to/4100118196133693";
-    private static final String BOOSTY = "https://boosty.to/ega_link";
-    private static final String FUNPAY = "https://funpay.com/lots/offer?id=80127335";
-    /** Stars go as gifts to this account; the link opens it in Telegram. */
-    private static final String STARS = "https://t.me/narezany";
 
     private boolean countriesOpen;
     private boolean accentOpen;
@@ -1452,18 +1442,6 @@ public class SettingsActivity extends Activity {
 
         column.addView(section(Text.THANKS));
         column.addView(wrap(actionRow("favorite_border", Text.THANKS, Text.PAGE_THANKS_NOTE, this::showThanks)));
-        LinearLayout origin = card();
-        origin.addView(actionRow("public", "@narezany · MargyT",
-                Text.pick("Moontok — независимая модификация от @Mihasil_rbx. Автор основы не выпускает эту версию.",
-                        "Moontok — незалежна модифікація від @Mihasil_rbx. Автор основи не випускає цю версію.",
-                        "Moontok is modified by @Mihasil_rbx and is not released by the original author."), this::ownerLinks));
-        origin.addView(linkRow("public", "Исходники основы MargyT", "@narezany", GIT));
-        origin.addView(linkRow("star", Text.YOOMONEY, Text.YOOMONEY_NOTE, YOOMONEY));
-        origin.addView(linkRow("public", Text.BOOSTY, Text.BOOSTY_NOTE, BOOSTY));
-        origin.addView(linkRow("public", Text.FUNPAY, Text.FUNPAY_NOTE, FUNPAY));
-        origin.addView(linkRow("star", Text.STARS, Text.STARS_NOTE, STARS));
-        column.addView(wrap(origin));
-
         if (Party.open()) {
             column.addView(section(PARTY_GAME));
             LinearLayout party = card();
@@ -5002,21 +4980,10 @@ public class SettingsActivity extends Activity {
         close.setOnClickListener(v -> sky.dismiss());
         android.widget.FrameLayout.LayoutParams corner = new android.widget.FrameLayout.LayoutParams(dp(56), dp(56), Gravity.TOP | Gravity.END);
         frame.addView(close, corner);
-        TextView notice=new TextView(this);
-        notice.setText("Moontok — независимая версия @Mihasil_rbx\nОб авторе основы и лицензии  ↗");
-        notice.setTextColor(0xFFE2F2FF);
-        notice.setTextSize(15);
-        notice.setGravity(Gravity.CENTER);
-        notice.setPadding(dp(12),dp(10),dp(12),dp(10));
-        notice.setOnClickListener(v->baseNotice());
-        android.widget.FrameLayout.LayoutParams footer=new android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
-        frame.addView(notice,footer);
         frame.setOnApplyWindowInsetsListener((v, insets) -> {
             int top = insets.getSystemWindowInsetTop();
             corner.topMargin = top;
             close.setLayoutParams(corner);
-            footer.bottomMargin=insets.getSystemWindowInsetBottom();
-            notice.setLayoutParams(footer);
             space.setTopInset(top + dp(40));
             return insets;
         });
@@ -5032,22 +4999,6 @@ public class SettingsActivity extends Activity {
         }
         sky.show();
     }
-
-    /** Where @narezany is: the two places, so it asks which. */
-    private void ownerLinks() {
-        try {
-            new ModDialog.Builder(this, skin)
-                    .setTitle("@narezany")
-                    .setItems(new CharSequence[]{"Telegram", "TikTok"}, (dialog, which) ->
-                            open(which == 0 ? OWNER_TELEGRAM : OWNER_TIKTOK))
-                    .setNegativeButton(Text.CANCEL, null)
-                    .show();
-        } catch (Throwable error) {
-            open(OWNER_TELEGRAM);
-        }
-    }
-
-
 
     /** The mark on a row that leaves the app. */
     private View away() {
@@ -7823,17 +7774,6 @@ public class SettingsActivity extends Activity {
         return tile;
     }
 
-    private void baseNotice(){
-        Panel.with(this,skin,"MargyT · @narezany")
-                .text("Moontok — независимая модификация @Mihasil_rbx. Автор MargyT не выпускает эту версию. Ссылки ниже относятся к автору основы.")
-                .primary("Исходники MargyT",()->open("https://git.narez.xyz/narezany/MargyT"))
-                .quiet("Telegram · @narezany · Звёзды",()->open("https://t.me/narezany"))
-                .quiet("ЮMoney",()->open("https://yoomoney.ru/to/4100118196133693"))
-                .quiet("Boosty",()->open("https://boosty.to/ega_link"))
-                .quiet("FunPay",()->open("https://funpay.com/lots/offer?id=80127335"))
-                .quiet(Text.CLOSE,null).show();
-    }
-
     private void moonPair(View first,View second){
         LinearLayout pair=new LinearLayout(this);
         pair.setOrientation(LinearLayout.HORIZONTAL);
@@ -7930,7 +7870,7 @@ public class SettingsActivity extends Activity {
         LinearLayout support=card();
         support.addView(actionRow("star","Поддержать Moontok",MoonCatalog.PRICE+" · @milerne",this::supportMoon));
         support.addView(line());
-        support.addView(actionRow("favorite_border",Text.THANKS,"Авторы и лицензия",this::showThanks));
+        support.addView(actionRow("favorite_border",Text.THANKS,null,this::showThanks));
         column.addView(wrap(support));
         column.addView(anchors[2]=header("Быстрые настройки"));
         LinearLayout quick=card();
