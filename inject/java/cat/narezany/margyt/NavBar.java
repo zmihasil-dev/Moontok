@@ -57,6 +57,29 @@ final class NavBar {
     /** How long a touch where the bar was brings it back for. */
     private static final long PEEK = 5000L;
 
+    static final String KEY_CLASSIC = "nav_classic";
+    private static volatile Boolean classic;
+
+    static boolean isClassic() {
+        Boolean known = classic;
+        if (known != null) return known;
+        SharedPreferences prefs = prefs();
+        if (prefs == null) return false;
+        boolean value = prefs.getBoolean(KEY_CLASSIC, false);
+        classic = value;
+        return value;
+    }
+
+    static void setClassic(boolean value) {
+        classic = value;
+        SharedPreferences prefs = prefs();
+        if (prefs != null) prefs.edit().putBoolean(KEY_CLASSIC, value).apply();
+    }
+
+    private static boolean classicBar() {
+        return !Design.frosted() && !Design.fluent() && isClassic();
+    }
+
     static boolean isKept() {
         SharedPreferences prefs = prefs();
         return prefs != null && prefs.getBoolean(KEY_KEEP, false);
@@ -109,6 +132,13 @@ final class NavBar {
             + "-23.5 56.5T720-160H240q-33 0-56.5-23.5T160-240Zm80 0h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480"
             + "-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Zm240-320q33 0 56.5-23.5T560-640q0-33-23.5-56.5T4"
             + "80-720q-33 0-56.5 23.5T400-640q0 33 23.5 56.5T480-560Zm0-80Zm0 400Z";
+    private static final String TRAY = "M203 -112Q165 -112 138 -138Q112 -165 112 -203V-757Q112 -795 138 -822Q165 -848 203 -848H757Q795 -848 822 -822Q848 -795 848 -757V-203Q848 -165 822 -138Q795 -112 757 -112Z"
+            + "M203 -203H757V-321H640Q610 -283 568 -262Q527 -241 480 -241Q433 -241 392 -262Q350 -283 320 -321H203Z"
+            + "M480 -321Q511 -321 538 -337Q565 -353 581 -380Q588 -389 598 -395Q607 -401 619 -401H757V-757H203V-401H341Q353 -401 362 -395Q372 -389 379 -380Q395 -353 422 -337Q449 -321 480 -321Z";
+    private static final String TRAY_ON = "M203 -112Q165 -112 138 -138Q112 -165 112 -203V-757Q112 -795 138 -822Q165 -848 203 -848H757Q795 -848 822 -822Q848 -795 848 -757V-203Q848 -165 822 -138Q795 -112 757 -112Z"
+            + "M480 -321Q511 -321 538 -337Q565 -353 581 -380Q588 -389 598 -395Q607 -401 619 -401H757V-757H203V-401H341Q353 -401 362 -395Q372 -389 379 -380Q395 -353 422 -337Q449 -321 480 -321Z";
+    private static final Path[] TRAYS = new Path[2];
+
     /** The icon of each kind of tab, open and not. */
     private static final String[][] OUTLINES = {
             {HOME_OFF, HOME_ON}, {FRIENDS_OFF, FRIENDS_ON}, null, {INBOX_OFF, INBOX_ON}, {PROFILE_OFF, PROFILE_ON}, null, {MUSIC_OFF, MUSIC_ON}};
@@ -156,7 +186,9 @@ final class NavBar {
 
     static void reloadSettings() {
         length=-1;
+
         enabled = null;
+        classic = null;
     }
 
     static void setEnabled(boolean on) {
@@ -175,6 +207,33 @@ final class NavBar {
         }
     }
 
+    static int feedRevision(View view){
+        Capsule capsule=capsuleOf(view);
+        return capsule==null?-1:capsule.revision;
+    }
+
+    static boolean overFeed(View view){
+        Capsule capsule=capsuleOf(view);
+        return capsule!=null&&capsule.worn&&capsule.feed;
+    }
+
+    static boolean glassOverFeed(){
+        for(View bar:BARS.keySet().toArray(new View[0])){
+            Capsule capsule=capsuleOf(bar);
+            if(capsule!=null&&capsule.worn&&capsule.feed&&bar.isAttachedToWindow())return true;
+        }
+        return false;
+    }
+
+    static void feedChanged(){
+        for(View bar:BARS.keySet().toArray(new View[0])){
+            Capsule capsule=capsuleOf(bar);
+            if(capsule==null||!capsule.worn||!capsule.feed||!bar.isAttachedToWindow())continue;
+            capsule.revision++;
+            capsule.refreshLens();
+        }
+    }
+
     /** Whether this is a bar the capsule is on, and so one whose background is not to be put back. */
     static boolean wears(View view) {
         Capsule capsule = capsuleOf(view);
@@ -188,7 +247,7 @@ final class NavBar {
      * it is a drawable, and a drawable keeps the view it is drawn on, so as a
      * value here it kept every bar and its screen alive for good.
      */
-    private static final WeakHashMap<View, Boolean> BARS = new WeakHashMap<View, Boolean>();
+    private static final java.util.Map<View, Boolean> BARS = new ViewMap<>();
     private static final int CAPSULE = 0x4D41634E;  // "MAcN"
 
     private static Capsule capsuleOf(View bar) {
@@ -260,6 +319,18 @@ final class NavBar {
     }
 
     static ViewGroup bar(View root) { return find(root, root, 0); }
+
+    private static Capsule shown(View root) {
+        for (View bar : BARS.keySet().toArray(new View[0])) if (bar != null && bar.isAttachedToWindow() && bar.getRootView() == root) return capsuleOf(bar);
+        return null;
+    }
+
+    static boolean home(View root) {
+        ViewGroup bar = bar(root);
+        if (bar == null || !bar.isShown()) return false;
+        for (int i = 0; i < bar.getChildCount(); i++) if (bar.getChildAt(i) instanceof ViewGroup) return MusicTab.chosen((ViewGroup) bar.getChildAt(i));
+        return false;
+    }
 
     private static ViewGroup find(View view, View root, int depth) {
         if (!(view instanceof ViewGroup) || depth > 30 || view.getVisibility() != View.VISIBLE) return null;
@@ -400,8 +471,14 @@ final class NavBar {
         if (OUTLINES[kind] == null) return null;
         Path known = DRAWN[kind][open ? 1 : 0];
         if (known != null) return known;
+        Path path = traced(OUTLINES[kind][open ? 1 : 0]);
+        DRAWN[kind][open ? 1 : 0] = path;
+        return path;
+    }
+
+    private static Path traced(String data) {
         final Path path = new Path();
-        NavPlan.trace(OUTLINES[kind][open ? 1 : 0], new NavPlan.Pen() {
+        NavPlan.trace(data, new NavPlan.Pen() {
             @Override public void move(float x, float y) { path.moveTo(x, y); }
             @Override public void line(float x, float y) { path.lineTo(x, y); }
             @Override public void curve(float x1, float y1, float x2, float y2, float x, float y) {
@@ -409,7 +486,6 @@ final class NavBar {
             }
             @Override public void close() { path.close(); }
         });
-        DRAWN[kind][open ? 1 : 0] = path;
         return path;
     }
 
@@ -433,20 +509,81 @@ final class NavBar {
     // ----------------------------------------------------------- the capsule
 
     private static final class Capsule extends Drawable {
-        private final MoonEdge videoEdge=new MoonEdge();
-        private boolean onVideo;
         private WeakReference<View> glassHost=new WeakReference<View>(null);
         /** Liquid glass: the drop under the chosen tab is held and dragged to another one. */
         private boolean dragging, dragMoved;
-        private long dragTouched;
+        private boolean lensFailed;
         private float dragX, dragDownX;
         private Tab dragFrom;
         /** While the drop is held: the bar recorded on its own, and the glass of the bubble over it. */
-        private final android.graphics.RenderNode barNode = new android.graphics.RenderNode("margyt-tab-bar");
-        private LiveGlass bubbleGlass;
+        private android.graphics.RenderNode barNode;
+        private TabLens bubbleGlass;
         /** Where the drop is along the bar, and how far it has grown into the held lens (0 to 1). */
         private float dropX = Float.NaN, hold;
-        private long dropAt;
+        private final GlassRail rail=new GlassRail();
+        private boolean wasGlass,feed;
+        private final Overflow overflow=new Overflow();
+        private final int[] parentAt=new int[2],barAt=new int[2];
+        private ViewGroup layer;
+        private int extra;
+
+        private final class Overflow extends Drawable implements View.OnAttachStateChangeListener {
+            @Override public void draw(Canvas canvas){
+                View host=glassHost.get();
+                if(host==null||layer==null||!worn||!host.isShown()||host.getAlpha()<=.01f)return;
+                int saved=canvas.save();
+                try{
+                    canvas.translate(getBounds().left,getBounds().top+extra);
+                    if(host.getAlpha()<1)canvas.saveLayerAlpha(0,-extra,wide,tall+extra,Math.round(255*host.getAlpha()));
+                    paintBar(canvas);
+                }finally{canvas.restoreToCount(saved);}
+            }
+            @Override public void onViewAttachedToWindow(View view){}
+            @Override public void onViewDetachedFromWindow(View view){lower(view);}
+            @Override public void setAlpha(int alpha){}
+            @Override public void setColorFilter(ColorFilter filter){}
+            @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+        }
+
+        private void lower(View bar){
+            if(layer==null)return;
+            layer.getOverlay().remove(overflow);
+            bar.removeOnAttachStateChangeListener(overflow);
+            layer=null;
+            extra=0;
+            bar.invalidate();
+        }
+
+        private void positionLens(ViewGroup bar){
+            if(!wasGlass||away>=1||!bar.isShown()||(!dragging&&(!animates||hold<=.006f&&motion.rise<=.01f))){
+                lower(bar);
+                return;
+            }
+            int pad=Math.round(16*unit);
+            ViewGroup outer=bar;
+            while(outer.getHeight()<tall+pad&&outer.getParent() instanceof ViewGroup){
+                outer=(ViewGroup)outer.getParent();
+            }
+            if(outer==bar){lower(bar);return;}
+            if(layer!=outer){
+                lower(bar);
+                layer=outer;
+                extra=pad;
+                bar.addOnAttachStateChangeListener(overflow);
+                layer.getOverlay().add(overflow);
+                bar.invalidate();
+            }
+            bar.getLocationInWindow(barAt);
+            layer.getLocationInWindow(parentAt);
+            int x=barAt[0]-parentAt[0],y=barAt[1]-parentAt[1];
+            overflow.setBounds(x,y-pad,x+wide,y+tall+pad);
+            if(bar.isDirty()||!dragging||hold<1)overflow.invalidateSelf();
+        }
+        private int lastTint=-1,lastVideo=-1,videoX,videoY,videoWidth,videoHeight,revision;
+        private final int[] videoAt=new int[2];
+        private int tabTop,tabBottom;
+        private final android.graphics.Rect clip=new android.graphics.Rect();
+        private int activeColour,lastBase,lastAccent;
         private final float unit;
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -492,18 +629,29 @@ final class NavBar {
         private static final long READ_EVERY = 250L;
 
         void settle(ViewGroup bar) {
-            glassHost=new WeakReference<View>(bar);
+            if(glassHost.get()!=bar)glassHost=new WeakReference<View>(bar);
             long now = SystemClock.uptimeMillis();
             boolean changed = gather(bar);
             boolean moving = false;
+            if(wasGlass!=Design.glass()){
+                wasGlass=Design.glass();
+                changed=true;
+                cancelPress(bar);
+                motion.reset();
+                bubbleGlass=null;
+                barNode=null;
+            }
             boolean read = changed || now - readAt >= READ_EVERY;
             if (read) {
                 readAt = now;
                 animates = Motion.enabled(bar.getContext());
             }
             boolean animated = animates;
+            int selected=-1,slot=0;
             for (Tab tab : tabs) {
                 float target = MusicTab.chosen(tab.view) ? 1f : 0f;
+                if(target>0)selected=slot;
+                slot++;
                 if (target != tab.to) {
                     tab.from = tab.open;
                     tab.to = target;
@@ -511,7 +659,7 @@ final class NavBar {
                 }
                 if (tab.open != tab.to) {
                     float passed = animated && worn ? (now - tab.since) / (float) OPENING : 1f;
-                    float curved = Design.frosted()
+                    float curved = Design.frosted() || classicBar()
                             ? ease.getInterpolation(Math.max(0f, passed))
                             : M3Type.spatialSpring(Math.max(0f, passed));
                     tab.open = passed >= 1f ? tab.to : tab.from + (tab.to - tab.from) * curved;
@@ -596,7 +744,34 @@ final class NavBar {
                 bar.setBackground(null);
                 changed = true;
             }
-            Bitmap picture = face(bar);
+            boolean home=wasGlass&&selected>=0&&tabs[selected].kind==HOME&&away<1;
+            int level=wasGlass?GlassTint.get():-1;
+            if(home!=feed||lastTint!=level){
+                feed=home;
+                revision++;
+                lastTint=level;
+                changed=true;
+            }
+            if(home&&android.os.Build.VERSION.SDK_INT>=31&&LiveGlass.available()){
+                View video=GlassVideo.current(bar.getRootView());
+                int generation=video==null?-1:GlassVideo.generation();
+                if(generation!=lastVideo){
+                    lastVideo=generation;
+                    revision++;
+                    changed=true;
+                }
+                if(video!=null){
+                    video.getLocationInWindow(videoAt);
+                    if(videoX!=videoAt[0]||videoY!=videoAt[1]||videoWidth!=video.getWidth()||videoHeight!=video.getHeight()){
+                        revision++;
+                        videoX=videoAt[0];videoY=videoAt[1];videoWidth=video.getWidth();videoHeight=video.getHeight();
+                        bar.invalidate();
+                    }
+                }
+            }
+            if(wasGlass&&tabs.length>=3&&away<1)rail.sync(bar,unit,selected,now);
+            else rail.restore();
+            Bitmap picture = read ? face(bar) : face;
             if (picture != face) {
                 face = picture;
                 faceShader = picture == null ? null : new android.graphics.BitmapShader(picture,
@@ -620,8 +795,21 @@ final class NavBar {
                 worn = true;
                 changed = true;
             }
-            if (changed) arrange(bar);
+            if(tabs.length>0&&(tabTop!=tabs[0].view.getTop()||tabBottom!=tabs[0].view.getBottom())){
+                tabTop=tabs[0].view.getTop();
+                tabBottom=tabs[0].view.getBottom();
+                changed=true;
+            }
+            if(changed){
+                arrange(bar);
+                if(wasGlass&&(activeColour==0||lastBase!=ground||lastAccent!=accent)){
+                    lastBase=ground;
+                    lastAccent=accent;
+                    activeColour=readable(accent|0xff000000,ground,Md3.ink(ground),4.5f);
+                }
+            }
             place();
+            positionLens(bar);
             if (moving) bar.postInvalidateOnAnimation();
             else if (changed) bar.invalidate();
         }
@@ -630,6 +818,12 @@ final class NavBar {
         void leave(ViewGroup bar) {
             if (!worn) return;
             worn = false;
+            lower(bar);
+            rail.restore();
+            cancelPress(bar);
+            motion.reset();
+            bubbleGlass=null;
+            barNode=null;
             bar.getOverlay().remove(this);
             for (Tab tab : tabs) release(tab.view);
             tabs = new Tab[0];
@@ -649,94 +843,88 @@ final class NavBar {
             tab.setOnTouchListener(null);
         }
 
-        /**
-         * Apple's tab bar: the drop of glass on the chosen tab can be held and slid along the
-         * bar, and the tab it is let go over is the one chosen. A plain tap is TikTok's own.
-         */
-        private Runnable longPress;
+        private final GlassMotion motion=new GlassMotion();
+        private final int[] touchPosition=new int[2];
         private boolean longFired;
+        private void refreshLens(){
+            if(layer!=null)overflow.invalidateSelf();
+            View host=glassHost.get();
+            if(host!=null)host.postInvalidateOnAnimation();
+        }
+        private final Runnable raise=()->{
+            if(dragFrom==null||longFired)return;
+            dragging=true;
+            refreshLens();
+        };
+        private final Runnable longPress=()->{
+            if(dragFrom==null||dragMoved)return;
+            if(dragFrom.view.performLongClick()){
+                longFired=true;
+                dragging=false;
+                refreshLens();
+            }
+        };
 
-        private void hold(final Tab tab, final ViewGroup bar) {
-            final int slop = android.view.ViewConfiguration.get(bar.getContext()).getScaledTouchSlop();
-            tab.view.setOnTouchListener((touched, event) -> {
-                if (!Design.glass() || tab.kind == CREATE) return false;
-                int[] where = new int[2];
-                bar.getLocationOnScreen(where);
-                float x = event.getRawX() - where[0];
-                dragTouched = SystemClock.uptimeMillis();
-                switch (event.getActionMasked()) {
-                    case android.view.MotionEvent.ACTION_DOWN:
-                        if (tab.open < 0.5f) return false;   // only the chosen tab's drop is held
-                        dragging = true; dragMoved = false; dragFrom = tab; dragX = dragDownX = x;
-                        longFired = false;
-                        if (tab.kind == HOME) {
-                            longPress = () -> {
-                                if (!dragging || dragMoved) return;
-                                longFired = true;
-                                dragging = false;
-                                bar.invalidate();
-                                tab.view.performLongClick();
-                            };
-                            bar.postDelayed(longPress, android.view.ViewConfiguration.getLongPressTimeout());
-                        }
-                        bar.getParent().requestDisallowInterceptTouchEvent(true);
-                        bar.invalidate();
-                        return true;
-                    case android.view.MotionEvent.ACTION_MOVE:
-                        if (!dragging) return false;
-                        if (Math.abs(x - dragDownX) > slop) { dragMoved = true; if (longPress != null) bar.removeCallbacks(longPress); }
-                        dragX = Math.max(body.left, Math.min(body.right, x));
-                        bar.invalidate();
-                        return true;
-                    case android.view.MotionEvent.ACTION_UP:
-                        if (longPress != null) bar.removeCallbacks(longPress);
-                        if (longFired) { longFired = false; return true; }
-                        if (!dragging) return false;
-                        dragging = false;
-                        Tab over = tabAt(dragX);
-                        if (!dragMoved || over == null || over == dragFrom) MusicTab.click(dragFrom.view);
-                        else if (over.kind != CREATE) MusicTab.click(over.view);
-                        bar.invalidate();
-                        return true;
-                    case android.view.MotionEvent.ACTION_CANCEL:
-                        if (longPress != null) bar.removeCallbacks(longPress);
-                        longFired = false;
-                        dragging = false;
-                        bar.invalidate();
-                        return true;
+        private void cancelPress(ViewGroup bar){
+            bar.removeCallbacks(raise);
+            bar.removeCallbacks(longPress);
+            dragFrom=null;
+            longFired=dragging=dragMoved=false;
+            refreshLens();
+        }
+
+        private void hold(final Tab tab,final ViewGroup bar){
+            final int slop=android.view.ViewConfiguration.get(bar.getContext()).getScaledTouchSlop();
+            tab.view.setOnTouchListener((v,event)->{
+                if(!Design.glass()||tab.kind==CREATE)return false;
+                int action=event.getActionMasked();
+                if(action==android.view.MotionEvent.ACTION_DOWN){
+                    cancelPress(bar);
+                    bar.getLocationOnScreen(touchPosition);
+                    dragFrom=tab;
+                    dragDownX=event.getRawX()-touchPosition[0];
+                    dragX=(tab.left+tab.right)*.5f;
+                    bar.postDelayed(raise,80);
+                    if(!MusicTab.isTab(tab.view)&&(tab.view.isLongClickable()||tab.kind==HOME))
+                        bar.postDelayed(longPress,android.view.ViewConfiguration.getLongPressTimeout());
                 }
-                return dragging;
+                if(tab!=dragFrom)return false;
+                if(action==android.view.MotionEvent.ACTION_CANCEL||action==android.view.MotionEvent.ACTION_POINTER_DOWN){
+                    cancelPress(bar);
+                    return true;
+                }
+                float x=event.getRawX()-touchPosition[0];
+                if(!longFired&&(action==android.view.MotionEvent.ACTION_MOVE||action==android.view.MotionEvent.ACTION_UP)){
+                    if(Math.abs(x-dragDownX)>slop){
+                        if(!dragMoved){
+                            bar.removeCallbacks(longPress);
+                            bar.removeCallbacks(raise);
+                            bar.requestDisallowInterceptTouchEvent(true);
+                        }
+                        dragMoved=dragging=true;
+                    }
+                    if(dragMoved)dragX=GlassMotion.center(x,body.left,body.right,tabs.length);
+                    refreshLens();
+                }
+                if(action==android.view.MotionEvent.ACTION_UP){
+                    Tab target=dragMoved?tabAt(dragX):dragFrom;
+                    boolean choose=!longFired&&target!=null&&target.kind!=CREATE&&(!dragMoved||target!=dragFrom||!MusicTab.chosen(target.view));
+                    cancelPress(bar);
+                    if(choose)MusicTab.click(target.view);
+                }
+                return true;
             });
         }
 
-        /** Moves the drop toward where it belongs and grows or shrinks the lens; true while still moving. */
-        private boolean settleDrop() {
-            // a drag whose finger went away without telling us (no up, no cancel) does not stay held
-            if (dragging && SystemClock.uptimeMillis() - dragTouched > 4000L) dragging = false;
-            Tab chosen = null;
-            for (Tab one : tabs) if (MusicTab.chosen(one.view) && one.kind != CREATE) chosen = one;
-            float goal = dragging ? dragX : chosen != null ? (chosen.left + chosen.right) / 2f : dropX;
-            long now = SystemClock.uptimeMillis();
-            float dt = dropAt == 0 ? 16f : Math.min(64f, now - dropAt);
-            dropAt = now;
-            if (Float.isNaN(dropX)) dropX = goal;
-            if (Float.isNaN(goal)) return false;
-            // the drop follows the finger closely and slides between tabs softly
-            float k = 1f - (float) Math.exp(-dt / (dragging ? 40f : 90f));
-            dropX += (goal - dropX) * k;
-            float h = 1f - (float) Math.exp(-dt / 70f);
-            hold += ((dragging ? 1f : 0f) - hold) * h;
-            boolean moving = Math.abs(goal - dropX) > 0.5f || Math.abs((dragging ? 1f : 0f) - hold) > 0.01f;
-            if (!moving) { dropX = goal; hold = dragging ? 1f : 0f; }
-            // the lens rises above the bar: what holds the bar must not cut it off
-            View host = glassHost.get();
-            if (host != null && hold > 0.01f) {
-                Object up = host.getParent();
-                for (int i = 0; i < 2 && up instanceof ViewGroup; i++) {
-                    if (((ViewGroup) up).getClipChildren()) ((ViewGroup) up).setClipChildren(false);
-                    up = ((ViewGroup) up).getParent();
-                }
-            }
+        private boolean settleDrop(){
+            float goal=Float.NaN;
+            for(Tab one:tabs)if(one.to>0&&one.kind!=CREATE)goal=(one.left+one.right)*.5f;
+            View host=glassHost.get();
+            if(host!=null&&dragFrom!=null&&!host.hasWindowFocus())cancelPress((ViewGroup)host);
+            boolean moving=motion.advance(SystemClock.uptimeMillis(),dragging?dragX:goal,dragging,animates,unit);
+            float edge=body.width()/(tabs.length*2)-3*unit;
+            dropX=Float.isNaN(motion.x)?Float.NaN:Math.max(body.left+edge,Math.min(body.right-edge,motion.x));
+            hold=Math.max(0,Math.min(1,motion.lift));
             return moving;
         }
 
@@ -756,6 +944,8 @@ final class NavBar {
                 count++;
             }
             if (same && count == tabs.length) return false;
+            cancelPress(bar);
+            motion.reset();
             for (Tab old : tabs) release(old.view);
             Tab[] next = new Tab[count];
             int at = 0;
@@ -811,15 +1001,34 @@ final class NavBar {
             }
             boolean glass = Design.glass();
             if (glass) {
-                float room = Math.min(bottom - top - 6f * unit, 58f * unit);
-                float middle = (top + bottom) / 2f;
-                float side = MoonWidth.side(wide,unit,tabs.length,0);
-                body.set(side, middle - room / 2f, wide - side, middle + room / 2f);
-                float inside = 4f * unit, left = body.left + inside, right = body.right - inside;
-                float each = (right - left) / tabs.length;
+                float available=Math.min(tall,Math.min(47f*unit,bottom-top));
+                float height=Math.max(1,available-8f*unit);
+                float mid=top+available*.5f+Math.min(3f*unit,Math.max(0f,(bottom-top-available)*.5f+unit));
+                float side=Math.min(14*unit,wide*.06f);
+                body.set(side,mid-height*.5f,wide-side,mid+height*.5f);
+                float left=body.left;
+                float each=body.width()/tabs.length;
                 for (int i = 0; i < tabs.length; i++) {
                     tabs[i].left = left + each * i;
                     tabs[i].right = left + each * (i + 1);
+                }
+                return;
+            }
+            if (classicBar()) {
+                float room = Math.min(bottom - top - 6f * unit, 52f * unit);
+                float middle = (top + bottom) / 2f;
+                float side = 8f * unit;
+                body.set(side, middle - room / 2f, wide - side, middle + room / 2f);
+                float inside = 4f * unit, left = body.left + inside, right = body.right - inside;
+                int centre = tabs.length / 2;
+                if (tabs.length % 2 == 1 && tabs[centre].kind == CREATE) {
+                    float half = Math.min(32f * unit, (right - left) / tabs.length / 2f);
+                    tabs[centre].left = body.centerX() - half;
+                    tabs[centre].right = body.centerX() + half;
+                    share(0, centre, left, tabs[centre].left);
+                    share(centre + 1, tabs.length, tabs[centre].right, right);
+                } else {
+                    share(0, tabs.length, left, right);
                 }
                 return;
             }
@@ -863,63 +1072,95 @@ final class NavBar {
                 if (Math.abs(view.getTranslationX() - shift) > 0.5f) view.setTranslationX(shift);
                 if (Math.abs(view.getScaleX() - stretch) > 0.002f) view.setScaleX(stretch);
                 // still there and still touched, and not drawn
-                if (view.getClipBounds() == null) view.setClipBounds(NOTHING);
+                if (!view.getClipBounds(clip)||!NOTHING.equals(clip)) view.setClipBounds(NOTHING);
             }
         }
 
         @Override
         public void draw(Canvas canvas) {
+            if(layer==null)paintBar(canvas);
+        }
+
+        private void paintBar(Canvas canvas){
             if(GlassBackdrop.capturing)return;
             if (tabs.length == 0 || body.isEmpty() || away >= 1f) return;
-            int veil = away > 0f ? canvas.saveLayerAlpha(body.left - unit, body.top - 8f * unit, body.right + unit,
-                    body.bottom + unit, Math.round(255f * (1f - away))) : -1;
-            onVideo=Design.glass()&&videoEdge.sample(glassHost.get(),wide,tall);
-            int ink = onVideo?0xffffffff:Md3.ink(ground);
+            int veil = away > 0f ? canvas.saveLayerAlpha(body.left - unit, body.top - 8f * unit-extra, body.right + unit,
+                    body.bottom + unit+extra, Math.round(255f * (1f - away))) : -1;
+            int ink = Md3.ink(ground);
             int shell = mix(ground, ink, 0.07f), edge = mix(ground, ink, 0.15f);
             int pill = mix(shell, accent | 0xFF000000, 0.30f);
             int lit = mix(accent | 0xFF000000, ink, 0.40f);
             int quiet = mix(shell, ink, 0.80f);
 
             if (Design.glass()) {
-                boolean moving = settleDrop();
-                if (hold > 0.01f && tabs.length > 0 && LiveGlass.available() && canvas.isHardwareAccelerated()) {
-                    // the bar goes into a node of its own, so the bubble can show it, icons and all
-                    barNode.setPosition(0, 0, Math.max(1, wide), Math.max(1, tall));
-                    android.graphics.RecordingCanvas inside = barNode.beginRecording(Math.max(1, wide), Math.max(1, tall));
-                    glassBar(inside, ink, shell, lit);
-                    barNode.endRecording();
-                    canvas.drawRenderNode(barNode);
-                    // grows out of the resting drop into a lens a little taller than the bar
-                    float each = (body.width() - 8f * unit) / tabs.length;
-                    float restW = each / 2f - 2f * unit, restH = body.height() / 2f - 4f * unit;
-                    float heldW = Math.min(wide*.5f,MoonWidth.lens(each,unit,lengthPercent())), heldH = body.height() / 2f + 12f * unit;
-                    float halfW = restW + (heldW - restW) * hold, halfH = restH + (heldH - restH) * hold;
-                    float centre=MoonWidth.centre(dropX,halfW,wide);
-                    box.set(centre-halfW,body.centerY()-halfH,centre+halfW,body.centerY()+halfH);
-                    if (bubbleGlass == null) bubbleGlass = new LiveGlass();
-                    bubbleGlass.bubble(canvas, barNode, box, 1f + 0.06f * hold, unit, hold);
-                } else {
-                    glassBar(canvas, ink, shell, lit);
-                    if(hold>.01f && tabs.length>0 && !Float.isNaN(dropX)){
-                        float each=(body.width()-8*unit)/tabs.length;
-                        float rest=each*.5f-2*unit;
-                        float w=rest+(Math.min(wide*.5f,MoonWidth.lens(each,unit,lengthPercent()))-rest)*hold;
-                        float h=body.height()*.5f+(16*hold-4)*unit;
-                        float x=MoonWidth.centre(dropX,w,wide);
-                        box.set(x-w,body.centerY()-h,x+w,body.centerY()+h);
-                        fill.setColor(ink);fill.setAlpha(Math.round(32*hold));
-                        canvas.drawRoundRect(box,h,h,fill);fill.setAlpha(255);
+                if(body.width()<tabs.length*10*unit||body.height()<10*unit){
+                    if(veil>=0)canvas.restoreToCount(veil);
+                    return;
+                }
+                boolean moving=settleDrop();
+                float radius=body.height()*.5f;
+                fill.setColor(0x10000000);
+                box.set(body);
+                box.offset(0,unit*2);
+                box.inset(-unit,-unit);
+                canvas.drawRoundRect(box,radius+unit,radius+unit,fill);
+                float amount=Math.max(hold,Math.min(.8f,motion.stretch*3.2f));
+                boolean raised=amount>.006f&&!Float.isNaN(dropX);
+                boolean lens=raised&&!lensFailed&&android.os.Build.VERSION.SDK_INT>=33&&canvas.isHardwareAccelerated();
+                float halfW=motion.lensHalfWidth(body.width()/tabs.length,unit);
+                float halfH=motion.lensHalfHeight(radius,unit);
+                float cy=body.centerY();
+                halfH=Math.min(halfH,Math.min(cy,tall-cy)+extra-unit*.65f);
+                if(lengthPercent()>0)halfW*=1f+(lengthPercent()/100f-1f)*hold;
+                halfW=Math.min(halfW,wide*.5f-unit);
+                float lensX=Math.max(halfW+unit,Math.min(wide-halfW-unit,dropX));
+                if(lens){
+                    try{
+                        if(barNode==null)barNode=new android.graphics.RenderNode("margyt-nav");
+                        if(bubbleGlass==null)bubbleGlass=new TabLens();
+                        barNode.setPosition(0,-extra,wide,tall+extra);
+                        android.graphics.RecordingCanvas inside=barNode.beginRecording(wide,tall+2*extra);
+                        try{
+                            inside.translate(0,extra);
+                            glassBar(inside,ink,shell,lit);
+                        }finally{barNode.endRecording();}
+                        bubbleGlass.apply(barNode,lensX,cy+extra,halfW,halfH,amount,motion.direction,unit,bright(ground)>.5f);
+                        canvas.drawRenderNode(barNode);
+                    }catch(RuntimeException|LinkageError error){
+                        Diary.note("Tab lens: "+error);
+                        lensFailed=true;
+                        lens=false;
                     }
                 }
-                if (moving) {
-                    View host = glassHost.get();
-                    if (host != null) host.postInvalidateOnAnimation();
+                if(!lens){
+                    glassBar(canvas,ink,shell,lit);
+                    if(raised){
+                        box.set(lensX-halfW,cy-halfH,lensX+halfW,cy+halfH);
+                        fill.setColor(bright(ground)>.5f?0xff000000:0xffffffff);
+                        fill.setAlpha(Math.round(26*amount));
+                        canvas.drawRoundRect(box,halfH,halfH,fill);
+                        line.setColor(0xffffffff);
+                        line.setAlpha(Math.round(84*amount));
+                        line.setStrokeWidth(Math.max(1,unit*.7f));
+                        canvas.drawRoundRect(box,halfH,halfH,line);
+                        line.setAlpha(255);
+                    }
                 }
-                if (veil >= 0) canvas.restoreToCount(veil);
+                if(moving){
+                    if(layer!=null)layer.postInvalidateOnAnimation();
+                    View owner=glassHost.get();
+                    if(owner!=null)owner.postInvalidateOnAnimation();
+                }
+                if(veil>=0)canvas.restoreToCount(veil);
                 return;
             }
             if (Design.fluent()) {
                 taskbar(canvas, ink, shell);
+                if (veil >= 0) canvas.restoreToCount(veil);
+                return;
+            }
+            if (classicBar()) {
+                drawClassic(canvas, ink, shell, edge, pill, lit, quiet);
                 if (veil >= 0) canvas.restoreToCount(veil);
                 return;
             }
@@ -931,8 +1172,8 @@ final class NavBar {
             int inactiveColor = Design.m3OnSurfaceVariant(dark);
             int primaryFill = Design.m3Primary(dark);
             int onPrimaryInk = Design.m3OnPrimary(dark);
-            int badgeBg = Design.m3Error(dark);
-            int badgeFg = Design.m3OnError(dark);
+            int badgeBg = Accent.colour() | 0xFF000000;
+            int badgeFg = bright(badgeBg) < 0.6f ? 0xFFFFFFFF : 0xFF161823;
 
             fill.setColor(barSurface);
             canvas.drawRect(0f, body.top, wide, Math.max(tall, body.bottom), fill);
@@ -1017,6 +1258,102 @@ final class NavBar {
             if (veil >= 0) canvas.restoreToCount(veil);
         }
 
+        private void drawClassic(Canvas canvas, int ink, int shell, int edge, int pill, int lit, int quiet) {
+            float round = body.height() / 2f;
+            fill.setColor(shell);
+            canvas.drawRoundRect(body, round, round, fill);
+            line.setStrokeWidth(unit);
+            line.setColor(edge);
+            box.set(body);
+            box.inset(unit / 2f, unit / 2f);
+            canvas.drawRoundRect(box, round, round, line);
+            float middle = body.centerY(), icon = 24f * unit, gap = 6f * unit;
+            boolean peeking = SystemClock.uptimeMillis() < peekUntil;
+            for (Tab tab : tabs) {
+                int saved = -1;
+                float seen = peeking ? 1f : tab.shown;
+                if (seen < 0.99f) {
+                    saved = canvas.saveLayerAlpha(tab.left, body.top, tab.right, body.bottom, Math.round(seen * 255f));
+                }
+                float centre = (tab.left + tab.right) / 2f;
+                if (tab.kind == CREATE) {
+                    classicCreate(canvas, centre, middle, ink, lit);
+                } else {
+                    if (tab.open > 0.01f) {
+                        float half = (tab.right - tab.left) / 2f * (0.6f + 0.4f * tab.open);
+                        box.set(centre - half, body.top + 4f * unit, centre + half, body.bottom - 4f * unit);
+                        fill.setColor(pill);
+                        fill.setAlpha(Math.round(255f * Math.min(1f, tab.open * 1.5f)));
+                        canvas.drawRoundRect(box, box.height() / 2f, box.height() / 2f, fill);
+                        fill.setAlpha(255);
+                    }
+                    float badge = badge(tab);
+                    float room = Math.max(0f, tab.right - tab.left - 2f * 8f * unit - icon - gap - badge);
+                    float shrink = tab.name == null || tab.nameWide <= room ? 1f : Math.max(0.82f, room / tab.nameWide);
+                    float text = tab.name == null ? 0f : Math.min(tab.nameWide * shrink, room);
+                    float content = icon + tab.open * (gap + text + badge);
+                    float start = centre - content / 2f;
+                    int colour = mix(quiet, lit, tab.open);
+                    emblem(canvas, tab, start, middle - icon / 2f, icon, colour);
+                    if (tab.name != null && tab.open > 0.05f && text > 0f) {
+                        int clip = canvas.save();
+                        canvas.clipRect(start + icon, body.top, Math.min(start + icon + gap + text, tab.right), body.bottom);
+                        words.setTextSize(13f * unit * shrink);
+                        words.setTypeface(Typeface.DEFAULT);
+                        words.setTextAlign(Paint.Align.LEFT);
+                        words.setColor(colour);
+                        words.setAlpha(Math.round(255f * tab.open));
+                        Paint.FontMetrics metrics = words.getFontMetrics();
+                        canvas.drawText(tab.name, start + icon + gap, middle - (metrics.ascent + metrics.descent) / 2f, words);
+                        canvas.restoreToCount(clip);
+                    }
+                    if (tab.count != null) {
+                        float high = 16f * unit;
+                        float shutLeft = start + icon - 9f * unit, shutUp = Math.max(body.top + unit, middle - icon / 2f - 5f * unit);
+                        float openLeft = start + icon + gap + text + 4f * unit, openUp = middle - high / 2f;
+                        classicNumber(canvas, tab.count, shutLeft + (openLeft - shutLeft) * tab.open,
+                                shutUp + (openUp - shutUp) * tab.open, mix(shell, pill, tab.open));
+                    } else if (tab.dot) {
+                        float x = start + icon - 2f * unit, y = middle - icon / 2f + 3f * unit;
+                        fill.setColor(shell);
+                        canvas.drawCircle(x, y, 5.5f * unit, fill);
+                        fill.setColor(accent | 0xFF000000);
+                        canvas.drawCircle(x, y, 4f * unit, fill);
+                    }
+                }
+                if (saved >= 0) canvas.restoreToCount(saved);
+            }
+        }
+
+        private void classicCreate(Canvas canvas, float centre, float middle, int ink, int lit) {
+            float half = 15f * unit, round = 11f * unit;
+            fill.setColor(lit);
+            box.set(centre - 24f * unit, middle - half, centre + 24f * unit, middle + half);
+            canvas.drawRoundRect(box, round, round, fill);
+            fill.setColor(ink);
+            box.set(centre - 20f * unit, middle - half, centre + 20f * unit, middle + half);
+            canvas.drawRoundRect(box, round, round, fill);
+            line.setStrokeWidth(2.4f * unit);
+            line.setColor(bright(ink) < 0.5f ? 0xFFFFFFFF : 0xFF161823);
+            line.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(centre - 6.5f * unit, middle, centre + 6.5f * unit, middle, line);
+            canvas.drawLine(centre, middle - 6.5f * unit, centre, middle + 6.5f * unit, line);
+            line.setStrokeCap(Paint.Cap.BUTT);
+        }
+
+        private void classicNumber(Canvas canvas, String count, float left, float up, int around) {
+            float high = 16f * unit, across = Math.max(high, small.measureText(count) + 8f * unit);
+            box.set(left - 1.5f * unit, up - 1.5f * unit, left + across + 1.5f * unit, up + high + 1.5f * unit);
+            fill.setColor(around);
+            canvas.drawRoundRect(box, box.height() / 2f, box.height() / 2f, fill);
+            box.set(left, up, left + across, up + high);
+            fill.setColor(accent | 0xFF000000);
+            canvas.drawRoundRect(box, high / 2f, high / 2f, fill);
+            small.setColor(bright(accent) < 0.6f ? 0xFFFFFFFF : 0xFF161823);
+            Paint.FontMetrics metrics = small.getFontMetrics();
+            canvas.drawText(count, box.centerX(), box.centerY() - (metrics.ascent + metrics.descent) / 2f, small);
+        }
+
         private void taskbar(Canvas canvas, int ink, int shell) {
             fill.setColor(shell);
             if (!Design.draw(canvas, this, glassHost.get(), body, 0f, 0f, shell, 0)) {
@@ -1075,26 +1412,29 @@ final class NavBar {
         private void glassBar(Canvas canvas, int ink, int shell, int lit) {
             float round = body.height() / 2f;
             fill.setColor(shell);
-            if(onVideo){
-                videoEdge.lens(canvas,body,round);
-                fill.setColor(0x96101822);
-                canvas.drawRoundRect(body,round,round,fill);
-            }else if (!Design.draw(canvas, this, glassHost.get(), body, round, round, shell, 0)) {
-                fill.setColor((shell & 0xffffff) | 0xD0000000);
+            if (!Design.draw(canvas, this, glassHost.get(), body, round, round, shell, 0)) {
+                fill.setColor(GlassTint.fallback(bright(shell)<.5f,GlassTint.get()));
                 canvas.drawRoundRect(body, round, round, fill);
             }
             boolean dark = NavBar.bright(ground) < .5f;
-            int quiet = mix(ground, ink, 0.86f);
-            float icon = 24f * unit, label = 10.5f * unit;
+
+            lit=activeColour;
+            int quiet=mix(ground,ink,.93f);
+            float icon=Math.min(21f*unit,body.height()*.52f),label=Math.min(10f*unit,body.height()*.25f);
             boolean peeking = SystemClock.uptimeMillis() < peekUntil;
             if (!Float.isNaN(dropX) && tabs.length > 0 && hold < 0.99f) {
                 // the drop: always on the chosen tab, sliding to the next one, fading as it grows into the lens
-                float each = (body.width() - 8f * unit) / tabs.length;
-                float halfW = each / 2f - 2f * unit, halfH = body.height() / 2f - 4f * unit;
+                float each=body.width()/tabs.length;
+                float halfW=(each*.5f-3*unit)*(1+motion.stretch),halfH=(body.height()*.5f-3*unit)*(1-.55f*motion.stretch);
                 box.set(dropX - halfW, body.centerY() - halfH, dropX + halfW, body.centerY() + halfH);
                 fill.setColor(dark ? 0xFFFFFFFF : 0xFF000000);
                 fill.setAlpha(Math.round((dark ? 34f : 20f) * (1f - hold)));
-                canvas.drawRoundRect(box, halfH, halfH, fill);
+                canvas.drawRoundRect(box,halfH,halfH,fill);
+                line.setColor(0xffffffff);
+                line.setAlpha(Math.round(42*(1-hold)));
+                line.setStrokeWidth(Math.max(1,unit*.65f));
+                canvas.drawRoundRect(box,halfH,halfH,line);
+                line.setAlpha(255);
             }
             for (Tab tab : tabs) {
                 int saved = -1;
@@ -1102,16 +1442,22 @@ final class NavBar {
                 if (seen < 0.99f) saved = canvas.saveLayerAlpha(tab.left, body.top, tab.right, body.bottom, Math.round(seen * 255f));
                 float centre = (tab.left + tab.right) / 2f;
                 if (tab.kind == CREATE) {
-                    create(canvas, centre, body.centerY(), ink, lit);
+                    glassCreate(canvas,centre,body.centerY(),ink);
                     if (saved >= 0) canvas.restoreToCount(saved);
                     continue;
                 }
                 float lift = Float.isNaN(dropX) ? tab.open
                         : Math.max(0f, 1f - Math.abs(centre - dropX) / Math.max(1f, tab.right - tab.left));
-                int colour = mix(quiet, lit, lift);
+                int colour=mix(quiet,lit,lift);
                 boolean named = tab.name != null && tab.name.length() > 0;
-                float iconTop = named ? body.centerY() - (icon + 2f * unit + label) / 2f : body.centerY() - icon / 2f;
-                emblem(canvas, tab, centre - icon / 2f, iconTop, icon, colour);
+                float iconTop = named ? body.centerY() - (icon + unit + label) / 2f : body.centerY() - icon / 2f;
+                if(hold>0&&lift>0){
+                    int iconSave=canvas.save();
+                    float zoom=1+.12f*hold*lift;
+                    canvas.scale(zoom,zoom,centre,iconTop+icon*.5f);
+                    emblem(canvas,tab,centre-icon/2f,iconTop,icon,colour);
+                    canvas.restoreToCount(iconSave);
+                }else emblem(canvas,tab,centre-icon/2f,iconTop,icon,colour);
                 if (named) {
                     words.setTextSize(label);
                     words.setColor(colour);
@@ -1122,8 +1468,7 @@ final class NavBar {
                         int keep = words.breakText(name, true, room - words.measureText("…"), null);
                         name = name.substring(0, Math.max(0, keep)) + "…";
                     }
-                    Paint.FontMetrics metrics = words.getFontMetrics();
-                    canvas.drawText(name, centre - words.measureText(name) / 2f, iconTop + icon + 2f * unit - metrics.ascent, words);
+                    canvas.drawText(name,centre-words.measureText(name)*.5f,iconTop+icon+unit-words.ascent(),words);
                     words.setTextSize(13f * unit);
                 }
                 if (tab.count != null) number(canvas, tab.count, centre + icon / 2f - 6f * unit, iconTop - 4f * unit, shell);
@@ -1179,19 +1524,23 @@ final class NavBar {
         }
 
         /** The button that makes a video: TikTok's two-coloured lozenge, in the colours of the theme. */
-        private void create(Canvas canvas, float centre, float middle, int ink, int lit) {
-            float half = 15f * unit, round = 11f * unit;
-            fill.setColor(lit);
-            box.set(centre - 24f * unit, middle - half, centre + 24f * unit, middle + half);
-            canvas.drawRoundRect(box, round, round, fill);
+        private void glassCreate(Canvas canvas,float x,float y,int ink){
+            float r=7*unit;
+            box.set(x-16*unit,y-11.5f*unit,x+16*unit,y+11.5f*unit);
+            box.offset(-3*unit,0);
+            fill.setColor(0xff73eef1);
+            canvas.drawRoundRect(box,r,r,fill);
+            box.offset(6*unit,0);
+            fill.setColor(0xffff4168);
+            canvas.drawRoundRect(box,r,r,fill);
+            box.offset(-3*unit,0);
             fill.setColor(ink);
-            box.set(centre - 20f * unit, middle - half, centre + 20f * unit, middle + half);
-            canvas.drawRoundRect(box, round, round, fill);
-            line.setStrokeWidth(2.4f * unit);
-            line.setColor(bright(ink) < 0.5f ? 0xFFFFFFFF : 0xFF161823);
+            canvas.drawRoundRect(box,r,r,fill);
+            line.setStrokeWidth(2.4f*unit);
+            line.setColor(bright(ink)<.5f?0xffffffff:0xff161823);
             line.setStrokeCap(Paint.Cap.ROUND);
-            canvas.drawLine(centre - 6.5f * unit, middle, centre + 6.5f * unit, middle, line);
-            canvas.drawLine(centre, middle - 6.5f * unit, centre, middle + 6.5f * unit, line);
+            canvas.drawLine(x-6*unit,y,x+6*unit,y,line);
+            canvas.drawLine(x,y-6*unit,x,y+6*unit,line);
             line.setStrokeCap(Paint.Cap.BUTT);
         }
 

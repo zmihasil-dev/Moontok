@@ -3321,6 +3321,13 @@ public class SettingsActivity extends Activity {
     private View slider(String picture, String title, int now, int most, final int shift, final String unit, final Chosen chosen) {
         return slider(picture,title,now,most,shift,unit,chosen,false);
     }
+    View moonGlassTint(){
+        return liveSlider("tune","Матовость стекла",GlassTint.get(),100,0,"%",value->{
+            GlassTint.set(this,value);
+            GlassBackdrop.changed();
+            getWindow().getDecorView().invalidate();
+        });
+    }
     View volumePosition(android.view.Window window){
         return liveSlider("tune","Положение от верха",MoonVolume.position(this)-10,80,10,"%",
                 value->MoonVolume.preview(this,window,value+10));
@@ -7784,6 +7791,45 @@ public class SettingsActivity extends Activity {
         return box;
     }
 
+    private View moonShortcut(String glyph,String title,String hint,boolean main,Runnable action){
+        LinearLayout tile=new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setPadding(dp(14),dp(15),dp(12),dp(16));
+        android.graphics.drawable.GradientDrawable surface=new android.graphics.drawable.GradientDrawable();
+        surface.setCornerRadius(dp(24));surface.setColor(main?accentTonal():skin.card);
+        tile.setBackground(surface);
+        tile.addView(glyphView(SettingsGlyph.make(glyph,accentInk())),dp(28),dp(28));
+        TextView name=label(title);
+        name.setTextSize(17);name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        if(android.os.Build.VERSION.SDK_INT>=26)name.setAutoSizeTextTypeUniformWithConfiguration(11,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+        tile.addView(name,new LinearLayout.LayoutParams(-1,dp(40)));
+        TextView sub=detail(hint);
+        sub.setTextSize(13);sub.setTextColor(skin.muted());tile.addView(sub);
+        Motion.touch(tile);tile.setOnClickListener(v->action.run());
+        return tile;
+    }
+
+    private void baseNotice(){
+        Panel.with(this,skin,"MargyT · @narezany")
+                .text("Moontok — независимая модификация @Mihasil_rbx. Автор MargyT не выпускает эту версию. Ссылки ниже относятся к автору основы.")
+                .primary("Исходники MargyT",()->open("https://git.narez.xyz/narezany/MargyT"))
+                .quiet("Telegram · @narezany · Звёзды",()->open("https://t.me/narezany"))
+                .quiet("ЮMoney",()->open("https://yoomoney.ru/to/4100118196133693"))
+                .quiet("Boosty",()->open("https://boosty.to/ega_link"))
+                .quiet("FunPay",()->open("https://funpay.com/lots/offer?id=80127335"))
+                .quiet(Text.CLOSE,null).show();
+    }
+
+    private void moonPair(View first,View second){
+        LinearLayout pair=row();
+        pair.setPadding(edge(),dp(5),edge(),dp(5));
+        pair.addView(first,new LinearLayout.LayoutParams(0,-1,1));
+        pair.addView(new View(this),dp(10),1);
+        pair.addView(second,new LinearLayout.LayoutParams(0,-1,1));
+        column.addView(pair);
+    }
+
     private void glassHome() {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -7824,12 +7870,34 @@ public class SettingsActivity extends Activity {
         banner.addView(mascot,dp(88),dp(92));
         column.addView(banner);heroView=banner;
         if(!ios)column.addView(searchField());
-        column.addView(header("Оформление"));
+        moonPair(moonShortcut("palette","MoonStudio","Настроить вид",true,
+                ()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),()->{markChanged();rebuild();})),
+                moonShortcut("verified","Moon ID","Мои награды",false,this::moonPanel));
+        moonPair(moonShortcut("account_circle","Профиль","Открыть редактор",false,
+                ()->new MoonProfileEditor(this,(name,initial,done)->askColour(name,initial,done::accept))),
+                moonShortcut("view_compact","Стиль",Design.name(),false,this::chooseDesign));
+        android.widget.HorizontalScrollView jump=new android.widget.HorizontalScrollView(this);
+        jump.setHorizontalScrollBarEnabled(false);
+        LinearLayout strip=row();strip.setPadding(edge(),dp(12),edge(),dp(4));jump.addView(strip);
+        String[] links={"Стекло","Награды","Быстрые","Разделы","О проекте"};
+        View[] anchors=new View[links.length];
+        for(int i=0;i<links.length;i++){
+            final int index=i;
+            TextView item=detail(links[i]);
+            item.setTextSize(15);item.setTextColor(skin.text);
+            item.setPadding(dp(16),dp(10),dp(16),dp(10));
+            android.graphics.drawable.GradientDrawable pill=new android.graphics.drawable.GradientDrawable();
+            pill.setColor(skin.card);pill.setCornerRadius(dp(22));item.setBackground(pill);
+            item.setOnClickListener(v->{
+                View target=anchors[index];
+                if(target!=null&&page!=null)page.smoothScrollTo(0,Math.max(0,target.getTop()-dp(18)));
+            });
+            strip.addView(item);strip.addView(new View(this),dp(8),1);
+        }
+        column.addView(jump);
+        column.addView(anchors[0]=header("Стекло и оформление"));
         LinearLayout studio=card();
-        studio.addView(actionRow("palette","MoonStudio","Профиль, формы кнопок и палитра",
-                ()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),()->{markChanged();rebuild();})));
-        studio.addView(line());
-        studio.addView(actionRow("account_circle","Стиль профиля","Шапка, аватар и статистика",()->new MoonProfileEditor(this,(name,initial,done)->askColour(name,initial,done::accept))));
+        studio.addView(actionRow("tune","Матовость стекла","Настройка в MoonStudio",()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),this::rebuild)));
         studio.addView(line());
         studio.addView(actionRow("view_compact","Расстановка в профиле","Двигай элементы пальцем",()->MoonArrange.menu(this)));
         studio.addView(line());
@@ -7837,18 +7905,19 @@ public class SettingsActivity extends Activity {
         studio.addView(line());
         studio.addView(actionRow("animation","Линза при удержании","Длина стекла под пальцем",()->MoonProfileEditor.navigation(this)));
         column.addView(wrap(studio));
-        column.addView(header("Награды"));
+        column.addView(anchors[1]=header("Награды"));
         studio=card();
-        studio.addView(actionRow("verified","Moon ID","Мои награды и синхронизация",this::moonPanel));
-        studio.addView(line());
+
         studio.addView(actionRow("verified","Значки",null,()->openShelf("badges")));
         studio.addView(line());
         studio.addView(actionRow("account_circle","Рамки",null,()->openShelf("frames")));
         column.addView(wrap(studio));
         LinearLayout support=card();
         support.addView(actionRow("star","Поддержать Moontok",MoonCatalog.PRICE+" · @milerne",this::supportMoon));
+        support.addView(line());
+        support.addView(actionRow("info","Основа · MargyT от @narezany","Moontok изменён @Mihasil_rbx и выпущен независимо от автора основы.",this::baseNotice));
         column.addView(wrap(support));
-        column.addView(header("Быстрые настройки"));
+        column.addView(anchors[2]=header("Быстрые настройки"));
         LinearLayout quick=card();
         quick.addView(actionRow("public",Text.REGION,null,this::showCountries));
         quick.addView(line());
@@ -7864,14 +7933,14 @@ public class SettingsActivity extends Activity {
             quick.addView(liveToggleRow("animation","Укачивание",MotionCues.enabled(),on->MotionCues.setEnabled(this,on)));
         }
         column.addView(wrap(quick));
-        column.addView(header("Мой Moontok"));
+        column.addView(anchors[3]=header("Мой Moontok"));
         String[] glyph={"","palette","group","play_circle","tune","info","extension","chat","flare","lock"};
         String[] notes={"","Тема, шрифт и иконка приложения","Аккаунт, аватар и имя","Жесты, скорость и кнопки","Загрузки и резервные копии","Версия и обновления","Магазин и установленные плагины","Переписка и оповещения",Text.FUN_NOTE,"Призрак и блокировка"};
         for(int[] block:new int[][]{{1,2,3},{9,7,4,6,8},{5}}){
             LinearLayout section=card();
-            if(block[0]==1)section.addView(actionRow("view_compact","Стиль",Design.name(),this::chooseDesign));
+
             if(block[0]==9)column.addView(header("Возможности"));
-            if(block[0]==5)column.addView(header("Связь и обновления"));
+            if(block[0]==5)column.addView(anchors[4]=header("Связь и обновления"));
             for(int index:block){
                 if(section.getChildCount()>0)section.addView(line());
                 section.addView(actionRow(glyph[index],groupName(index),notes[index],()->openGroup(index)));

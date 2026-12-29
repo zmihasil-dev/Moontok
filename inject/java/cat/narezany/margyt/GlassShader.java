@@ -4,7 +4,7 @@ package cat.narezany.margyt;
  * Lens shader adapted from QWEA0/Liquid-Glass-Android, MIT.
  * Upstream revision: 16afe4d8b5d08a370d3f8c50b08d7f5c6eb5da4d.
  * See third_party/liquid-glass/LICENSE and NOTICE.md.
- * Adaptive edge lighting adapted from GlassRuntimeEffects.kt, see ANDROID-VIEWS-LICENSE.md.
+ * Optical formulas are upstream; Java integration and shared backdrop are MargyT's.
  */
 final class GlassShader {
     private GlassShader() {}
@@ -120,8 +120,6 @@ final class GlassShader {
                 // childSampleRadius），向外采样必须让输出区覆盖整个外扩录制区——见 draw()
                 // 里的外层合成节点；采样再由 sampleLo/Hi 钳在有内容的范围内
                 float refr = refractPx * (1.0 + 0.6 * press);
-                float lens = 1.0 - sqrt(max(0.0, 1.0 - edge * edge));
-                slope = mix(slope, lens, 0.45);
                 float2 offset = n * (refractDir * slope * refr);
 
                 // 触摸局部液态凸起（手指下方的局部放大：采样向触点收缩）
@@ -224,13 +222,9 @@ final class GlassShader {
                 float glowIn = clamp((-d - 1.0) / 2.0, 0.0, 1.0);
                 float glow = glowIn * pow(clamp(1.0 - (-d - 3.0) / bandW, 0.0, 1.0), 1.5) * cov;
                 float hair = clamp(1.0 - abs(d + 1.0) / 2.0, 0.0, 1.0) * cov;
-                float spec = (hair * (0.82 * lobeF + 0.42 * lobeB) + glow * 0.19 * lobeF)
+                float spec = (hair * 0.70 * (lobeF + lobeB) + glow * 0.10 * lobeF)
                              * specStrength * (1.0 - 0.35 * press);
-                col *= 1.0 - 0.09 * max(0.0, n.y) * slope;
-                // Adaptive rim from GlassRuntimeEffects.kt, MIT, pandadog.
-                float bright = smoothstep(0.72, 0.95, dot(col, float3(0.2126,0.7152,0.0722)));
-                float3 reflected = col + (float3(1.0) - col) * spec;
-                col = mix(reflected, col * (1.0 - 0.22 * spec), bright);
+                col += float3(spec);
 
                 col = clamp(col, float3(0.0), float3(1.0));
                 return half4(half3(col * cov), half(cov));

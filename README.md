@@ -6,6 +6,16 @@
 
 Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, палитрами и набором лунных иконок. Это самостоятельная модификация [MargyT](https://git.narez.xyz/narezany/MargyT) от @narezany. Автор основы не выпускает эту версию.
 
+## 1.0.12 · Предварительный выпуск
+
+[Скачать Moontok 1.0.12 для Android](https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.12/Moontok-1.0.12.apk)
+
+Вверху настроек теперь четыре карточки — MoonStudio, Moon ID, редактор профиля и выбор стиля. Под ними можно перейти прямо к стеклу, наградам и другим разделам.
+
+В MoonStudio → Лента и навигация регулируется матовость стекла. При удержании вкладки линза растягивается за пальцем. Под панелью в ленте убирается системная подложка TikTok. У горизонтальных роликов могут оставаться поля из-за пропорций кадра.
+
+Сборка использует TikTok 47.9.3. Компоненты стекла адаптированы из [MargyT 3.0 и 3.1](https://git.narez.xyz/narezany/MargyT).
+
 ## 1.0.11 · Предварительный выпуск
 
 В MoonStudio → Лента и навигация можно настроить высоту индикатора громкости. По умолчанию его центр находится на 28% высоты экрана от верхнего края. Предпросмотр не меняет громкость.
@@ -79,6 +89,26 @@ Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, �
 
 ## Сборка
 
-Нужны JDK 17, Python 3.12 с Pillow 11.3.0 и универсальный APK TikTok 47.9.3. Исходный APK и ключи в репозиторий не входят. Положите файл в apk/tiktok.apk. В Windows задайте JAVA_HOME и запустите build-moontok.ps1 из PowerShell. Зависимости Java скачиваются при первом запуске. Для сборки без PowerShell установите MARGYT_NO_PARTY=1 и выполните `python -m margyt apk/tiktok.apk -o build/Moontok-1.0.11.apk`. Нативные ART-хуки и праздничная игра в эту версию не включены.
+Нужны JDK 17, Python 3.12 с Pillow 11.3.0 и универсальный APK TikTok 47.9.3. Исходный APK и ключи в репозиторий не входят. Положите файл в apk/tiktok.apk. В Windows задайте JAVA_HOME и запустите build-moontok.ps1 из PowerShell. Зависимости Java скачиваются при первом запуске. Для сборки без PowerShell установите MARGYT_NO_PARTY=1 и выполните `python -m margyt apk/tiktok.apk -o build/Moontok-1.0.12.apk`. Нативные ART-хуки и праздничная игра в эту версию не включены.
 
 [Проверка](MOONTOK.md) · [Лицензия GPL-3.0](LICENSE) · [Дополнительные условия](ADDITIONAL-TERMS.md)
+
+
+---
+
+<div align="center">
+
+<img src="icons/launcher/moon0arctic.png" width="82" alt="Moontok" />
+
+### Moontok · Ирбис
+
+[![Moontok 1.0.12](https://img.shields.io/badge/Moontok-1.0.12-88E9D7?style=for-the-badge)](https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.12)
+[![TikTok 47.9.3](https://img.shields.io/badge/TikTok-47.9.3-E6F1F4?style=for-the-badge)](#moontok)
+[![Скачать APK](https://img.shields.io/badge/Android-APK-88E9D7?style=for-the-badge)](https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.12/Moontok-1.0.12.apk)
+
+[![Moon Patcher](https://img.shields.io/badge/Moon-Patcher-88E9D7?style=for-the-badge)](https://github.com/zmihasil-dev/Moon-Patcher/releases)
+[![Канал Moontok](https://img.shields.io/badge/Telegram-Moontokmod-9DD9FF?style=for-the-badge)](https://t.me/Moontokmod)
+
+[Исходники](https://github.com/zmihasil-dev/Moontok/tree/v1.0.12) · [Все выпуски](https://github.com/zmihasil-dev/Moontok/releases) · [GPL-3.0](LICENSE) · [Условия](ADDITIONAL-TERMS.md)
+
+</div>

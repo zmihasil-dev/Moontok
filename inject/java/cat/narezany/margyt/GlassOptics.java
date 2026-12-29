@@ -14,6 +14,21 @@ final class GlassOptics {
     private boolean failed;
     private Integer surfaceColour;
     private boolean surfaceDark;
+    private LinearGradient shine;
+    private float shineWidth,shineHeight;
+    private boolean acrylic;
+
+    private Shader edge(){
+        if(shine==null||shineWidth!=local.width()||shineHeight!=local.height()||acrylic!=Design.fluent()){
+            shineWidth=local.width();
+            shineHeight=local.height();
+            acrylic=Design.fluent();
+            shine=new LinearGradient(0,0,shineWidth*.22f,shineHeight,acrylic
+                    ?new int[]{0x30ffffff,0x10ffffff}
+                    :new int[]{0xb0ffffff,0x18ffffff,0x68ffffff},null,Shader.TileMode.CLAMP);
+        }
+        return shine;
+    }
 
     void draw(Canvas canvas, View view, RectF bounds, float top, float bottom, int colour, float press) {
         float density = view.getResources().getDisplayMetrics().density;
@@ -33,7 +48,10 @@ final class GlassOptics {
         top=Math.min(top,local.height()/2f); bottom=Math.min(bottom,local.height()/2f);
         if(Design.fluent()){top=Math.min(top,density*Design.style().card);bottom=Math.min(bottom,density*Design.style().card);}
         long now = android.os.SystemClock.uptimeMillis();
-        if (now - probedAt > 500L && LiveGlass.available()) {
+        boolean nav=Design.glass()&&NavBar.wears(view);
+        boolean available=!failed&&canvas.isHardwareAccelerated()&&LiveGlass.available();
+
+        if (!nav && now - probedAt > 500L && available) {
             probedAt = now;
             boolean now_ = false;
             try { now_ = LiveGlass.worthIt(view, bounds.left, bounds.top, local.width(), local.height()); }
@@ -43,16 +61,14 @@ final class GlassOptics {
             if (now_) { worth = true; misses = 0; }
             else if (++misses >= 6) worth = false;
         }
-        if (worth && LiveGlass.available() && canvas.isHardwareAccelerated() && !failed) {
+        if ((nav||worth)&&available) {
             try {
                 if (live == null) live = new LiveGlass();
-                // Liquid glass is mostly clear, a breath of the surface's colour so words stay
-                // readable over a video; Fluent's acrylic is a tinted material
-                int tint = (colour & 0xffffff) | (Design.fluent() ? 0x99000000 : 0x2E000000);
+                int tint=Design.fluent()?(colour&0xffffff)|0x99000000:colour;
                 if (live.draw(canvas, view, bounds.left, bounds.top, local.width(), local.height(), top, bottom,
                         tint, !Design.fluent())) {
                     rim(canvas, top, density, press);
-                    veil(canvas,view,top,bottom,density,colour);
+                    if(Design.fluent())veil(canvas,view,top,bottom,density,colour);
                     canvas.restoreToCount(save);
                     return;
                 }
@@ -64,11 +80,10 @@ final class GlassOptics {
         }
         // Older devices still get the same controls, readable tint and directional rim.
         paint.setShader(null); paint.setStyle(Paint.Style.FILL);
-        paint.setColor((colour & 0xffffff) | (Design.fluent()?0x30000000:0x18000000));
+        paint.setColor(Design.fluent()?(colour&0xffffff)|0x30000000:GlassTint.fallback(NavBar.bright(colour)<.5f,GlassTint.get()));
         canvas.drawRoundRect(local,top,top,paint);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,density*.65f));
-        paint.setShader(new LinearGradient(0,0,local.width(),local.height(),Design.fluent()
-                ?new int[]{0x30ffffff,0x14ffffff}:new int[]{0x90ffffff,0x08ffffff,0x65ffffff},null,Shader.TileMode.CLAMP));
+        paint.setShader(edge());
         local.inset(density*.4f,density*.4f);canvas.drawRoundRect(local,top,top,paint);
         paint.setShader(null);paint.setStyle(Paint.Style.FILL);
         local.inset(-density*.4f,-density*.4f);veil(canvas,view,top,bottom,density,colour);
@@ -84,9 +99,7 @@ final class GlassOptics {
     private void rim(Canvas canvas, float radius, float density, float press) {
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(1f, density * .8f));
-        paint.setShader(new LinearGradient(0, 0, local.width(), local.height(), Design.fluent()
-                ? new int[]{0x30ffffff, 0x10ffffff}
-                : new int[]{0x8Cffffff, 0x14ffffff, 0x50ffffff}, null, Shader.TileMode.CLAMP));
+        paint.setShader(edge());
         local.inset(density * .4f, density * .4f);
         float r = Math.min(radius, local.height() / 2f);
         canvas.drawRoundRect(local, r, r, paint);

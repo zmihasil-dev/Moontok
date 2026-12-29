@@ -34,10 +34,11 @@ final class Ambient {
     private Ambient() {}
 
     static final String KEY = "ambient_mode";
-    private static final long TICK = 350L;
+    private static final long TICK = 500L;
+    private static int still;
     private static final int SIDE = 20;
     private static final Handler main = new Handler(Looper.getMainLooper());
-    private static final WeakHashMap<View, Drawable> before = new WeakHashMap<>();
+    private static final java.util.Map<View, Drawable> before = new ViewMap<>();
     private static WeakReference<Activity> screen = new WeakReference<>(null);
     private static volatile int known = -1;
     private static boolean running;
@@ -81,7 +82,7 @@ final class Ambient {
                 return;
             }
             if (activity.hasWindowFocus()) step(activity);
-            main.postDelayed(this, TICK);
+            main.postDelayed(this, (DevicePerformance.light() ? TICK * 2L : TICK) * (1L + still));
         }
     };
 
@@ -99,10 +100,17 @@ final class Ambient {
             if (surfaceShown(root)) { restore(); return; }
             if (photos()) { photoStep(activity, root); return; }
             View video = GlassVideo.render(root);
-            ViewGroup frame = video == null || video instanceof SurfaceView || video.getWidth() <= 0 || video.getHeight() <= 0
-                    || under(video, SurfaceView.class) ? null : frame(video);
-            Glow glow = dress(frame, video);
-            if (glow != null) sample(video, glow);
+            boolean usable = video != null && !(video instanceof SurfaceView) && video.getWidth() > 0 && video.getHeight() > 0
+                    && !under(video, SurfaceView.class);
+            ViewGroup frame = usable ? frame(video) : null;
+            View[] cut = new View[1];
+            ViewGroup floor = usable && NavBar.glassOverFeed() ? floor(video, cut) : null;
+            if (floor != null && holds(floor, SurfaceView.class, 0)) floor = null;
+            java.util.List<View> beneath = floor == null ? java.util.Collections.<View>emptyList() : beneath(floor, cut[0]);
+            Glow glow = dress(frame, video, floor, beneath);
+            Glow low = floor == null ? null : wear(floor, video, video, cut[0]);
+            boolean empty = glow != null && glow.next == null || low != null && low.next == null;
+            if ((glow != null || low != null) && (empty || GlassVideo.playing())) sample(video, glow, low);
         } catch (Throwable error) {
             Diary.note("ambient: " + error);
         }
@@ -113,35 +121,76 @@ final class Ambient {
      * own colour above and below) is made see-through for as long. Every other view the mod dressed is put back.
      * `video` is the part never painted over (null for a photo, which is drawn above the glow anyway).
      */
-    private static Glow dress(ViewGroup frame, View video) {
+    private static Glow dress(ViewGroup frame, View video, View floor, java.util.List<View> beneath) {
         ViewGroup host = frame == null ? null : cellOf(frame);
         if (host != null && holds(host, SurfaceView.class, 0)) host = null;
-        java.util.Set<View> keep = new java.util.HashSet<>();
+        java.util.Set<View> keep = new java.util.HashSet<>(beneath);
+        if (floor != null) keep.add(floor);
         if (host != null) {
             keep.add(host);
             for (View v = frame; v != null && v != host; v = v.getParent() instanceof View ? (View) v.getParent() : null) keep.add(v);
         }
         restore(keep);
+        for (View v : beneath) bare(v);
         if (host == null) return null;
         for (View v : keep) {
-            if (v == host) continue;
-            Drawable bg = v.getBackground();
-            if (bg == null || bg instanceof Glow) continue;
-            if (!before.containsKey(v)) before.put(v, bg);
-            v.setBackground(null);
+            if (v != host && v != floor) bare(v);
         }
+        return wear(host, frame, video, null);
+    }
+
+    private static void bare(View v) {
+        Drawable bg = v.getBackground();
+        if (bg == null || bg instanceof Glow) return;
+        if (!before.containsKey(v)) before.put(v, bg);
+        v.setBackground(null);
+    }
+
+    private static java.util.List<View> beneath(ViewGroup floor, View cut) {
+        java.util.List<View> out = new java.util.ArrayList<>(2);
+        for (int i = 0; i < floor.getChildCount(); i++) {
+            View child = floor.getChildAt(i);
+            if (child != cut && child.getVisibility() == View.VISIBLE && child.getTop() >= cut.getBottom() - 1) out.add(child);
+        }
+        return out;
+    }
+
+    private static Glow wear(ViewGroup view, View inside, View video, View cut) {
         Glow glow;
-        Drawable now = host.getBackground();
+        Drawable now = view.getBackground();
         if (now instanceof Glow) glow = (Glow) now;
         else {
-            if (!before.containsKey(host)) before.put(host, now);
-            glow = new Glow(host, before.get(host));
-            host.setBackground(glow);
+            if (!before.containsKey(view)) before.put(view, now);
+            glow = new Glow(view, before.get(view));
+            view.setBackground(glow);
         }
         glow.video = new WeakReference<>(video);
-        glow.inside = new WeakReference<>(frame);
+        glow.inside = new WeakReference<>(inside);
+        glow.cut = new WeakReference<>(cut);
+        glow.floor = cut != null;
         glow.post = new WeakReference<>(PlayerTools.post());
         return glow;
+    }
+
+    private static ViewGroup floor(View video, View[] cut) {
+        View at = video;
+        for (int i = 0; i < 12 && at.getParent() instanceof ViewGroup; i++) {
+            ViewGroup up = (ViewGroup) at.getParent();
+            if (scroller(up)) {
+                View inner = up;
+                for (int j = 0; j < 3 && inner.getParent() instanceof ViewGroup; j++) {
+                    ViewGroup outer = (ViewGroup) inner.getParent();
+                    if (inner.getBottom() < outer.getHeight() && inner.getBottom() > outer.getHeight() / 2) {
+                        cut[0] = inner;
+                        return outer;
+                    }
+                    inner = outer;
+                }
+                return null;
+            }
+            at = up;
+        }
+        return null;
     }
 
     // ------------------------------------------------------------------ photo posts
@@ -172,7 +221,7 @@ final class Ambient {
                 if (f instanceof ViewGroup && f.isShown() && f.getHeight() > 0) frame = (ViewGroup) f;
             }
         }
-        Glow glow = dress(frame, null);
+        Glow glow = dress(frame, null, null, java.util.Collections.<View>emptyList());
         if (glow == null || android.os.Build.VERSION.SDK_INT < 26 || activity.getWindow() == null) return;
         int[] at = new int[2];
         frame.getLocationInWindow(at);
@@ -220,7 +269,12 @@ final class Ambient {
      * the window takes the glow for opaque over it: a black video, or a black blink, on going back up the feed.
      */
     static void videoChanged() {
+        still = 0;
         if (!running && before.isEmpty()) return;
+        if (running) {
+            main.removeCallbacks(tick);
+            main.postDelayed(tick, 200L);
+        }
         if (Looper.myLooper() == Looper.getMainLooper()) restore();
         else main.post(Ambient::restore);
     }
@@ -320,19 +374,49 @@ final class Ambient {
         return least > whole * 0.03f && least >= most * 0.5f;
     }
 
-    private static void sample(View video, Glow glow) {
+    private static void sample(View video, Glow glow, Glow low) {
         if (video instanceof TextureView) {
             Bitmap picture = ((TextureView) video).getBitmap(SIDE, SIDE);
-            if (picture != null) glow.take(soften(picture));
+            if (picture != null) hand(soften(picture), glow, low);
         } else if (video instanceof SurfaceView && android.os.Build.VERSION.SDK_INT >= 24) {
             SurfaceView surface = (SurfaceView) video;
             if (surface.getHolder() == null || surface.getHolder().getSurface() == null || !surface.getHolder().getSurface().isValid()) return;
             final Bitmap picture = Bitmap.createBitmap(SIDE, SIDE, Bitmap.Config.ARGB_8888);
             PixelCopy.request(surface, picture, result -> {
-                if (result == PixelCopy.SUCCESS) glow.take(soften(picture));
+                if (result == PixelCopy.SUCCESS) hand(soften(picture), glow, low);
                 else picture.recycle();
             }, main);
         }
+    }
+
+    static boolean alike(int[] a, int[] b) {
+        if (a == null || b == null || a.length != b.length || a.length == 0) return false;
+        long off = 0L;
+        for (int i = 0; i < a.length; i++) {
+            int x = a[i], y = b[i];
+            off += Math.abs((x >> 16 & 255) - (y >> 16 & 255)) + Math.abs((x >> 8 & 255) - (y >> 8 & 255)) + Math.abs((x & 255) - (y & 255));
+        }
+        return off < a.length * 9L;
+    }
+
+    private static int[] read(Bitmap picture) {
+        if (picture == null || picture.isRecycled()) return null;
+        int[] px = new int[picture.getWidth() * picture.getHeight()];
+        picture.getPixels(px, 0, picture.getWidth(), 0, 0, picture.getWidth(), picture.getHeight());
+        return px;
+    }
+
+    private static void hand(Bitmap picture, Glow glow, Glow low) {
+        Bitmap shown = glow != null ? glow.next : low == null ? null : low.next;
+        boolean both = glow == null || low == null || low.next != null;
+        if (both && alike(read(picture), read(shown))) {
+            still = Math.min(2, still + 1);
+            picture.recycle();
+            return;
+        }
+        still = 0;
+        if (low != null) low.take(glow == null ? picture : picture.copy(Bitmap.Config.ARGB_8888, false));
+        if (glow != null) glow.take(picture);
     }
 
     /** Three box passes over the little picture: stretched over a screen it is a glow, not squares. */
@@ -381,14 +465,16 @@ final class Ambient {
 
     /** Black, and the video's colours over it: the last picture fading into the new one. */
     private static final class Glow extends Drawable {
-        private static final long FADE = 900L;
+        private static final long FADE = 900L, STEP = 100L;
         private final WeakReference<View> frame;
         private final Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG | Paint.ANTI_ALIAS_FLAG);
         private final Rect whole = new Rect();
-        WeakReference<View> video = new WeakReference<>(null), inside = new WeakReference<>(null);
+        WeakReference<View> video = new WeakReference<>(null), inside = new WeakReference<>(null), cut = new WeakReference<>(null);
         WeakReference<Object> post = new WeakReference<>(null);
+        boolean floor;
         private Bitmap last, next;
         private long since;
+        private boolean queued, settled;
 
         private final Drawable own;
 
@@ -404,13 +490,25 @@ final class Ambient {
             own.draw(canvas);
         }
 
+        private void redraw() {
+            if (queued) return;
+            queued = true;
+            main.postDelayed(() -> {
+                queued = false;
+                View f = frame.get();
+                if (f != null) f.invalidate();
+            }, STEP);
+        }
+
         void take(Bitmap picture) {
             if (last != null && last != next) last.recycle();
             last = next;
             next = picture;
             since = SystemClock.uptimeMillis();
+            settled = false;
             View f = frame.get();
             if (f != null) f.invalidate();
+            if (floor) NavBar.feedChanged();
         }
 
         @Override
@@ -421,8 +519,17 @@ final class Ambient {
             // at once, not a step later, or the last glow blinks over the next post
             if (next == null || f == null || in == null || !in.isAttachedToWindow() || !in.isShown()
                     || post.get() != PlayerTools.post()) { plain(canvas); return; }
-            canvas.save();
-            if (v != null) {
+            if (floor) {
+                View c = cut.get();
+                if (c == null || c.getParent() != f || c.getBottom() >= b.bottom) { plain(canvas); return; }
+                plain(canvas);
+                canvas.save();
+                canvas.clipRect(b.left, c.getBottom(), b.right, b.bottom);
+            } else {
+                canvas.save();
+                canvas.clipRect(b);
+            }
+            if (!floor && v != null) {
                 if (!v.isAttachedToWindow() || v.getVisibility() != View.VISIBLE) { canvas.restore(); plain(canvas); return; }
                 // where the video is in the frame: nothing is ever drawn there. A SurfaceView shows its picture
                 // through a hole in the window, and a background painted over that hole is a black video.
@@ -452,7 +559,11 @@ final class Ambient {
             // dimmed as YouTube's is: the video stays the brightest thing on screen
             canvas.drawColor(0x6E000000);
             canvas.restore();
-            if (t < 1f) f.postInvalidateOnAnimation();
+            if (t < 1f) redraw();
+            else if (!settled) {
+                settled = true;
+                if (floor) main.post(NavBar::feedChanged);
+            }
         }
 
         @Override public void setAlpha(int alpha) {}

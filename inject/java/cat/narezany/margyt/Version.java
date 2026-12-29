@@ -17,9 +17,9 @@ final class Version {
 
     private Version() {}
 
-    static final String MOD = "1.0.11";
+    static final String MOD = "1.0.12";
     /** What the update is called, from VERSION-NAME; empty when it has no name. */
-    static final String NAME = "Irbis 1.0.11";
+    static final String NAME = "Irbis 1.0.12";
     static final String TIKTOK = "47.9.3";
     static final boolean TEST = false;
     /** A profiling build (MARGYT_PROFILE=1): the mod's probes write to the log. */

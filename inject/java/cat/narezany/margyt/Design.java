@@ -75,7 +75,7 @@ final class Design {
         OPTICS.clear();GlassBackdrop.changed();
     }
 
-    static void reload() { chosen=null;style=null;OPTICS.clear();GlassBackdrop.changed(); }
+    static void reload() { chosen=null;style=null;GlassTint.reload();OPTICS.clear();GlassBackdrop.changed(); }
     static String name() { return style().name; }
     static String caption(String value) { return value.replace("Material 3",name()); }
 

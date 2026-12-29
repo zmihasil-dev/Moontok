@@ -97,6 +97,8 @@ final class MoonStudio {
         group=host.card();
         group.addView(host.actionRow("animation","Линза при удержании","Длина стекла под пальцем",()->MoonProfileEditor.navigation(host)));
         group.addView(host.line());
+        group.addView(host.moonGlassTint());
+        group.addView(host.line());
         group.addView(host.liveToggleRow("volume_up","Стеклянная громкость",MoonVolume.enabled(host),on->MoonVolume.enable(host,on)));
         group.addView(host.volumePosition(dialog.getWindow()));
         group.addView(host.line());

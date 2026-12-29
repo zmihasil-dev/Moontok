@@ -25,6 +25,7 @@ public final class GlassVideo {
     public static void progress(Object owner,String id,long time){PlayerTools.heard(owner,id);event(owner,id,time,false);}
     public static void paused(Object owner,String id){
         if(Looper.myLooper()!=Looper.getMainLooper()){MAIN.post(()->paused(owner,id));return;}
+        
         if(controller.get()==owner && aid.equals(id)){playing=false;position=Long.MIN_VALUE;GlassBackdrop.videoChanged(false);}
     }
     /** Observe TikTok's existing listener; never replace it or consume its callbacks. */
@@ -86,9 +87,13 @@ public final class GlassVideo {
         if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++){View found=surfaceView(group.getChildAt(i),depth+1,budget);if(found!=null)return found;}}
         return null;
     }
-    static View render(View root){
+    static View current(View root){
         View view=render.get();
-        if(view==null || view.getRootView()!=root || !view.isAttachedToWindow() || !view.isShown())return null;
+        return view!=null&&view.getRootView()==root&&view.isAttachedToWindow()&&view.isShown()?view:null;
+    }
+    static View render(View root){
+        View view=current(root);
+        if(view==null)return null;
         android.graphics.Rect visible=new android.graphics.Rect();
         return view.getGlobalVisibleRect(visible) && visible.width()>0 && visible.height()>0?view:null;
     }

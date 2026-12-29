@@ -16,11 +16,11 @@ def verify(path):
             raise RuntimeError("CRC failed: " + broken)
         dex = [name for name in apk.namelist() if re.fullmatch(r"classes\d*\.dex", name)]
         code = apk.read(max(dex, key=lambda n:int(n[7:-4] or '1')))
-        for label in ('MoonSpecial','MoonArrange','MoonLink','MoonWalls','MoonWidth','MoonRail','MoonProfile','MoonProfileEditor','MoonId','MoonGrant','MoonRow','MoonVolume','MoonHeart','MoonEdge','MoonHeader','MoonBurst','MoonIcons','MoonShapeEditor','MoonGlass','GlassSpring','MoonShapes','MoonStudio','MoonCode','MoonPalette','SettingsActivity','Region'):
+        for label in ('MoonSpecial','MoonArrange','MoonLink','MoonWalls','MoonWidth','MoonRail','MoonProfile','MoonProfileEditor','MoonId','MoonGrant','MoonRow','MoonVolume','MoonHeart','GlassRail','GlassTint','GlassMotion','GlassStrip','TabLens','MoonHeader','MoonBurst','MoonIcons','MoonShapeEditor','MoonGlass','GlassSpring','MoonShapes','MoonStudio','MoonCode','MoonPalette','SettingsActivity','Region'):
             marker = ('Lcat/narezany/margyt/' + label + ';').encode()
             if marker not in code:
                 raise RuntimeError("Missing class " + label)
-        for marker in ('MOON1','@Mihasil_rbx','@narezany','Moonlight','Irbis 1.0.11'):
+        for marker in ('MOON1','@Mihasil_rbx','@narezany','Moonlight','Irbis 1.0.12'):
             if marker.encode() not in code:
                 raise RuntimeError("Missing marker " + marker)
         print(f"CRC OK, {len(dex)} dex files, MoonStudio and region module present")

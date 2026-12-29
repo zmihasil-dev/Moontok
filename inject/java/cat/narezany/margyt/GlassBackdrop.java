@@ -13,7 +13,7 @@ import java.util.WeakHashMap;
 
 /** Shared event-driven backdrop. Never changes live view visibility or polls a paused player. */
 final class GlassBackdrop {
-    private static final WeakHashMap<View,Session> WINDOWS=new WeakHashMap<>();
+    private static final java.util.Map<View,Session> WINDOWS=new ViewMap<>();
     private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private static final int SCENE=0x4d674c38;
     static boolean capturing;
@@ -71,8 +71,21 @@ final class GlassBackdrop {
         if(value==null){value=new Session(host,source);WINDOWS.put(host,value);}
         return value;
     }
-    static Drawable page(int colour){
-        return new android.graphics.drawable.ColorDrawable(colour | 0xff000000);
+    static Drawable page(int colour){return new Page(colour,Accent.colour());}
+    private static final class Page extends Drawable {
+        private final int colour,accent;private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        Page(int colour,int accent){this.colour=colour|0xff000000;this.accent=accent;}
+        @Override protected void onBoundsChange(Rect bounds){
+            float amount=Design.fluent()?.015f:.09f;
+            int hint=Color.rgb(Math.round(Color.red(colour)*(1-amount)+Color.red(accent)*amount),
+                    Math.round(Color.green(colour)*(1-amount)+Color.green(accent)*amount),
+                    Math.round(Color.blue(colour)*(1-amount)+Color.blue(accent)*amount));
+            paint.setShader(new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,new int[]{hint,colour},null,Shader.TileMode.CLAMP));
+        }
+        @Override public void draw(Canvas canvas){paint.setColor(colour);canvas.drawRect(getBounds(),paint);}
+        @Override public void setAlpha(int alpha){}
+        @Override public void setColorFilter(ColorFilter filter){}
+        @Override public int getOpacity(){return PixelFormat.OPAQUE;}
     }
     private static final class Session implements Choreographer.FrameCallback,ViewTreeObserver.OnGlobalLayoutListener,
             ViewTreeObserver.OnScrollChangedListener,View.OnAttachStateChangeListener,ViewTreeObserver.OnWindowFocusChangeListener {
