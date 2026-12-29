@@ -108,10 +108,14 @@ public final class Popup {
         return Skin.onPage(anchor.getContext(), Md3.behind(anchor));
     }
 
+    static void award(View anchor,String title,String message,String button,android.graphics.drawable.Drawable picture){
+        show(anchor.getContext(),title,message,button,picture,skinFor(anchor).forAwards());
+    }
+
     static void custom(View anchor, String title, String button, View content) {
         Context context = anchor.getContext();
         try {
-            Skin skin = skinFor(anchor);
+            Skin skin = skinFor(anchor).forAwards();
             Dialog dialog = new SheetDialog(context, true);
             Window window = dialog.getWindow();
             if (window != null) {

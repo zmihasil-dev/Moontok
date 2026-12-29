@@ -741,6 +741,7 @@ public class SettingsActivity extends Activity {
     }
 
     @Override protected void onPause(){
+        releaseTitleSound();
         navigating=false;
         if(column!=null){column.animate().withEndAction(null).cancel();column.setAlpha(1f);column.setTranslationX(0f);}
         super.onPause();
@@ -2629,7 +2630,7 @@ public class SettingsActivity extends Activity {
         box.addView(actionRow("verified","Общий порядок значков",
                 badgePlacementOpen?"Свернуть":"Переместить или скрыть",()->{badgePlacementOpen=!badgePlacementOpen;rebuild();}));
         if(!badgePlacementOpen)return box;
-        box.addView(quiet("Перемешивай значки Moontok и основы стрелками. Порядок и видимость сохраняются на этом устройстве."));
+        box.addView(quiet("Перемешивай значки Moontok и основы стрелками. Порядок и видимость действуют для всех аккаунтов на этом устройстве."));
         java.util.Map<String,Integer> local=Badges.localPlaces(grant);
         java.util.Map<String,Integer> positions=local.isEmpty()&&grant!=null?MoonCatalog.current.layout(grant):local;
         java.util.Set<String> hidden=new java.util.HashSet<>();
@@ -3319,6 +3320,10 @@ public class SettingsActivity extends Activity {
     /** The same, with its own icon in front so no row of the list is left bare. */
     private View slider(String picture, String title, int now, int most, final int shift, final String unit, final Chosen chosen) {
         return slider(picture,title,now,most,shift,unit,chosen,false);
+    }
+    View volumePosition(android.view.Window window){
+        return liveSlider("tune","Положение от верха",MoonVolume.position(this)-10,80,10,"%",
+                value->MoonVolume.preview(this,window,value+10));
     }
     private View liveSlider(String picture,String title,int now,int most,int shift,String unit,Chosen chosen){
         return slider(picture,title,now,most,shift,unit,chosen,true);
@@ -4381,7 +4386,7 @@ public class SettingsActivity extends Activity {
             new java.util.HashMap<String, Bitmap>();
 
     /** What is set by a setting: one line and a switch, wherever it lives. */
-    private interface Setting {
+    interface Setting {
         void set(boolean on);
     }
 
@@ -4389,7 +4394,7 @@ public class SettingsActivity extends Activity {
         return toggleRow(picture,title,on,setting,true);
     }
 
-    private View liveToggleRow(String picture, String title, boolean on, final Setting setting) {
+    View liveToggleRow(String picture, String title, boolean on, final Setting setting) {
         return toggleRow(picture,title,on,setting,false);
     }
 
@@ -4846,7 +4851,7 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if(request>=MoonIcons.REQUEST&&request<MoonIcons.REQUEST+4){
+        if(request>=MoonIcons.REQUEST&&request<MoonIcons.REQUEST+MoonIcons.COUNT){
             Runnable callback=moonIconChanged;moonIconChanged=null;
             if(result==RESULT_OK&&data!=null&&data.getData()!=null)
                 MoonIcons.load(this,request-MoonIcons.REQUEST,data.getData(),callback);
@@ -5099,6 +5104,42 @@ public class SettingsActivity extends Activity {
     }
 
     /** Five taps in a row on the heading switch the developer tools on. */
+    private android.media.MediaPlayer titlePlayer;
+
+    private void releaseTitleSound(){
+        android.media.MediaPlayer old=titlePlayer;
+        titlePlayer=null;
+        if(old!=null)old.release();
+    }
+
+    private void playTitleSound(){
+        releaseTitleSound();
+        try(android.content.res.AssetFileDescriptor file=getAssets().openFd("moontok/title.m4a")){
+            android.media.MediaPlayer player=new android.media.MediaPlayer();
+            titlePlayer=player;
+            player.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+            player.setDataSource(file.getFileDescriptor(),file.getStartOffset(),file.getLength());
+            player.setOnPreparedListener(p->{
+                if(titlePlayer==p){
+                    try{p.start();}catch(IllegalStateException ignored){releaseTitleSound();}
+                }
+            });
+            player.setOnCompletionListener(p->{if(titlePlayer==p)releaseTitleSound();});
+            player.setOnErrorListener((p,what,extra)->{if(titlePlayer==p)releaseTitleSound();return true;});
+            player.prepareAsync();
+        }catch(Exception error){
+            releaseTitleSound();
+            Diary.note("Title sound: "+error.getClass().getSimpleName());
+        }
+    }
+
+    private void titleTap(){
+        playTitleSound();
+        developerTap();
+    }
+
     private void developerTap() {
         if (!DevMode.tapped()) return;
         if (DevMode.isOn()) {
@@ -5702,6 +5743,11 @@ public class SettingsActivity extends Activity {
 
     private View title(String text) {
         final TextView view = new TextView(this);
+        boolean brand = settingsGroup == 0 && ("Moontok".equals(text) || "Moontok Lite".equals(text));
+        view.setOnClickListener(v -> {
+            if (brand) titleTap();
+            else developerTap();
+        });
         view.setText(text);
         view.setTextColor(skin.text);
         if (!Design.frosted() && topBar != null && topBar.getParent() == column) {
@@ -5710,7 +5756,6 @@ public class SettingsActivity extends Activity {
             view.setSingleLine(true);
             view.setEllipsize(android.text.TextUtils.TruncateAt.END);
             view.setPadding(dp(4), 0, dp(8), 0);
-            view.setOnClickListener(v -> { developerTap(); });
             if (settingsGroup == 0) {
                 // the app's own icon in colour before its name, as on the launcher
                 ImageView mark = new ImageView(this);
@@ -5740,7 +5785,6 @@ public class SettingsActivity extends Activity {
             else M3Type.headlineMedium(view);
             view.setPadding(dp(32), dp(12), dp(24), dp(20));
         }
-        view.setOnClickListener(v -> developerTap());
         return view;
     }
 
@@ -6708,7 +6752,7 @@ public class SettingsActivity extends Activity {
         word.setIncludeFontPadding(false);
         word.setGravity(Gravity.CENTER_HORIZONTAL);
         word.setShadowLayer(dp(4), 0, dp(1), 0x22000000);
-        word.setOnClickListener(v -> { developerTap(); });
+        word.setOnClickListener(v -> titleTap());
         brand.addView(word, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView ver = new TextView(this);
         ver.setText("v" + Version.MOD);
@@ -7566,7 +7610,13 @@ public class SettingsActivity extends Activity {
         box.addView(pluginsTile, pAt);
 
         int catBg = md3Harmonic(32, 38, 82);
-        View catTile = md3WideTile(8, null, tilcayoPreview(), catBg,
+        View irbis = tilcayoPreview();
+        irbis.setContentDescription("Ирбис");
+        irbis.setOnClickListener(v -> {
+            playTitleSound();
+            openGroup(8);
+        });
+        View catTile = md3WideTile(8, null, irbis, catBg,
                 new float[] {cWide, cWide, cWide, cWide, cBig, cBig, cBig, cBig});
         LinearLayout.LayoutParams cAt = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         cAt.topMargin = gap;
@@ -7757,7 +7807,9 @@ public class SettingsActivity extends Activity {
         TextView release=detail(Version.MOD + " · Ирбис");
         release.setTextColor(skin.muted());
         hero.addView(release);
-        hero.setOnClickListener(v->{developerTap();});
+        hero.setOnClickListener(v->developerTap());
+        big.setOnClickListener(v->titleTap());
+        big.setOnLongClickListener(v->{aboutPanel();return true;});
         hero.setOnLongClickListener(v->{aboutPanel();return true;});
         LinearLayout banner = row();
         banner.setGravity(Gravity.CENTER_VERTICAL);
@@ -7765,7 +7817,10 @@ public class SettingsActivity extends Activity {
         android.widget.ImageView mascot = new android.widget.ImageView(this);
         mascot.setImageBitmap(TilcayoRun.sprite(this));
         mascot.setContentDescription("Ирбис · выбрать облик");
-        mascot.setOnClickListener(v -> openShelf("tilcayo"));
+        mascot.setOnClickListener(v -> {
+            playTitleSound();
+            openShelf("tilcayo");
+        });
         banner.addView(mascot,dp(88),dp(92));
         column.addView(banner);heroView=banner;
         if(!ios)column.addView(searchField());
@@ -8687,6 +8742,7 @@ public class SettingsActivity extends Activity {
     @Override public void onBackPressed() { goBack(); }
 
     @Override protected void onDestroy() {
+        releaseTitleSound();
         Badges.stopTelling(badgeUpdates);
         if (column != null) { column.removeCallbacks(delayedRebuild); column.animate().withEndAction(null).cancel(); }
         if (page != null && scrollRestoreListener != null && page.getViewTreeObserver().isAlive())

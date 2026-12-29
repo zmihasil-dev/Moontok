@@ -6,11 +6,12 @@ import android.net.Uri;
 import android.widget.Toast;
 import java.io.*;
 
-/** Only normalized, local 192 px previews are kept. No URI permissions retained. */
+/** Only normalized, local previews are kept. No URI permissions retained. */
 final class MoonIcons {
+    static final int DOUBLE_TAP=4,COUNT=5;
     static final int REQUEST=17140;
-    private static final Bitmap[] cache=new Bitmap[4];
-    private static final boolean[] read=new boolean[4];
+    private static final Bitmap[] cache=new Bitmap[COUNT];
+    private static final boolean[] read=new boolean[COUNT];
     private static String key(int i){return MoonShapes.key(i)+".photo";}
     private static File file(Context c,int i){return new File(c.getFilesDir(),"moon-button-"+i+".png");}
     static boolean any(){
@@ -18,7 +19,7 @@ final class MoonIcons {
         return false;
     }
     static Bitmap get(int i){
-        if(i<0||i>=4)return null;
+        if(i<0||i>=COUNT)return null;
         if(!read[i]){
             Context c=Margy.context();if(c==null)return null;
             if(AccountAppearance.prefs(c).getBoolean(key(i),false))
@@ -52,8 +53,10 @@ final class MoonIcons {
                 Bitmap src;
                 try(InputStream in=a.getContentResolver().openInputStream(uri)){src=BitmapFactory.decodeStream(in,null,opts);}
                 if(src==null)throw new IOException();
-                Bitmap square=Bitmap.createBitmap(192,192,Bitmap.Config.ARGB_8888);
+                int size=i==DOUBLE_TAP?384:192;
+                Bitmap square=Bitmap.createBitmap(size,size,Bitmap.Config.ARGB_8888);
                 Canvas canvas=new Canvas(square);
+                canvas.scale(size/192f,size/192f);
                 if(android.os.Build.VERSION.SDK_INT>=24){
                     try(InputStream in=a.getContentResolver().openInputStream(uri)){
                         android.media.ExifInterface exif=new android.media.ExifInterface(in);

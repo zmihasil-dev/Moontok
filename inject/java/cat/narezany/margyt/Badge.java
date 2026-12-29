@@ -709,7 +709,7 @@ public final class Badge {
         @Override
         public void onClick(View widget) {
             final android.content.Context context = widget.getContext();
-            final Skin skin = Popup.skinFor(widget);
+            final Skin skin = Popup.skinFor(widget).forAwards();
             final boolean m3 = !Design.frosted();
             final float density = context.getResources().getDisplayMetrics().density;
             final LinearLayout box = new LinearLayout(context);
@@ -847,7 +847,7 @@ public final class Badge {
             }
             String head = badge.title != null && badge.title.length() > 0
                     ? badge.title : "Moontok";
-            Popup.show(widget.getContext(), head, badge.text, badge.button,
+            Popup.award(widget, head, badge.text, badge.button,
                     large(widget, badge));
         }
 

@@ -433,6 +433,8 @@ final class NavBar {
     // ----------------------------------------------------------- the capsule
 
     private static final class Capsule extends Drawable {
+        private final MoonEdge videoEdge=new MoonEdge();
+        private boolean onVideo;
         private WeakReference<View> glassHost=new WeakReference<View>(null);
         /** Liquid glass: the drop under the chosen tab is held and dragged to another one. */
         private boolean dragging, dragMoved;
@@ -871,7 +873,8 @@ final class NavBar {
             if (tabs.length == 0 || body.isEmpty() || away >= 1f) return;
             int veil = away > 0f ? canvas.saveLayerAlpha(body.left - unit, body.top - 8f * unit, body.right + unit,
                     body.bottom + unit, Math.round(255f * (1f - away))) : -1;
-            int ink = Md3.ink(ground);
+            onVideo=Design.glass()&&videoEdge.sample(glassHost.get(),wide,tall);
+            int ink = onVideo?0xffffffff:Md3.ink(ground);
             int shell = mix(ground, ink, 0.07f), edge = mix(ground, ink, 0.15f);
             int pill = mix(shell, accent | 0xFF000000, 0.30f);
             int lit = mix(accent | 0xFF000000, ink, 0.40f);
@@ -1072,7 +1075,11 @@ final class NavBar {
         private void glassBar(Canvas canvas, int ink, int shell, int lit) {
             float round = body.height() / 2f;
             fill.setColor(shell);
-            if (!Design.draw(canvas, this, glassHost.get(), body, round, round, shell, 0)) {
+            if(onVideo){
+                videoEdge.lens(canvas,body,round);
+                fill.setColor(0x96101822);
+                canvas.drawRoundRect(body,round,round,fill);
+            }else if (!Design.draw(canvas, this, glassHost.get(), body, round, round, shell, 0)) {
                 fill.setColor((shell & 0xffffff) | 0xD0000000);
                 canvas.drawRoundRect(body, round, round, fill);
             }

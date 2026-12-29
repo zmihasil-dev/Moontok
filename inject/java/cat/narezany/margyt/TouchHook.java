@@ -57,6 +57,8 @@ final class TouchHook {
                         if (args != null && args.length == 1 && args[0] instanceof android.view.KeyEvent
                                 && method.getName().equals("dispatchKeyEvent")) {
                             android.view.KeyEvent key = (android.view.KeyEvent) args[0];
+                            try{if(MoonVolume.key(activity,key))return true;}
+                            catch(RuntimeException ignored){}
                             if (key.getKeyCode() == android.view.KeyEvent.KEYCODE_BACK && MusicTab.back(activity, key)) return true;
                         }
                         try {

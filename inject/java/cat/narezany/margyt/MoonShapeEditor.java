@@ -84,6 +84,7 @@ final class MoonShapeEditor {
             params.bottomMargin=dp(4);
             list.addView(row,params);
         }
+        option(list,"Лайк двойным тапом",()->MoonHeart.choose(host,this::render));
         list.addView(text("Настройки сохраняются сразу. Для прозрачных иконок выбирай PNG.",13,skin.muted()));
     }
     private View preview(int index){

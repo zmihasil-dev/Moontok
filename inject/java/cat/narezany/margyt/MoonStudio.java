@@ -97,6 +97,11 @@ final class MoonStudio {
         group=host.card();
         group.addView(host.actionRow("animation","Линза при удержании","Длина стекла под пальцем",()->MoonProfileEditor.navigation(host)));
         group.addView(host.line());
+        group.addView(host.liveToggleRow("volume_up","Стеклянная громкость",MoonVolume.enabled(host),on->MoonVolume.enable(host,on)));
+        group.addView(host.volumePosition(dialog.getWindow()));
+        group.addView(host.line());
+        group.addView(host.actionRow("image","Лайк двойным тапом",MoonIcons.get(MoonIcons.DOUBLE_TAP)==null?"Обычное сердце":"Своя картинка",()->MoonHeart.choose(host,()->render(changed))));
+        group.addView(host.line());
         group.addView(host.actionRow("palette","Кнопки ленты",formsOpen?"Свернуть":"Картинки, формы и эффекты нажатия",()->{
             formsOpen=!formsOpen;render(changed);
         }));

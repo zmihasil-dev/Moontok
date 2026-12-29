@@ -220,8 +220,8 @@ public static final String KEY = "badges_on";
             for(int slot:catalog.held(grant))if(catalog.badges[slot]!=null)both.add(catalog.badges[slot]);
         }
         java.util.List<Badge> original=base==null?java.util.Collections.emptyList():java.util.Arrays.asList(base);
-        if(own){
-            Map<String,Integer> local=localPlaces(grant);
+        if(own||grant!=null){
+            Map<String,Integer> local=localPlaces(uid,grant);
             if(!local.isEmpty()){
                 both.addAll(original);
                 return MoonOrder.merge(both,java.util.Collections.<Badge>emptyList(),local,Badges::placeId).toArray(new Badge[0]);
@@ -237,7 +237,9 @@ public static final String KEY = "badges_on";
     private static MoonGrant cachedGrant;
     private static Map<String,Integer> cachedPlaces;
     static synchronized Map<String,Integer> localPlaces(MoonGrant g){
-        String uid=Account.liveId();
+        return localPlaces(Account.liveId(),g);
+    }
+    private static synchronized Map<String,Integer> localPlaces(String uid,MoonGrant g){
         if(uid==null||uid.isEmpty())return java.util.Collections.emptyMap();
         if(uid.equals(cachedUid)&&cachedGrant==g&&cachedPlaces!=null)return cachedPlaces;
         cachedUid=uid;
@@ -267,6 +269,7 @@ public static final String KEY = "badges_on";
             e.apply();
             cachedGrant=null;
             cachedPlaces=null;
+            tellNow();
         }catch(Exception ignored){Screen.say("Не удалось сохранить порядок");}
     }
     static java.util.List<Badge> forPlacement(MoonGrant g){

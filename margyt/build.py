@@ -653,7 +653,7 @@ class Build:
         entries = emoji_asset_entries(asset_root)
         entries.append(("assets/moontok/owner.pub",os.path.join(asset_root,"moontok","owner.pub")))
         entries.append(("assets/moontok/mihasil.jpg", os.path.join(asset_root,"moontok","mihasil.jpg")))
-        entries.append(("assets/margyt/meow.ogg", os.path.join(asset_root, "meow.ogg")))
+        entries.append(("assets/moontok/title.m4a", os.path.join(asset_root, "moontok", "title.m4a")))
         entries.append(("assets/margyt/licenses/liquid-glass-MIT.txt",
                         os.path.join(self.root, "third_party", "liquid-glass", "LICENSE")))
         # the anti-burn eye: two small transparent PNGs, drawn as they are

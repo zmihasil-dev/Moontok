@@ -45,6 +45,13 @@ final class Skin {
         return (text & 0x00FFFFFF) | 0x99000000;
     }
 
+    Skin forAwards(){
+        if(!Design.glass())return this;
+        boolean night=dark();
+        return new Skin(night?0xff101010:0xfffafafa,night?0xff191919:0xfff4f4f4,
+                night?0xffffffff:0xff161616,margin,radius,false);
+    }
+
     boolean dark() {
         return (0.299f * android.graphics.Color.red(page)
                 + 0.587f * android.graphics.Color.green(page)

@@ -20,6 +20,12 @@ final class MoonGlass extends Drawable {
     private boolean failed;
     private int opacity=255;
     private boolean windowPane,clear,pressed;
+    private boolean windowBlur;
+    private static boolean blurEnabled(android.view.Window window){
+        if(Build.VERSION.SDK_INT<31||window==null)return false;
+        try{return window.getWindowManager().isCrossWindowBlurEnabled();}
+        catch(RuntimeException|LinkageError unavailable){return false;}
+    }
     private Object refraction;
     private boolean disabled;
     // Keep shader work local to a small pressed control. Never filter the feed.
@@ -71,6 +77,7 @@ final class MoonGlass extends Drawable {
     static void pane(android.app.Dialog dialog,View card,Skin skin,float radius){
         MoonGlass bg=new MoonGlass(card,null,skin.card,skin.page,radius);
         bg.windowPane=true;
+        bg.windowBlur=blurEnabled(dialog.getWindow());
         card.setBackground(bg);
         android.view.Window window=dialog.getWindow();
         if(window==null)return;
@@ -151,7 +158,7 @@ final class MoonGlass extends Drawable {
             paint.setShader(null);paint.setStyle(Paint.Style.FILL);
             paint.setColor(fill);
             int alpha=live?(dark?149:166):source==null?222:243;
-            if(windowPane)alpha=Build.VERSION.SDK_INT>=31?174:211;
+            if(windowPane)alpha=windowBlur?207:244;
             paint.setAlpha(alpha*opacity/255);
             c.drawRoundRect(area,radius,radius,paint);
             paint.setStyle(Paint.Style.STROKE);
