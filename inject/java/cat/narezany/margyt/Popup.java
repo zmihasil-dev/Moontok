@@ -49,7 +49,7 @@ public final class Popup {
      */
     public static void show(Context context, String title, String message,
                             String button, final android.graphics.drawable.Drawable picture) {
-        show(context, title, message, button, picture, Skin.remembered(context));
+        show(context, title, message, button, picture, Skin.remembered(context).forDialog());
     }
 
     static void show(View anchor, String title, String message, String button,
@@ -109,13 +109,13 @@ public final class Popup {
     }
 
     static void award(View anchor,String title,String message,String button,android.graphics.drawable.Drawable picture){
-        show(anchor.getContext(),title,message,button,picture,skinFor(anchor).forAwards());
+        show(anchor.getContext(),title,message,button,picture,skinFor(anchor));
     }
 
     static void custom(View anchor, String title, String button, View content) {
         Context context = anchor.getContext();
         try {
-            Skin skin = skinFor(anchor).forAwards();
+            Skin skin = skinFor(anchor);
             Dialog dialog = new SheetDialog(context, true);
             Window window = dialog.getWindow();
             if (window != null) {
@@ -143,7 +143,7 @@ public final class Popup {
     public static void show(Context context, String title, String message,
                             String button, String[][] pictures, String[] captions) {
         try {
-            Skin skin = Skin.remembered(context);
+            Skin skin = Skin.remembered(context).forDialog();
             Dialog dialog = new SheetDialog(context, true);
             Window window = dialog.getWindow();
             if (window != null) {
@@ -177,7 +177,7 @@ public final class Popup {
                                 android.graphics.drawable.Drawable[] pictures,
                                 String[] titles, String[] texts) {
         try {
-            Skin skin = Skin.remembered(context);
+            Skin skin = Skin.remembered(context).forDialog();
             Dialog dialog = new SheetDialog(context, true);
             Window window = dialog.getWindow();
             if (window != null) {
@@ -408,7 +408,7 @@ public final class Popup {
     private static Dialog show(Context context, String title, String message,
                              String button, final Runnable then) {
         try {
-            Skin skin = Skin.remembered(context);
+            Skin skin = Skin.remembered(context).forDialog();
             Dialog dialog = new SheetDialog(context, true);
 
             Window window = dialog.getWindow();
@@ -442,7 +442,7 @@ public final class Popup {
     public static void write(Context context, String title, String current,
                              String button, final Written onDone) {
         try {
-            Skin skin = Skin.remembered(context);
+            Skin skin = Skin.remembered(context).forDialog();
             final Dialog dialog = new SheetDialog(context);
             Window window = dialog.getWindow();
             if (window != null) {
@@ -583,7 +583,7 @@ public final class Popup {
     public static void prove(Context context, String code, final Checking checking,
                              final Fresh fresh) {
         try {
-            Skin skin = Skin.remembered(context);
+            Skin skin = Skin.remembered(context).forDialog();
             final Dialog dialog = m3() ? new SheetDialog(context, true) : new Dialog(context);
             Window window = dialog.getWindow();
             if (window != null) {
@@ -814,7 +814,7 @@ public final class Popup {
                             String yes,final Runnable onYes,String no,final Runnable onNo,
                             String tick,final Ticked onTick,final boolean pinned) {
         try {
-            Skin skin = Skin.remembered(context);
+            Skin skin = Skin.remembered(context).forDialog();
             final Dialog dialog = new SheetDialog(context);
             lastAsked = dialog;
             Window window = dialog.getWindow();
@@ -1099,6 +1099,7 @@ public final class Popup {
         } else {
             params.width = Math.min(dp(context, maxDp), (int) (screenW * frac));
         }
+        if(MoonExtras.on(MoonExtras.INSET))params.width=Math.min(params.width,(int)(screenW*.78f));
         params.gravity = Gravity.CENTER;
         params.x = 0;
         params.y = 0;

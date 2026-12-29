@@ -20,6 +20,16 @@ import java.util.WeakHashMap;
  * post object carries; nothing is asked of the network.
  */
 final class VideoStats {
+    static boolean generated(Object post){
+        Object info=NativeRead.get(post,"getAigcInfo");
+        if(info==null)return false;
+        if(NativeRead.number(NativeRead.get(info,"getAIGCLabelType"))>0)return true;
+        try{
+            java.lang.reflect.Field made=info.getClass().getDeclaredField("createByAI");
+            made.setAccessible(true);
+            return Boolean.TRUE.equals(made.get(info));
+        }catch(Exception ignored){return false;}
+    }
 
     private VideoStats() {}
 
@@ -121,18 +131,7 @@ final class VideoStats {
         out.putLong("type", NativeRead.number(NativeRead.get(post, "getAwemeType")));
         Object ad = NativeRead.get(post, "isAd");
         out.putBoolean("ad", ad instanceof Boolean && (Boolean) ad);
-        // every post carries an AIGCInfo; it is AI only when it says so (a label, or made by AI)
-        Object aigc = NativeRead.get(post, "getAigcInfo");
-        boolean ai = NativeRead.number(NativeRead.get(aigc, "getAIGCLabelType")) > 0;
-        if (!ai && aigc != null) {
-            try {
-                java.lang.reflect.Field made = aigc.getClass().getDeclaredField("createByAI");
-                made.setAccessible(true);
-                ai = made.getBoolean(aigc);
-            } catch (Throwable ignored) {
-            }
-        }
-        out.putBoolean("ai", ai);
+        out.putBoolean("ai", generated(post));
         Object author = NativeRead.get(post, "getAuthor");
         out.putString("author", NativeRead.string(NativeRead.get(author, "getNickname")));
         out.putString("handle", NativeRead.string(NativeRead.get(author, "getUniqueId")));

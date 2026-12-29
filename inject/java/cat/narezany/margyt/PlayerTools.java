@@ -20,6 +20,7 @@ public final class PlayerTools {
    Object manager=NativeRead.get(controller,"getPlayerManager");if(manager==null)return;
    current=new WeakReference<Object>(manager);
    VideoResume.playing(next,manager);
+   try{MoonExtras.playing(next,playing,manager);}catch(Throwable error){Diary.note("Moon playback: "+error);}
    AdWords.playing(controller,playing,next,manager);
    if(next.equals(aid)){SponsorBlock.playing(next);return;}
    aid=next;cancelSmooth();

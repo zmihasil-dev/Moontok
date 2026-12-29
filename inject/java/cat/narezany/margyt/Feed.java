@@ -30,6 +30,7 @@ public final class Feed {
 
     static void reloadSettings(){cached=null;}
     public static final String KEY = "hide_ads";
+    static final String KEY_AI="moon.hide.ai";
     public static final String KEY_LIVE = "hide_live";
     public static final String KEY_PHOTOS = "hide_photos";
     public static final String KEY_STORIES="hide_stories",KEY_SUGGESTIONS="hide_suggestions";
@@ -37,8 +38,11 @@ public final class Feed {
     private static volatile Boolean cached;
 
     public static boolean isEnabled() {
-        // 2.2.2: adverts are always hidden, and that is no longer a switch
-        return true;
+        Boolean value=cached;
+        if(value!=null)return value;
+        SharedPreferences options=prefs();
+        if(options==null)return true;
+        return cached=options.getBoolean(KEY,true);
     }
 
     public static void setEnabled(boolean enabled) {
@@ -215,7 +219,8 @@ public final class Feed {
         // a hashtag somebody blocked is a reason to look at the page too
         boolean others=!Tags.all().isEmpty();
         boolean dated=FeedDates.active();
-        if (!ads && !live && !photos && !stories && !suggestions && !authors && !others && !dated) {
+        boolean ai=options!=null&&options.getBoolean(KEY_AI,false);
+        if (!ai && !ads && !live && !photos && !stories && !suggestions && !authors && !others && !dated) {
             return Plugins.feed(items);
         }
         try {
@@ -225,6 +230,7 @@ public final class Feed {
                 boolean extra=item instanceof Aweme && ((stories && !socialRepost(item) && Boolean.TRUE.equals(NativeRead.get(item,"getIsTikTokStory")))
                         || (suggestions && suggestion(item))
                         || (authors && FeedBlacklist.hides(item))
+                        || (ai && !mine((Aweme)item) && VideoStats.generated(item))
                         || (dated && outOfDates((Aweme)item)));
                 if(extra || unwanted(item,ads,live,photos)) {
                     if(kept==null){kept=new ArrayList(items.size());kept.addAll(items.subList(0,index));}

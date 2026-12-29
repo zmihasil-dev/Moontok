@@ -73,6 +73,7 @@ final class Md3 {
 
     private static boolean on(int which) {
         if (Version.LITE) return false;
+        if (which == FEED && Design.style() != UiStyle.MATERIAL) return false;
         if (which == ICONS) return MoonShapes.any();
         Boolean known = ON[which];
         if (known != null) return known;
@@ -437,7 +438,12 @@ final class Md3 {
         try {
             if (slot == null) return;
             MoonRail.refresh(slot);
-            strip(slot);
+            if(!on(FEED)){strip(slot);return;}
+            if(slot.getBackground()!=null&&!(slot.getTag(OURS) instanceof Shape))return;
+            Shape card=wear(slot,CARD);
+            float dp=slot.getResources().getDisplayMetrics().density;
+            card.ends((which==0?18f:5f)*dp,(which==3?18f:5f)*dp);
+            card.dress(slot,OVER_VIDEO);
         } catch (Throwable error) {
             Diary.detail("md3: rail: " + error);
         }

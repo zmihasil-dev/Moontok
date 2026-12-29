@@ -17,7 +17,7 @@ final class ModDialog {
         private int selected = -1;
         private DialogInterface.OnClickListener onPositive, onNegative, onChoice;
         Builder(Context context) { this(context, Skin.remembered(context)); }
-        Builder(Context context, Skin skin) { this.context = context; this.skin = skin; }
+        Builder(Context context, Skin skin) { this.context = context; this.skin = skin.forDialog(); }
         Builder setTitle(CharSequence v) { title = v; return this; }
         Builder setMessage(CharSequence v) { message = v; return this; }
         Builder setView(View v) { content = v; return this; }

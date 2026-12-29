@@ -81,8 +81,8 @@ final class MoonVolume extends View {
     final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     final Path shell=new Path(),speaker=new Path();
     final RectF arc=new RectF();
-    private Object live;
-    private boolean failed;
+    private final android.animation.ValueAnimator progress=new android.animation.ValueAnimator();
+    private float displayed;
     private int level;
     private String label="";
     private final Runnable expire=()->{
@@ -91,13 +91,26 @@ final class MoonVolume extends View {
     };
     MoonVolume(Context c){
         super(c);dp=getResources().getDisplayMetrics().density;
+        progress.setInterpolator(new android.view.animation.DecelerateInterpolator());
+        progress.addUpdateListener(anim->{
+            displayed=(Float)anim.getAnimatedValue();
+            invalidate();
+        });
         setClickable(false);setFocusable(false);setElevation(16*dp);
     }
     private void refresh(AudioManager a){
         int max=a.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         int min=android.os.Build.VERSION.SDK_INT>=28?a.getStreamMinVolume(AudioManager.STREAM_MUSIC):0;
         level=Math.max(0,Math.min(100,Math.round(100f*(a.getStreamVolume(AudioManager.STREAM_MUSIC)-min)/Math.max(1,max-min))));
-        label=String.valueOf(level);setContentDescription("Громкость "+label+"%");
+        if(label.isEmpty()||!label.equals(String.valueOf(level))){
+            progress.cancel();
+            if(Motion.enabled(getContext())){
+                progress.setFloatValues(displayed,level);
+                progress.setDuration(label.isEmpty()?235:145);
+                progress.start();
+            }else displayed=level;
+            label=String.valueOf(level);setContentDescription("Громкость "+label+"%");
+        }
         if(getWidth()>0&&getTranslationX()>0)animate().translationX(0).setDuration(90).withEndAction(null).start();
         removeCallbacks(expire);postDelayed(expire,1350);invalidate();
     }
@@ -105,7 +118,7 @@ final class MoonVolume extends View {
         removeCallbacks(expire);animate().cancel();
         if(getParent() instanceof ViewGroup)((ViewGroup)getParent()).removeView(this);
     }
-    protected void onDetachedFromWindow(){removeCallbacks(expire);live=null;super.onDetachedFromWindow();}
+    protected void onDetachedFromWindow(){removeCallbacks(expire);progress.cancel();super.onDetachedFromWindow();}
     protected void onSizeChanged(int w,int h,int ow,int oh){
         float x=5*dp, k=h*.23f;
         shell.reset();shell.moveTo(w,0);shell.cubicTo(w,k*.34f,x,k*.25f,x,k*1.35f);
@@ -116,19 +129,10 @@ final class MoonVolume extends View {
     protected void onDraw(Canvas c){
         float w=getWidth(),h=getHeight(),mid=h*.5f;
         int save=c.save();c.clipPath(shell);
-        boolean drawn=false;
-        if(!failed&&android.os.Build.VERSION.SDK_INT>=31&&LiveGlass.available()&&c.isHardwareAccelerated()){
-            int before=c.save();
-            try{
-                if(live==null)live=new LiveGlass();
-                drawn=((LiveGlass)live).draw(c,this,0,0,w,h,0,0,0x82101921,true);
-            }catch(RuntimeException|LinkageError err){failed=true;live=null;}
-            finally{c.restoreToCount(before);}
-        }
-        paint.setStyle(Paint.Style.FILL);paint.setColor(drawn?0x39101824:0xb51b242d);c.drawPath(shell,paint);
+        paint.setStyle(Paint.Style.FILL);paint.setColor(0x60000000);c.drawPath(shell,paint);
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(2*dp);paint.setColor(0x84ffffff);c.drawPath(shell,paint);
-        c.clipRect(0,h*(1-level*.01f),w,h);
-        paint.setStrokeWidth(8*dp);paint.setColor(0xff84e8dc);c.drawPath(shell,paint);
+        c.clipRect(0,h*(1-displayed*.01f),w,h);
+        paint.setStrokeWidth(8*dp);paint.setColor(Color.WHITE);c.drawPath(shell,paint);
         c.restoreToCount(save);
         c.save();c.translate(w*.57f,mid-3*dp);c.scale(dp,dp);
         paint.setColor(Color.WHITE);paint.setStyle(Paint.Style.FILL);paint.setTextAlign(Paint.Align.CENTER);

@@ -58,8 +58,8 @@ final class ChatFolders {
     // ------------------------------------------------------------ switched on or off
 
     static boolean enabled() {
-        // 2.2.2: always on, and no longer a switch: nobody wants it off
-        return !Version.LITE;
+        Context context=Margy.context();
+        return !Version.LITE && (context==null || AccountAppearance.prefs(context).getBoolean(KEY_ON,true));
     }
 
     static void setEnabled(boolean on) {

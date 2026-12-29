@@ -709,7 +709,7 @@ public final class Badge {
         @Override
         public void onClick(View widget) {
             final android.content.Context context = widget.getContext();
-            final Skin skin = Popup.skinFor(widget).forAwards();
+            final Skin skin = Popup.skinFor(widget);
             final boolean m3 = !Design.frosted();
             final float density = context.getResources().getDisplayMetrics().density;
             final LinearLayout box = new LinearLayout(context);

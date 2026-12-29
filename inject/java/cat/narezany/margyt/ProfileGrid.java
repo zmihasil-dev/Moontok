@@ -22,6 +22,7 @@ final class ProfileGrid {
     private static long searched;
     private static final ViewOutlineProvider CORNERS = new ViewOutlineProvider() {
         @Override public void getOutline(View view, Outline outline) {
+            if(!Corners.isEnabled()){outline.setRect(0,0,view.getWidth(),view.getHeight());return;}
             float density = view.getResources().getDisplayMetrics().density;
             int gap = Math.round(1.5f * density);
             outline.setRoundRect(gap, gap, Math.max(gap + 1, view.getWidth() - gap),
@@ -87,8 +88,11 @@ final class ProfileGrid {
         if (width <= 0) return;
         for (int i = 0; i < list.getChildCount(); i++) {
             View cell = list.getChildAt(i);
-            if (!isCell(cell, width) || Boolean.TRUE.equals(cell.getTag(ROUNDED))) continue;
-            cell.setTag(ROUNDED, true);
+            if (!isCell(cell, width)) continue;
+            Boolean rounded=Corners.isEnabled();
+            if(rounded.equals(cell.getTag(ROUNDED)))continue;
+            cell.setTag(ROUNDED, rounded);
+            cell.invalidateOutline();
             cell.setOutlineProvider(CORNERS);
             cell.setClipToOutline(true);
         }

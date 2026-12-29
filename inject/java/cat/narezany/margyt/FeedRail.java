@@ -10,8 +10,17 @@ public final class FeedRail {
     private static final class State {final int kind;int wanted;State(int k,int v){kind=k;wanted=v;}}
     private FeedRail(){}
     public static boolean shown(int kind){
-        // 2.2.2: hiding the like, comment, favourite and share buttons is gone
-        return true;
+        if(kind<0||kind>=KEYS.length)return true;
+        boolean[] current=shown;
+        if(current==null){
+            android.content.Context c=Margy.context();
+            if(c==null)return true;
+            android.content.SharedPreferences prefs=AccountAppearance.prefs(c);
+            current=new boolean[KEYS.length];
+            for(int i=0;i<current.length;i++)current[i]=prefs.getBoolean(KEYS[i],true);
+            shown=current;
+        }
+        return current[kind];
     }
     public static void setShown(int kind,boolean value){
         if(kind<0 || kind>=4)return;

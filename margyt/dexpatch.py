@@ -2553,6 +2553,8 @@ CHAT_ROOT = "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/singleactivity/BaseChatRoo
 INBOX_FRAGMENT = "Lcom/ss/android/ugc/aweme/inbox/v2/InboxFragmentV2;"
 
 PORTS: List[Tuple[str, Tuple[str, ...], str, str, object]] = [
+    ("moon follow label", ("Lcom/ss/android/ugc/profile/business/ur/following/ui/managefollow/ManageFollowBottomAssem;",), r"public final onViewCreated\(Landroid/view/View;\)V", "start",
+     "    invoke-static/range {p1 .. p1}, Lcat/narezany/margyt/MoonActions;->follow(Landroid/view/View;)V"),
     ("moon double tap photo", ("LX/052Q;", "setDiggAnimationListener"), r"public final LIZ\(Landroid/widget/ImageView;FF\)V", "start",
      "    invoke-static/range {p1 .. p1}, Lcat/narezany/margyt/MoonHeart;->bind(Landroid/widget/ImageView;)V"),
     ("ported chat lock", (CHAT_ROOT,), r"public onResume\(\)V", "start",

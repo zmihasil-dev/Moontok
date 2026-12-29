@@ -230,6 +230,21 @@ public final class Flags {
             // The teleprompter in the camera: the script scrolls over the preview while recording.
             made.put("camera_teleprompter_mode", one);
             made.put("fyp_auto_scroll", one);
+            if(prefs.getBoolean("moon.extras.photo",false)||prefs.getBoolean("moon.extras.camera",false))
+                made.put("tt_im_plus_panel",one);
+            if(prefs.getBoolean("moon.extras.photo",false)){
+                made.put("tt_im_album_camera_entry_enable",one);
+                made.put("tt_im_enable_dm_album_edit",one);
+            }
+            if(prefs.getBoolean("moon.extras.camera",false)){
+                made.put("im_effect_camera_entrance_on_action_bar",one);
+                made.put("im_show_group_camera_entrance",one);
+            }
+            if(prefs.getBoolean("moon.extras.sort",false)){
+                made.put("profile_video_sort_style",Integer.valueOf(2));
+                made.put("profile_sort_switch_load_more_fix",one);
+                made.put("profile_sort_switch_cache_fix",one);
+            }
             made.put("enable_pip_feed", one);
             made.put("feed_pip_show_condition_exp", Boolean.FALSE);
             // The front "flash" that lights the face from the screen, with its colour and

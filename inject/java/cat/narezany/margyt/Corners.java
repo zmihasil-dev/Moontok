@@ -32,8 +32,12 @@ public final class Corners {
     }
 
     public static boolean isEnabled() {
-        // 2.2.2: always on, and no longer a switch: nobody wants it off
-        return !Version.LITE;
+        if(Version.LITE)return false;
+        Boolean value=cached;
+        if(value!=null)return value;
+        android.content.Context context=Margy.context();
+        if(context==null)return true;
+        return cached=context.getSharedPreferences(Margy.PREFS,0).getBoolean(KEY,true);
     }
 
     public static void setEnabled(boolean enabled) {

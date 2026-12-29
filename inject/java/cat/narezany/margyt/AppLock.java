@@ -299,6 +299,7 @@ public final class AppLock {
 
     /** BaseChatRootFragment.onResume: a conversation is on screen. */
     public static void chat(Object fragment) {
+        MoonActions.chat(fragment,true);
         try {
             if (open || !chats()) return;
             Activity activity = activityOf(fragment);
@@ -327,6 +328,7 @@ public final class AppLock {
 
     /** The chat or the inbox paused (closed, another tab, TikTok away): its cover goes with it, and comes back on resume. */
     public static void gone(Object fragment) {
+        MoonActions.chat(fragment,false);
         try {
             for (Map.Entry<Activity, Cover> entry : new ArrayList<>(covers.entrySet()))
                 if (entry.getValue().fragment.get() == fragment) {

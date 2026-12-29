@@ -39,7 +39,7 @@ final class SheetDialog extends Dialog {
         root.setOnClickListener(v -> { if (dragAllowed) cancel(); });
         view.setClickable(true);
         int screenW = owner.getResources().getDisplayMetrics().widthPixels;
-        int maxW = Math.min(dp(640), screenW);
+        int maxW = Math.min(dp(640), screenW-(MoonExtras.on(MoonExtras.INSET)?dp(48):0));
         android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
                 maxW, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
@@ -84,7 +84,7 @@ final class SheetDialog extends Dialog {
         super.onStart();
         closing = false;
         if (getWindow() == null) return;
-        Design.dialog(this, Skin.remembered(owner).card);
+        Design.dialog(this, Skin.remembered(owner).forDialog().card);
         getWindow().setWindowAnimations(0);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
         boolean m3 = !Design.frosted();
@@ -134,10 +134,10 @@ final class SheetDialog extends Dialog {
                     surface.setScaleX(0.90f);
                     surface.setScaleY(0.90f);
                     surface.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                            .setDuration(240L).setInterpolator(Motion.EMPHASIZED).start();
+                            .setDuration(Motion.time(240L)).setInterpolator(Motion.EMPHASIZED).start();
                 } else {
                     surface.setAlpha(Motion.enabled(getContext()) ? 0f : 1f);
-                    if (Motion.enabled(getContext())) surface.animate().alpha(1f).setDuration(180L).start();
+                    if (Motion.enabled(getContext())) surface.animate().alpha(1f).setDuration(Motion.time(180L)).start();
                 }
             } else {
                 entrance = Motion.rise(surface);
@@ -204,7 +204,7 @@ final class SheetDialog extends Dialog {
         android.widget.LinearLayout card=(android.widget.LinearLayout)content.getChildAt(0);
         final int tag=0x4D474361;
         if(card.findViewWithTag(Integer.valueOf(tag))!=null)return;
-        int ink=Skin.remembered(owner).text;
+        int ink=Skin.remembered(owner).forDialog().text;
         android.widget.LinearLayout bar=new android.widget.LinearLayout(owner);
         bar.setTag(Integer.valueOf(tag));
         bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
@@ -273,7 +273,7 @@ final class SheetDialog extends Dialog {
         shade(getWindow()==null?dim:getWindow().getAttributes().dimAmount,0f,200L);
         surface.setPivotX(surface.getWidth()/2f);surface.setPivotY(surface.getHeight());
         surface.animate().withEndAction(null).cancel();
-        surface.animate().scaleX(.82f).scaleY(.82f).translationY(dp(48)).alpha(0f).setDuration(200L)
+        surface.animate().scaleX(.82f).scaleY(.82f).translationY(dp(48)).alpha(0f).setDuration(Motion.time(200L))
                 .setInterpolator(new android.view.animation.PathInterpolator(0.4f,0f,1f,1f))
                 .withEndAction(()->finishLeave(true)).start();
     }
@@ -323,7 +323,7 @@ final class SheetDialog extends Dialog {
     private void settle(){
         if(surface==null)return;
         if(!Motion.enabled(owner)){surface.setTranslationY(0);if(getWindow()!=null)getWindow().setDimAmount(dim);return;}
-        surface.animate().translationY(0).setDuration(220L).setInterpolator(new android.view.animation.PathInterpolator(0.2f,0f,0f,1f)).start();
+        surface.animate().translationY(0).setDuration(Motion.time(220L)).setInterpolator(new android.view.animation.PathInterpolator(0.2f,0f,0f,1f)).start();
         shade(getWindow()==null?dim:getWindow().getAttributes().dimAmount,dim,220L);
     }
 
@@ -345,12 +345,12 @@ final class SheetDialog extends Dialog {
         surface.animate().withEndAction(null).cancel();
         if (m3Dialog) {
             surface.animate().scaleX(0.94f).scaleY(0.94f).alpha(0f)
-                    .setDuration(150L)
+                    .setDuration(Motion.time(150L))
                     .setInterpolator(Motion.IN)
                     .withEndAction(() -> finishLeave(cancelled)).start();
         } else {
             surface.animate().translationY(centered ? 0f : Design.fluent() ? dp(8) : Math.max(surface.getHeight(), 1)).alpha(0f)
-                    .setDuration(180L)
+                    .setDuration(Motion.time(180L))
                     .setInterpolator(new android.view.animation.PathInterpolator(0.4f, 0f, 1f, 1f))
                     .withEndAction(() -> finishLeave(cancelled)).start();
         }
@@ -373,7 +373,7 @@ final class SheetDialog extends Dialog {
         if (getWindow() == null) return;
         getWindow().setDimAmount(from);
         backdrop = android.animation.ValueAnimator.ofFloat(from,to);
-        backdrop.setDuration(duration);
+        backdrop.setDuration(Motion.time(duration));
         backdrop.addUpdateListener(a -> {
             // the sheet may have been taken off the screen between two frames of this
             try {

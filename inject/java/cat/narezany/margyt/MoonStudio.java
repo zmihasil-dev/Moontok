@@ -99,7 +99,7 @@ final class MoonStudio {
         group.addView(host.line());
         group.addView(host.moonGlassTint());
         group.addView(host.line());
-        group.addView(host.liveToggleRow("volume_up","Стеклянная громкость",MoonVolume.enabled(host),on->MoonVolume.enable(host,on)));
+        group.addView(host.liveToggleRow("volume_up","Прозрачная громкость",MoonVolume.enabled(host),on->MoonVolume.enable(host,on)));
         group.addView(host.volumePosition(dialog.getWindow()));
         group.addView(host.line());
         group.addView(host.actionRow("image","Лайк двойным тапом",MoonIcons.get(MoonIcons.DOUBLE_TAP)==null?"Обычное сердце":"Своя картинка",()->MoonHeart.choose(host,()->render(changed))));

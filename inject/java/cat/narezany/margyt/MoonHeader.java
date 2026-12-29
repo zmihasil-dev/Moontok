@@ -53,6 +53,12 @@ final class MoonHeader {
         float scale=avatar.getScaleX();
         float center=avatar.getLeft()+avatar.getPivotX()+(face.exactCenterX()-avatar.getPivotX())*scale;
         float dp=h.getResources().getDisplayMetrics().density;
+        if(mode==1 && h.getParent() instanceof ViewGroup){
+            // Balance the header itself, including its background and overlay.
+            ViewGroup parent=(ViewGroup)h.getParent();
+            float gap=parent.getWidth()-h.getWidth();
+            if(gap>=0 && gap<=96*dp)shift(h,gap*.5f-h.getX());
+        }
         float edge=face.width()*scale/2f+12*dp;
         float target=h.getWidth()*.5f;
         if(mode==0)target=Math.max(edge,avatar.getLeft()+avatar.getWidth()*.5f);

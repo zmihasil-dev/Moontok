@@ -45,7 +45,7 @@ final class Skin {
         return (text & 0x00FFFFFF) | 0x99000000;
     }
 
-    Skin forAwards(){
+    Skin forDialog(){
         if(!Design.glass())return this;
         boolean night=dark();
         return new Skin(night?0xff101010:0xfffafafa,night?0xff191919:0xfff4f4f4,
@@ -112,10 +112,10 @@ final class Skin {
     static Skin onPage(Context context, int page) {
         Skin kept = remembered(context);
         boolean dark = NavBar.bright(page) < .5f;
-        if (kept.dark() == dark) return kept;
+        if (kept.dark() == dark) return kept.forDialog();
         float d = context.getResources().getDisplayMetrics().density;
         return new Skin(page, NavBar.mix(page, dark ? 0xFFFFFFFF : 0xFF161823, .05f),
-                Md3.ink(page), Math.round(16 * d), Math.round(28 * d), false);
+                Md3.ink(page), Math.round(16 * d), Math.round(28 * d), false).forDialog();
     }
 
     void remember(Context context) {

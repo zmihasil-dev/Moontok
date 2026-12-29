@@ -287,7 +287,7 @@ public final class M3Switch extends View {
         float eased=position*position*(3f-2f*position);
         int off=lightSurface?0xFFE9E9EA:0xFF39393D;
         paint.setShader(null);paint.setStyle(Paint.Style.FILL);
-        paint.setColor(blend(off,Accent.colour(),eased));
+        paint.setColor(blend(off,customTrackOn!=0?customTrackOn:Accent.colour(),eased));
         box.set(0,0,w,h);
         canvas.drawRoundRect(box,h/2f,h/2f,paint);
         boolean active=isPressed()||dragging;
@@ -301,7 +301,8 @@ public final class M3Switch extends View {
         box.set(left,inset+compress,left+knob+stretch,inset+knob-compress);
         paint.setColor(0x26000000);
         box.offset(0,dp(1f));canvas.drawRoundRect(box,knob/2f,knob/2f,paint);box.offset(0,-dp(1f));
-        paint.setColor(Color.argb(Math.round(241-65*pressure),255,255,255));
+        int knobColour=customThumbOn==0?Color.WHITE:blend(Color.WHITE,customThumbOn,eased);
+        paint.setColor(withAlpha(knobColour,Math.round(241-65*pressure)));
         canvas.drawRoundRect(box,knob/2f,knob/2f,paint);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(1f,dp(.9f)));

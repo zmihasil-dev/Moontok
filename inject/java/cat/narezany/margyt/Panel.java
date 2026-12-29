@@ -112,7 +112,7 @@ final class Panel {
     }
 
     static Panel with(Context context, Skin skin, String title) {
-        return new Panel(context, skin, title);
+        return new Panel(context, skin.forDialog(), title);
     }
 
     Panel compact() {
@@ -543,10 +543,10 @@ final class Panel {
             if (window != null && !m3) {
                 WindowManager.LayoutParams params = window.getAttributes();
                 params.width = Math.min(dp(480),
-                        context.getResources().getDisplayMetrics().widthPixels - dp(24));
+                        context.getResources().getDisplayMetrics().widthPixels - dp(MoonExtras.on(MoonExtras.INSET)?56:24));
                 params.height = ViewGroup.LayoutParams.WRAP_CONTENT;
                 params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-                params.y = dp(12);
+                params.y = dp(MoonExtras.on(MoonExtras.INSET)?24:12);
                 window.setAttributes(params);
             }
 

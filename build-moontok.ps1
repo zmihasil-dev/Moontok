@@ -1,6 +1,7 @@
 param(
     [string]$Apk = "apk/tiktok.apk",
-    [string]$Jdk = $env:JAVA_HOME
+    [string]$Jdk = $env:JAVA_HOME,
+    [string]$OutputApk = "build/Moontok-1.0.15.apk"
 )
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
@@ -17,9 +18,9 @@ try {
     $env:JAVA_TOOL_OPTIONS = '-Dfile.encoding=UTF-8'
     $env:PYTHONUTF8 = '1'
     $python = if (Test-Path 'tools/python/python.exe') { 'tools/python/python.exe' } else { 'python' }
-    & $python -X utf8 -u -m margyt $Apk --work work/alpha -o build/Moontok-1.0.14.apk
+    & $python -X utf8 -u -m margyt $Apk --work work/alpha -o $OutputApk
     if ($LASTEXITCODE) { throw "Moontok build failed ($LASTEXITCODE)" }
-    Get-FileHash build/Moontok-1.0.14.apk
+    Get-FileHash -LiteralPath $OutputApk
 } finally {
     Pop-Location
 }

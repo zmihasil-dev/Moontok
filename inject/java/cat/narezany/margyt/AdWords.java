@@ -81,8 +81,8 @@ final class AdWords {
     }
     private static boolean flag(String key, boolean fallback) { SharedPreferences p = prefs(); return p == null ? fallback : p.getBoolean(key, fallback); }
     // always on: these have no switches of their own any more
-    static boolean hides() { return true; }
-    static boolean skips() { return true; }
+    static boolean hides() { return Feed.isEnabled(); }
+    static boolean skips() { return flag(SKIP,true); }
     static boolean marks() { return true; }
     /** Skip without saying so: never -- every skip shows its island with "Вернуть" (it had stopped showing at all). */
     static boolean quiet() { return false; }
