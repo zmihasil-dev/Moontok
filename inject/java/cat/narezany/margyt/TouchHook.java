@@ -31,11 +31,13 @@ final class TouchHook {
             hooked.put(window, Boolean.TRUE);
         }
         try {
+            final NavBar.FeedTouch feedTouch=new NavBar.FeedTouch();
             window.setCallback((Window.Callback) Proxy.newProxyInstance(base.getClass().getClassLoader(),
                     new Class<?>[]{Window.Callback.class}, (proxy, method, args) -> {
                         if (args != null && args.length == 1 && args[0] instanceof MotionEvent
                                 && method.getName().equals("dispatchTouchEvent")) {
                             try {
+                                if(feedTouch.dispatch(window.getDecorView(),(MotionEvent)args[0]))return true;
                                 MoonBurst.touch(activity,(MotionEvent)args[0]);
                                 if (MoonDock.touch(activity,base,(MotionEvent)args[0])) return true;
                                 if (MusicTab.touch(activity, (MotionEvent) args[0])) return true;

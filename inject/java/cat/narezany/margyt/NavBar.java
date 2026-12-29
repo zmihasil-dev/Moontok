@@ -325,6 +325,53 @@ final class NavBar {
         return null;
     }
 
+    // Claim a sequence only if DOWN landed on a real feed tab. A seek that
+    // starts above the pill must keep the entire sequence, even across the bar.
+    static final class FeedTouch {
+        private Capsule owner;
+        private ViewGroup host;
+        private Tab start;
+
+        private void clear(){
+            if(owner!=null&&owner.dragFrom==start)owner.cancelPress(host);
+            owner=null;host=null;start=null;
+        }
+
+        boolean dispatch(View root,android.view.MotionEvent event){
+            int action=event.getActionMasked();
+            if(action==android.view.MotionEvent.ACTION_DOWN){
+                clear();
+                if(!Design.glass()||!root.hasWindowFocus()||CommentStyle.anyOpen())return false;
+                Capsule current=shown(root);
+                if(current==null||!current.worn||!current.feed||current.awayTo>0f||current.away>.05f)return false;
+                View view=current.glassHost.get();
+                if(!(view instanceof ViewGroup)||!view.isShown()||view.getAlpha()<.5f)return false;
+                view.getLocationOnScreen(current.touchPosition);
+                float x=event.getRawX()-current.touchPosition[0],y=event.getRawY()-current.touchPosition[1];
+                if(!current.body.contains(x,y))return false;
+                float r=current.body.height()*.5f;
+                float cx=Math.max(current.body.left+r,Math.min(current.body.right-r,x));
+                float dx=x-cx,dy=y-current.body.centerY();
+                if(dx*dx+dy*dy>r*r)return false;
+                Tab tab=current.tabAt(x);
+                if(tab==null||tab.kind==CREATE||tab.kind==MUSIC||!tab.view.isEnabled()||!tab.view.isShown())return false;
+                host=(ViewGroup)view;owner=current;start=tab;
+            }
+            if(owner==null)return false;
+            try{
+                if(!host.isAttachedToWindow()||!host.isShown()||!owner.worn||!root.hasWindowFocus()
+                        ||!Design.glass()||start.view.getParent()!=host){
+                    if(owner.dragFrom==start)owner.cancelPress(host);
+                }else if(action==android.view.MotionEvent.ACTION_DOWN||owner.dragFrom==start){
+                    owner.gesture(start,host,event,true);
+                }
+                return true;
+            }finally{
+                if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)clear();
+            }
+        }
+    }
+
     static boolean home(View root) {
         ViewGroup bar = bar(root);
         if (bar == null || !bar.isShown()) return false;
@@ -874,8 +921,11 @@ final class NavBar {
         }
 
         private void hold(final Tab tab,final ViewGroup bar){
+            tab.view.setOnTouchListener((v,event)->gesture(tab,bar,event,false));
+        }
+
+        private boolean gesture(Tab tab,ViewGroup bar,android.view.MotionEvent event,boolean feedCapture){
             final int slop=android.view.ViewConfiguration.get(bar.getContext()).getScaledTouchSlop();
-            tab.view.setOnTouchListener((v,event)->{
                 if(!Design.glass()||tab.kind==CREATE)return false;
                 int action=event.getActionMasked();
                 if(action==android.view.MotionEvent.ACTION_DOWN){
@@ -885,7 +935,7 @@ final class NavBar {
                     dragDownX=event.getRawX()-touchPosition[0];
                     dragX=(tab.left+tab.right)*.5f;
                     bar.postDelayed(raise,80);
-                    if(!MusicTab.isTab(tab.view)&&(tab.view.isLongClickable()||tab.kind==HOME))
+                    if(!feedCapture&&!MusicTab.isTab(tab.view)&&(tab.view.isLongClickable()||tab.kind==HOME))
                         bar.postDelayed(longPress,android.view.ViewConfiguration.getLongPressTimeout());
                 }
                 if(tab!=dragFrom)return false;
@@ -913,7 +963,6 @@ final class NavBar {
                     if(choose)MusicTab.click(target.view);
                 }
                 return true;
-            });
         }
 
         private boolean settleDrop(){

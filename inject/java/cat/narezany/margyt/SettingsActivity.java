@@ -5002,10 +5002,21 @@ public class SettingsActivity extends Activity {
         close.setOnClickListener(v -> sky.dismiss());
         android.widget.FrameLayout.LayoutParams corner = new android.widget.FrameLayout.LayoutParams(dp(56), dp(56), Gravity.TOP | Gravity.END);
         frame.addView(close, corner);
+        TextView notice=new TextView(this);
+        notice.setText("Moontok — независимая версия @Mihasil_rbx\nОб авторе основы и лицензии  ↗");
+        notice.setTextColor(0xFFE2F2FF);
+        notice.setTextSize(15);
+        notice.setGravity(Gravity.CENTER);
+        notice.setPadding(dp(12),dp(10),dp(12),dp(10));
+        notice.setOnClickListener(v->baseNotice());
+        android.widget.FrameLayout.LayoutParams footer=new android.widget.FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);
+        frame.addView(notice,footer);
         frame.setOnApplyWindowInsetsListener((v, insets) -> {
             int top = insets.getSystemWindowInsetTop();
             corner.topMargin = top;
             close.setLayoutParams(corner);
+            footer.bottomMargin=insets.getSystemWindowInsetBottom();
+            notice.setLayoutParams(footer);
             space.setTopInset(top + dp(40));
             return insets;
         });
@@ -7794,18 +7805,20 @@ public class SettingsActivity extends Activity {
     private View moonShortcut(String glyph,String title,String hint,boolean main,Runnable action){
         LinearLayout tile=new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setMinimumHeight(dp(120));
+        tile.setContentDescription(title+" · "+hint);
         tile.setPadding(dp(14),dp(15),dp(12),dp(16));
         android.graphics.drawable.GradientDrawable surface=new android.graphics.drawable.GradientDrawable();
         surface.setCornerRadius(dp(24));surface.setColor(main?accentTonal():skin.card);
         tile.setBackground(surface);
         tile.addView(glyphView(SettingsGlyph.make(glyph,accentInk())),dp(28),dp(28));
         TextView name=label(title);
-        name.setTextSize(17);name.setTypeface(Typeface.DEFAULT_BOLD);
+        name.setPadding(0,0,0,0);name.setGravity(Gravity.CENTER_VERTICAL);name.setTextSize(17);name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         if(android.os.Build.VERSION.SDK_INT>=26)name.setAutoSizeTextTypeUniformWithConfiguration(11,17,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         tile.addView(name,new LinearLayout.LayoutParams(-1,dp(40)));
         TextView sub=detail(hint);
-        sub.setTextSize(13);sub.setTextColor(skin.muted());tile.addView(sub);
+        sub.setPadding(0,0,0,0);sub.setTextSize(13);sub.setTextColor(skin.muted());tile.addView(sub,new LinearLayout.LayoutParams(-1,-2));
         Motion.touch(tile);tile.setOnClickListener(v->action.run());
         return tile;
     }
@@ -7822,11 +7835,13 @@ public class SettingsActivity extends Activity {
     }
 
     private void moonPair(View first,View second){
-        LinearLayout pair=row();
+        LinearLayout pair=new LinearLayout(this);
+        pair.setOrientation(LinearLayout.HORIZONTAL);
+        pair.setBaselineAligned(false);
         pair.setPadding(edge(),dp(5),edge(),dp(5));
-        pair.addView(first,new LinearLayout.LayoutParams(0,-1,1));
+        pair.addView(first,new LinearLayout.LayoutParams(0,-2,1));
         pair.addView(new View(this),dp(10),1);
-        pair.addView(second,new LinearLayout.LayoutParams(0,-1,1));
+        pair.addView(second,new LinearLayout.LayoutParams(0,-2,1));
         column.addView(pair);
     }
 
@@ -7915,7 +7930,7 @@ public class SettingsActivity extends Activity {
         LinearLayout support=card();
         support.addView(actionRow("star","Поддержать Moontok",MoonCatalog.PRICE+" · @milerne",this::supportMoon));
         support.addView(line());
-        support.addView(actionRow("info","Основа · MargyT от @narezany","Moontok изменён @Mihasil_rbx и выпущен независимо от автора основы.",this::baseNotice));
+        support.addView(actionRow("favorite_border",Text.THANKS,"Авторы и лицензия",this::showThanks));
         column.addView(wrap(support));
         column.addView(anchors[2]=header("Быстрые настройки"));
         LinearLayout quick=card();
@@ -7950,8 +7965,7 @@ public class SettingsActivity extends Activity {
                 section.addView(actionRow("telegram_plane","Канал Moontok","@Moontokmod",()->open(CHANNEL)));
                 section.addView(line());
                 section.addView(actionRow("public","Исходники","GitHub · zmihasil-dev",()->open("https://github.com/zmihasil-dev/Moontok")));
-                section.addView(line());
-                section.addView(actionRow("favorite_border",Text.THANKS,null,this::showThanks));
+
             }
             column.addView(wrap(section));
         }
