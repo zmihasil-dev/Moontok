@@ -1,8 +1,33 @@
-# Moontok
+<div align="center">
 
-[Последний опубликованный выпуск для Android](https://github.com/zmihasil-dev/Moontok/releases/latest) · [Канал Moontok](https://t.me/Moontokmod) · [Выпуски на GitHub](https://github.com/zmihasil-dev/Moontok/releases)
+<img src="assets/moontok/guide-banner.png" width="100%" alt="Moontok — мод TikTok для Android с Ирбисом" />
 
-В разделе Releases откройте Assets и выберите файл с расширением APK. Архивы Source code содержат исходный код. Первый релиз сохраняет отладочную подпись предыдущих версий. Перед установкой сохраните черновики.
+**Настройте TikTok под себя в MoonStudio.**<br>
+Рисуйте кнопки ленты, меняйте оформление профиля и делитесь палитрами с друзьями.
+
+<p>
+  <a href="https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.14/Moontok-1.0.14.apk"><img src="assets/moontok/guide-apk.png" width="152" alt="Скачать APK" /></a>
+  <a href="https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.14"><img src="assets/moontok/guide-app.png" width="160" alt="Версия 1.0.14" /></a>
+  <a href="#сборка"><img src="assets/moontok/guide-base.png" width="155" alt="TikTok 47.9.3" /></a>
+</p>
+
+<p>
+  <a href="https://github.com/zmihasil-dev/Moon-Patcher/releases"><img src="assets/moontok/guide-patch.png" width="262" alt="Обновления через Moon Patcher" /></a>
+  <a href="https://t.me/Moontokmod"><img src="assets/moontok/guide-tg.png" width="233" alt="Канал Moontokmod" /></a>
+</p>
+
+<p>
+  <a href="#сборка"><img src="assets/moontok/guide-build.png" width="146" alt="Как собрать Moontok" /></a>
+  <a href="LICENSE"><img src="assets/moontok/guide-lic.png" width="195" alt="Лицензия GPL-3.0" /></a>
+</p>
+
+[Все выпуски](https://github.com/zmihasil-dev/Moontok/releases) · [Условия использования](ADDITIONAL-TERMS.md)
+
+</div>
+
+---
+
+**Установка.** Скачайте APK по кнопке выше и откройте его на Android. Перед обновлением сохраните черновики. Если пользуетесь Moon Patcher, включите «Предварительные версии».
 
 Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, палитрами и набором лунных иконок. Это самостоятельная модификация [MargyT](https://git.narez.xyz/narezany/MargyT) от @narezany. Автор основы не выпускает эту версию.
 
@@ -104,19 +129,6 @@ Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, �
 
 ---
 
-<div align="center">
-
-<img src="icons/launcher/moon0arctic.png" width="82" alt="Moontok" />
-
-### Moontok · Ирбис
-
-[![Moontok 1.0.14](https://img.shields.io/badge/Moontok-1.0.14-88E9D7?style=for-the-badge)](https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.14)
-[![TikTok 47.9.3](https://img.shields.io/badge/TikTok-47.9.3-E6F1F4?style=for-the-badge)](#moontok)
-[![Скачать APK](https://img.shields.io/badge/Android-APK-88E9D7?style=for-the-badge)](https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.14/Moontok-1.0.14.apk)
-
-[![Moon Patcher](https://img.shields.io/badge/Moon-Patcher-88E9D7?style=for-the-badge)](https://github.com/zmihasil-dev/Moon-Patcher/releases)
-[![Канал Moontok](https://img.shields.io/badge/Telegram-Moontokmod-9DD9FF?style=for-the-badge)](https://t.me/Moontokmod)
-
-[Исходники](https://github.com/zmihasil-dev/Moontok/tree/v1.0.14) · [Все выпуски](https://github.com/zmihasil-dev/Moontok/releases) · [GPL-3.0](LICENSE) · [Условия](ADDITIONAL-TERMS.md)
-
-</div>
+<p align="center">
+  <a href="https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.14/Moontok-1.0.14.apk">Скачать APK</a> · <a href="https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.14">Версия 1.0.14</a> · <a href="https://github.com/zmihasil-dev/Moon-Patcher/releases">Moon Patcher</a> · <a href="https://t.me/Moontokmod">Telegram</a> · <a href="#сборка">Сборка</a>
+</p>
