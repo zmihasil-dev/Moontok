@@ -21,6 +21,8 @@ final class MoonCatalog {
         return places==null?Collections.emptyMap():places;
     }
     private long revision;
+    private int itemCount;
+    private final Map<String,String> sources=new HashMap<>();
     static final int SUPPORT=41;
     static final String PRICE="Значок «Поддержавший» за 100 звёзд Telegram";
     private MoonCatalog(){
@@ -45,13 +47,17 @@ final class MoonCatalog {
         MoonCatalog next=new MoonCatalog();
         next.revision=json.getLong("revision");
         JSONArray items=json.getJSONArray("items");
-        if(json.getInt("version")!=2||next.revision<current.revision||items.length()<current.images.size()||items.length()>40)throw new JSONException("version");
+        if(json.getInt("version")!=2||next.revision<current.revision||items.length()<current.itemCount||items.length()>40)throw new JSONException("version");
+        next.itemCount=items.length();
         for(int i=0;i<items.length();i++){
             JSONObject d=items.getJSONObject(i);
             int slot=d.getInt("slot");
             String path="moon:x"+slot, title=d.getString("title"), note=d.getString("description"), image=d.getString("image");
             if(slot!=i+1||title.length()>42||note.length()>220||!image.startsWith("data:image/webp;base64,")||image.length()>22000)throw new JSONException("item");
-            Bitmap bitmap=current.images.get(path);
+            // Retired IDs remain in signed catalogs for older clients.
+            if(d.optBoolean("removed",false)||title.trim().isEmpty())continue;
+            next.sources.put(path,image);
+            Bitmap bitmap=image.equals(current.sources.get(path))?current.images.get(path):null;
             if(bitmap==null){
                 byte[] raw=Base64.decode(image.substring(image.indexOf(',')+1),Base64.DEFAULT);
                 BitmapFactory.Options opts=new BitmapFactory.Options();
@@ -74,7 +80,7 @@ final class MoonCatalog {
             for(int k=0;k<values.length();k++){
                 int slot=values.getInt(k);
                 if(slot<1||slot>items.length()||slots.contains(slot))throw new JSONException("slot");
-                slots.add(slot);
+                if(next.badges[slot]!=null||next.frames[slot]!=null)slots.add(slot);
             }
             next.awards.put(row.getString(0)+"."+row.getLong(1),slots);
         }

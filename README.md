@@ -6,8 +6,8 @@
 Рисуйте кнопки ленты, меняйте оформление профиля и делитесь палитрами с друзьями.
 
 <p>
-  <a href="https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.15/Moontok-1.0.15.apk"><img src="assets/moontok/guide-apk-73a3494472.png" width="152" alt="Скачать APK" /></a>
-  <a href="https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.15"><img src="https://img.shields.io/badge/Версия-1.0.15-c5a4ff?style=for-the-badge" width="160" alt="Версия 1.0.15" /></a>
+  <a href="https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.16/Moontok-1.0.16.apk"><img src="assets/moontok/guide-apk-73a3494472.png" width="152" alt="Скачать APK" /></a>
+  <a href="https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.16"><img src="https://img.shields.io/badge/Версия-1.0.16-c5a4ff?style=for-the-badge" width="160" alt="Версия 1.0.16" /></a>
   <a href="#сборка"><img src="assets/moontok/guide-base-be91e25453.png" width="155" alt="TikTok 47.9.3" /></a>
 </p>
 
@@ -30,6 +30,14 @@
 **Установка.** Скачайте APK по кнопке выше и откройте его на Android. Перед обновлением сохраните черновики. Если пользуетесь Moon Patcher, включите «Предварительные версии».
 
 Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, палитрами и набором лунных иконок. Это самостоятельная модификация [MargyT](https://git.narez.xyz/narezany/MargyT) от @narezany. Автор основы не выпускает эту версию.
+
+## 1.0.16 · Предварительный выпуск
+
+В «Профиль → Награды → Значки» можно отключить значки MargyT отдельно от наград Moontok.
+
+[Скачать Moontok 1.0.16 для Android](https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.16/Moontok-1.0.16.apk)
+
+На странице звука можно заблокировать его для ленты. Список для разблокировки находится в «Лента и видео». Удалённые значки больше не оставляют пустых строк. Обновлены четыре значка и логотип в настройках. Числа в профиле выровнены по центру над подписями.
 
 ## 1.0.15 · Предварительный выпуск
 
@@ -126,7 +134,7 @@ Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, �
 
 ## Сборка
 
-Нужны JDK 17, Python 3.12 с Pillow 11.3.0 и универсальный APK TikTok 47.9.3. Исходный APK и ключи в репозиторий не входят. Положите файл в apk/tiktok.apk. В Windows задайте JAVA_HOME и запустите build-moontok.ps1 из PowerShell. Зависимости Java скачиваются при первом запуске. Для сборки без PowerShell установите MARGYT_NO_PARTY=1 и выполните `python -m margyt apk/tiktok.apk -o build/Moontok-1.0.15.apk`. Нативные ART-хуки и праздничная игра в эту версию не включены.
+Нужны JDK 17, Python 3.12 с Pillow 11.3.0 и универсальный APK TikTok 47.9.3. Исходный APK и ключи в репозиторий не входят. Положите файл в apk/tiktok.apk. В Windows задайте JAVA_HOME и запустите build-moontok.ps1 из PowerShell. Зависимости Java скачиваются при первом запуске. Для сборки без PowerShell установите MARGYT_NO_PARTY=1 и выполните `python -m margyt apk/tiktok.apk -o build/Moontok-1.0.16.apk`. Нативные ART-хуки и праздничная игра в эту версию не включены.
 
 [Проверка](MOONTOK.md) · [Лицензия GPL-3.0](LICENSE) · [Дополнительные условия](ADDITIONAL-TERMS.md)
 
@@ -134,5 +142,5 @@ Android-мод от Mihasil (@Mihasil_rbx) с редактором MoonStudio, �
 ---
 
 <p align="center">
-  <a href="https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.15/Moontok-1.0.15.apk">Скачать APK</a> · <a href="https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.15">Версия 1.0.15</a> · <a href="https://github.com/zmihasil-dev/Moon-Patcher/releases">Moon Patcher</a> · <a href="https://t.me/Moontokmod">Telegram</a> · <a href="#сборка">Сборка</a>
+  <a href="https://github.com/zmihasil-dev/Moontok/releases/download/v1.0.16/Moontok-1.0.16.apk">Скачать APK</a> · <a href="https://github.com/zmihasil-dev/Moontok/releases/tag/v1.0.16">Версия 1.0.16</a> · <a href="https://github.com/zmihasil-dev/Moon-Patcher/releases">Moon Patcher</a> · <a href="https://t.me/Moontokmod">Telegram</a> · <a href="#сборка">Сборка</a>
 </p>

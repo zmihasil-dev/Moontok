@@ -85,6 +85,21 @@ async function test(){
  assert.equal($('save').disabled,false);
  console.log('OK: all builtin badges and frames survive old server, recovery OK');
  console.log('OK: admin UI, filtered badges, numeric UID, extending, batch and status filters');
+ const design={kind:'badge',title:'Тест',description:'Награда',image:'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=='};
+ await loadDesigns(design);
+ await loadDesigns({...design,kind:'frame'});
+ assert.equal($('ownBadges').children.length,1);
+ const remove=$('ownBadges').children[0].children[2];
+ assert.equal(remove.disabled,false);
+ globalThis.window={confirm:()=>false};
+ await remove.onclick();
+ assert.equal((await api('/designs')).length,2);
+ window.confirm=()=>true;
+ await remove.onclick();
+ assert.equal($('ownBadges').children.length,0);
+ assert.equal((await api('/designs'))[0].kind,'frame');
+ assert.match($('deleteStatus').textContent,/удалён/);
+ console.log('OK: delete confirmation and cancellation, frame protected');
 }
 await (async()=>{
  const {service}=await import('./server.mjs');

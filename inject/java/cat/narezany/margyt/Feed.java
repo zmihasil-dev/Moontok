@@ -142,14 +142,16 @@ public final class Feed {
     /** Native getter/ingress hook: does not run plugins or other feed preferences twice. */
     public static List withoutAds(List items){
         boolean ads=isEnabled(),words=AdWords.hides();
-        if(items==null || !(ads||words))return items;
+        SharedPreferences sounds=MoonSounds.active();
+        if(items==null || !(ads||words||sounds!=null))return items;
         ArrayList kept=null;
         for(int i=0;i<items.size();i++){
             Object item=items.get(i);
             Object post=item instanceof Aweme?item:NativeRead.get(item,"getAweme");
             boolean card=!(item instanceof Aweme) && (NativeRead.get(item,"getPreciseAd")!=null || NativeRead.get(item,"getAiAdCard")!=null);
             // TikTok's own ads, and advertising it does not call one (casinos, drops: AdWords)
-            if((ads&&(advert(post) || card)) || (words&&!(post instanceof Aweme&&mine((Aweme)post))&&AdWords.hidesPost(post))){if(kept==null){kept=new ArrayList(items.size());kept.addAll(items.subList(0,i));}}
+            if((ads&&(advert(post) || card)) || (words&&!(post instanceof Aweme&&mine((Aweme)post))&&AdWords.hidesPost(post))
+                    || (MoonSounds.blocks(sounds,post)&&post instanceof Aweme&&!mine((Aweme)post))){if(kept==null){kept=new ArrayList(items.size());kept.addAll(items.subList(0,i));}}
             else if(kept!=null)kept.add(item);
         }
         return kept==null?items:kept;
@@ -217,7 +219,8 @@ public final class Feed {
         boolean suggestions=options!=null && options.getBoolean(KEY_SUGGESTIONS,false);
         boolean authors=!FeedBlacklist.items().isEmpty() || !FeedBlacklist.cards().isEmpty();
         // a hashtag somebody blocked is a reason to look at the page too
-        boolean others=!Tags.all().isEmpty();
+        SharedPreferences sounds=MoonSounds.active();
+        boolean others=sounds!=null||!Tags.all().isEmpty();
         boolean dated=FeedDates.active();
         boolean ai=options!=null&&options.getBoolean(KEY_AI,false);
         if (!ai && !ads && !live && !photos && !stories && !suggestions && !authors && !others && !dated) {
@@ -231,6 +234,7 @@ public final class Feed {
                         || (suggestions && suggestion(item))
                         || (authors && FeedBlacklist.hides(item))
                         || (ai && !mine((Aweme)item) && VideoStats.generated(item))
+                        || (MoonSounds.blocks(sounds,item)&&!mine((Aweme)item))
                         || (dated && outOfDates((Aweme)item)));
                 if(extra || unwanted(item,ads,live,photos)) {
                     if(kept==null){kept=new ArrayList(items.size());kept.addAll(items.subList(0,index));}

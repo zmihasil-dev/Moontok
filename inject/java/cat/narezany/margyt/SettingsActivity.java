@@ -1029,6 +1029,16 @@ public class SettingsActivity extends Activity {
         column.addView(fontsCard());
 
         column.addView(section(Text.BADGES));
+        LinearLayout badgeVisibility=card();
+        badgeVisibility.addView(toggleRow("verified","Показывать значки",Badges.isEnabled(),on->{
+            Badges.setEnabled(on);rebuild();
+        }));
+        badgeVisibility.addView(line());
+        badgeVisibility.addView(toggleRow("visibility_off","Значки MargyT",Badges.showBase(),on->{
+            Badges.showBase(on);rebuild();
+        }));
+        badgeVisibility.addView(quiet("Отключи значки MargyT, чтобы оставить только Moontok. Выбор действует на этом устройстве."));
+        column.addView(wrap(badgeVisibility));
         column.addView(collectionTabs(false));
         MoonGrant currentGrant=MoonId.lookup(Account.liveId());
         java.util.List<Badges.Badge> ordered=Badges.forPlacement(currentGrant);
@@ -1036,14 +1046,10 @@ public class SettingsActivity extends Activity {
         if (!badgesBase) {
             column.addView(wrap(moonCollection(false)));
         }
-        else {
+        else if(Badges.showBase()) {
             LinearLayout badges = card();
             final SettingsPictures.Badged badged = new SettingsPictures.Badged(this, skin, Badges.isEnabled());
             badges.addView(badged);
-            badges.addView(toggleRow("favorite_border", Text.BADGES_ON, Badges.isEnabled(), on -> {
-                Badges.setEnabled(on);
-                badged.set(on);
-            }));
             badges.addView(line());
             badges.addView(mineHead());
             if (mineOpen) badges.addView(appear(mineRows()));
@@ -1053,7 +1059,7 @@ public class SettingsActivity extends Activity {
                 badges.addView(actionRow("fingerprint", Text.ADMIN_DEVICES, null, () -> AdminPanel.devices(this)));
             }
             column.addView(wrap(badges));
-        }
+        } else column.addView(wrap(quiet("Значки MargyT скрыты. Включи их выше, чтобы открыть коллекцию.")));
 
         column.addView(section(Text.ACCOUNT));
         LinearLayout account = card();
@@ -2565,7 +2571,9 @@ public class SettingsActivity extends Activity {
                 if (frames) framesBase = base; else badgesBase = base;
                 rebuild();
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,dp(46),1f);
+            tab.setMinimumHeight(dp(46));
+            tab.setSingleLine(false);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,ViewGroup.LayoutParams.WRAP_CONTENT,1f);
             lp.setMargins(dp(3),0,dp(3),0);
             row.addView(tab,lp);
         }
@@ -2622,6 +2630,8 @@ public class SettingsActivity extends Activity {
         for(Badges.Badge item:items)if(Integer.valueOf(0).equals(positions.get(Badges.placeId(item))))hidden.add(Badges.placeId(item));
         Runnable save=()->{
             java.util.Map<String,Integer> next=new java.util.HashMap<>();
+            if(!Badges.showBase())for(java.util.Map.Entry<String,Integer> pos:local.entrySet())
+                if(pos.getKey().startsWith("base:"))next.put(pos.getKey(),pos.getValue());
             int number=0;
             for(Badges.Badge item:items){
                 boolean visible=!hidden.contains(Badges.placeId(item));
@@ -2702,6 +2712,7 @@ public class SettingsActivity extends Activity {
         for(int slot=1;slot<MoonSpecial.END;slot++){
             if(frames?catalog.frames[slot]==null:catalog.badges[slot]==null)continue;
             String name=frames?catalog.frames[slot].title:catalog.badges[slot].title;
+            if(name==null||name.trim().isEmpty())continue;
             String note=frames?catalog.frames[slot].text:catalog.badges[slot].text;
             boolean held=catalog.held(grant).contains(slot);
             boolean supporter=slot==MoonCatalog.SUPPORT;
@@ -2714,7 +2725,11 @@ public class SettingsActivity extends Activity {
             LinearLayout words=new LinearLayout(this);
             words.setOrientation(LinearLayout.VERTICAL);
             words.setPadding(dp(12),0,0,0);
-            words.addView(label(name));
+            TextView caption=label(name);
+            caption.setSingleLine(false);
+            caption.setMaxLines(4);
+            caption.setTextColor(skin.text);
+            words.addView(caption,new LinearLayout.LayoutParams(-1,-2));
             words.addView(detail(held?"Активно · Подробнее":supporter?"100 звёзд Telegram · @milerne":"Подробнее"));
             item.addView(words,grow());
             item.addView(away());
@@ -7783,7 +7798,8 @@ public class SettingsActivity extends Activity {
         name.setTextColor(ink);name.setTypeface(Typeface.DEFAULT_BOLD);
         name.setTextSize(16);name.setSingleLine(false);name.setMaxLines(2);
         if(android.os.Build.VERSION.SDK_INT>=26)name.setAutoSizeTextTypeUniformWithConfiguration(11,16,1,TypedValue.COMPLEX_UNIT_SP);
-        tile.addView(name,new LinearLayout.LayoutParams(-1,dp(56)));
+        name.setMinimumHeight(dp(56));
+        tile.addView(name,new LinearLayout.LayoutParams(-1,-2));
         tile.setContentDescription(title);tile.setOnClickListener(v->action.run());Motion.touch(tile);
         return tile;
     }
@@ -7840,6 +7856,8 @@ public class SettingsActivity extends Activity {
     private void moonFeedMenu(){
         column.addView(header("Чистая лента"));
         LinearLayout controls=card();
+        controls.addView(actionRow("music_note","Заблокированные звуки","Посмотреть список и разблокировать",()->MoonSounds.manage(this)));
+        controls.addView(line());
         controls.addView(liveToggleRow("block","Убирать рекламу",Feed.isEnabled(),Feed::setEnabled));
         controls.addView(line());
         controls.addView(liveToggleRow("image","Скруглённые карточки видео",Corners.isEnabled(),Corners::setEnabled));

@@ -659,7 +659,7 @@ class Build:
         # the anti-burn eye: two small transparent PNGs, drawn as they are
         for eye in ("burn_eye_open.png", "burn_eye_closed.png"):
             entries.append(("assets/margyt/" + eye, os.path.join(asset_root, eye)))
-        for image in ("irbis.png", "irbis.jpg"):
+        for image in ("irbis.png", "irbis.jpg", "full.png"):
             entries.append(("assets/moontok/" + image, os.path.join(asset_root, "moontok", image)))
         # the default font (Nunito, rounded, with Cyrillic) and the chalk hand of the thanks page (Caveat),
         # both from Google Fonts under the OFL, which travels with them

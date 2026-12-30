@@ -179,16 +179,20 @@ final class TikMusic {
     static String musicIdOf(android.app.Activity activity) {
         android.content.Intent intent = activity.getIntent();
         if (intent == null) return null;
-        for (String key : new String[]{"id", "music_id", "partnerMusicId"}) {
-            String value = intent.getStringExtra(key);
-            if (value != null && value.matches("[0-9]{5,25}")) return value;
-        }
-        android.os.Bundle extras = intent.getExtras();
-        if (extras == null) return null;
-        for (String key : extras.keySet()) {
-            Object value = extras.get(key);
-            if (value != null && key.toLowerCase(java.util.Locale.ROOT).contains("id") && String.valueOf(value).matches("[0-9]{15,25}")) return String.valueOf(value);
-        }
+        try {
+            android.os.Bundle extras=intent.getExtras();
+            if(extras!=null)for(String key:new String[]{"music_id","musicId","musicID","id","partnerMusicId"}){
+                String id=MoonSounds.valid(extras.get(key));
+                if(id!=null)return id;
+            }
+            android.net.Uri uri=intent.getData();
+            if(uri!=null&&uri.isHierarchical()){
+                String id=MoonSounds.valid(uri.getQueryParameter("music_id"));
+                if(id!=null)return id;
+                String path=uri.getLastPathSegment();
+                if(path!=null)return MoonSounds.valid(path.substring(path.lastIndexOf('-')+1));
+            }
+        } catch(RuntimeException ignored) {}
         return null;
     }
 }

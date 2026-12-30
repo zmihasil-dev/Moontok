@@ -29,16 +29,38 @@ final class MusicDetail {
         if (activity.isFinishing() || activity.isDestroyed()) return;
         View root = activity.getWindow().getDecorView();
         View had = root.findViewWithTag(TAG);
-        if (had != null) return;
+        if (had != null) {
+            if(id.equals(had.getTag(0x7e0c0a21))){
+                if(had instanceof Controls)((Controls)had).block.setText(MoonSounds.label(activity,id));
+                else if(had instanceof TextView)((TextView)had).setText(MoonSounds.label(activity,id));
+                return;
+            }
+            if(had.getParent() instanceof ViewGroup)((ViewGroup)had.getParent()).removeView(had);
+        }
         View save = anchor(root);
-        if (save == null || !(save.getParent() instanceof ViewGroup)) {
+        if (save == null || !(save.getParent() instanceof LinearLayout)
+                || ((LinearLayout)save.getParent()).getOrientation()!=LinearLayout.VERTICAL) {
             if (attempt < 12) root.postDelayed(() -> place(activity, id, attempt + 1), 400);
+            else {
+                View content=activity.findViewById(android.R.id.content);
+                if(!(content instanceof android.widget.FrameLayout))return;
+                TextView button=TuneViews.pill(activity,MoonSounds.label(activity,id),"block",0xffffffff,0xef28282d,
+                    v->MoonSounds.confirm(activity,id,null,()->((TextView)v).setText(MoonSounds.label(activity,id))));
+                button.setTag(TAG);
+                button.setSingleLine(false);
+                button.setMaxLines(2);
+                button.setTag(0x7e0c0a21,id);
+                android.widget.FrameLayout.LayoutParams lp=new android.widget.FrameLayout.LayoutParams(-2,-2,Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);
+                lp.bottomMargin=TuneParts.dp(activity,106);
+                ((ViewGroup)content).addView(button,lp);
+            }
             return;
         }
         ViewGroup column = (ViewGroup) save.getParent();
         Skin skin = Skin.onPage(activity, Md3.behind(save));
-        final Controls controls = new Controls(activity, skin);
+        final Controls controls = new Controls(activity, skin,id);
         controls.setTag(TAG);
+        controls.setTag(0x7e0c0a21,id);
         ViewGroup.MarginLayoutParams where = column instanceof LinearLayout
                 ? new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 : new ViewGroup.MarginLayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -60,12 +82,12 @@ final class MusicDetail {
         private final Activity activity;
         private final TuneParts.Wave wave;
         private final TuneParts.Button back10, play, ahead10;
-        private final TextView like, profile;
+        private final TextView like, profile, block;
         private final int ink, primary, onPrimary, tonal, onTonal, soft;
         private Tune tune;
         private boolean broken;
 
-        Controls(Activity activity, Skin skin) {
+        Controls(Activity activity, Skin skin,String id) {
             super(activity);
             this.activity = activity;
             setOrientation(VERTICAL);
@@ -144,6 +166,13 @@ final class MusicDetail {
             LayoutParams buttonsAt = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
             buttonsAt.topMargin = 10 * d;
             addView(buttons, buttonsAt);
+            block=TuneViews.pill(activity,MoonSounds.label(activity,id),"block",onTonal,tonal,
+                v->MoonSounds.confirm(activity,id,tune==null?null:tune.title,()->((TextView)v).setText(MoonSounds.label(activity,id))));
+            LayoutParams blockAt=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+            block.setSingleLine(false);
+            block.setMaxLines(2);
+            blockAt.topMargin=8*d;
+            addView(block,blockAt);
             fill();
         }
 

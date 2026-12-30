@@ -347,7 +347,11 @@ public final class SettingsRow implements Application.ActivityLifecycleCallbacks
         row.setBackground(background);
 
         ImageView glyph = new ImageView(activity);
-        Bitmap emblem = Launcher.preview(Launcher.DEFAULT);
+        Bitmap emblem = null;
+        try (java.io.InputStream stream=activity.getAssets().open("moontok/full.png")) {
+            emblem=android.graphics.BitmapFactory.decodeStream(stream);
+        } catch (java.io.IOException ignored) {}
+        if(emblem==null)emblem=Launcher.preview(Launcher.DEFAULT);
         if (emblem != null) glyph.setImageBitmap(emblem);
         glyph.setScaleType(ImageView.ScaleType.FIT_CENTER);
         GradientDrawable circle = new GradientDrawable();
@@ -356,7 +360,7 @@ public final class SettingsRow implements Application.ActivityLifecycleCallbacks
         glyph.setBackground(circle);
         glyph.setClipToOutline(true);
         glyph.setContentDescription("Moontok");
-        row.addView(glyph, new LinearLayout.LayoutParams(dp(activity, 24), dp(activity, 24)));
+        row.addView(glyph, new LinearLayout.LayoutParams(dp(activity, 32), dp(activity, 32)));
 
         TextView title = new TextView(activity);
         title.setText(Text.ROW);

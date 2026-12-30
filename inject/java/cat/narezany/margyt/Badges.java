@@ -75,6 +75,21 @@ public final class Badges {
 public static final String KEY = "badges_on";
 
     private static volatile Boolean cached;
+    private static volatile Boolean baseVisible;
+    static boolean showBase(){
+        Boolean value=baseVisible;
+        if(value!=null)return value;
+        android.content.Context c=Margy.context();
+        if(c==null)return true;
+        baseVisible=c.getSharedPreferences(Margy.PREFS,0).getBoolean("moon.base.visible",true);
+        return baseVisible;
+    }
+    static void showBase(boolean value){
+        android.content.Context c=Margy.context();
+        if(c==null)return;
+        c.getSharedPreferences(Margy.PREFS,0).edit().putBoolean("moon.base.visible",value).apply();
+        baseVisible=value;
+    }
 
     public static boolean isEnabled() {
         Boolean known = cached;
@@ -209,7 +224,7 @@ public static final String KEY = "badges_on";
     }
 
     public static Badge[] of(String uid) {
-        Badge[] base=original(uid);
+        Badge[] base=showBase()?original(uid):null;
         MoonGrant grant=MoonId.lookup(uid);
         boolean own=uid!=null&&!uid.isEmpty()&&uid.equals(Account.liveId());
         if(grant==null&&(!own||base==null))return base;
@@ -276,7 +291,7 @@ public static final String KEY = "badges_on";
         java.util.List<Badge> result=new java.util.ArrayList<>();
         Badge[] visible=of(Account.liveId());
         if(visible!=null)java.util.Collections.addAll(result,visible);
-        Badge[] base=original(Account.liveId());
+        Badge[] base=showBase()?original(Account.liveId()):null;
         if(base!=null)for(Badge item:base)if(!result.contains(item))result.add(item);
         if(g==null)return result;
         for(int i=0;i<3;i++)if((g.badges&(1<<i))!=0&&!result.contains(MoonId.MARKS[i]))result.add(MoonId.MARKS[i]);
@@ -354,7 +369,7 @@ public static final String KEY = "badges_on";
         int at = c - FIRST;
         if(at>CATALOG_OFFSET&&at<MOST)return MoonCatalog.current.badges[at-CATALOG_OFFSET];
         if(at>=64&&at<67)return MoonId.MARKS[at-64];
-        return at >= 0 && at < list.length ? list[at] : null;
+        return showBase() && at >= 0 && at < list.length ? list[at] : null;
     }
 
     // ------------------------------------------------------------- keeping up

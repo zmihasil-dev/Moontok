@@ -3,6 +3,9 @@
 <main><div class="top"><div><small>MOON ID</small><h1>Управление наградами</h1></div><div><p id="syncState" role="status">Загрузка каталога…</p><button id="sync">Синхронизировать</button></div></div>
 <section id="warning" hidden><div id="problem" role="alert"></div><button id="retry">Обновить страницу</button></section>
 <nav id="stats" aria-label="Фильтры получателей"></nav>
+<details class="creator"><summary>Мои значки</summary>
+<p>Здесь можно удалить свой значок сразу у всех. Чтобы снять его у одного человека, измени его награды ниже.</p>
+<div id="ownBadges"></div><p id="deleteStatus" role="status"></p></details>
 <details class="creator"><summary>Создать значок или рамку</summary>
 <div class="editor"><div><div class="choices"><button id="badgeType" aria-pressed="true">Значок</button><button id="frameType" aria-pressed="false">Рамка</button></div>
 <label>Название<input id="name" maxlength="42" placeholder="Например, Лунный патрон"></label>

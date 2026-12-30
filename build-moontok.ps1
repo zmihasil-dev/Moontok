@@ -1,7 +1,7 @@
 param(
     [string]$Apk = "apk/tiktok.apk",
     [string]$Jdk = $env:JAVA_HOME,
-    [string]$OutputApk = "build/Moontok-1.0.15.apk"
+    [string]$OutputApk = "build/Moontok-1.0.16.apk"
 )
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot

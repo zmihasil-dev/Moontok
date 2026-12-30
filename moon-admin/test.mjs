@@ -127,6 +127,37 @@ await publish(reopened.list(),remote,reopened.catalog(reopened.list()));
 assert.equal(changes,4);
 assert.deepEqual(JSON.parse(reopened.catalog(reopened.list()).split('\n')[1]).awards,[]);
 reopened.db.close();
+const owner=service(customDir,false,(rows,_,extra)=>publish(rows,remote,extra));
+const address=await start(owner.admin);
+try{
+ owner.update({...issue,rev:2,hours:48,b:1,places:[['moon_custom1',2],['moon_badge0',1]]});
+ const prior=owner.list()[0];
+ owner.update({...issue,id:'123456789',custom:[1]});
+ const remove=(slot,count=2,token=owner.token)=>fetch(address+'/remove-badge',{method:'POST',
+  headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({slot,count,title:design.title})});
+ assert.equal((await remove(1,2,'wrong')).status,403);
+ for(const slot of [2,41,42])assert.equal((await remove(slot)).status,400);
+ assert.equal((await remove(1,0)).status,400);
+ assert.equal(owner.designs().length,2);
+ const response=await remove(1);
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('X-Moon-Sync'),null);
+ const updated=await response.json(),kept=updated.find(r=>r.id===prior.id);
+ assert.deepEqual(kept.custom,[2]);assert.equal(kept.expires,prior.expires);
+ assert.deepEqual(kept.places,[['moon_badge0',1]]);assert.equal(kept.b,1);
+ assert.deepEqual(updated.find(r=>r.id!==prior.id).custom,[]);
+ assert.equal((await remove(1,0)).status,400);
+ assert.deepEqual(owner.designs().map(d=>d.slot),[2]);
+ const published=JSON.parse(Buffer.from(files.get('v2').content,'base64').toString().split('\n')[1]);
+ assert.equal(published.items[0].removed,true);assert.equal(published.items[1].kind,'frame');
+ assert.deepEqual(published.awards.map(row=>row[2]),[[2]]);
+ const history=await fetch(address+'/history',{method:'POST',headers:{Authorization:'Bearer '+owner.token,'Content-Type':'application/json'},body:JSON.stringify({id:issue.id})});
+ assert((await history.json()).every(r=>!r.custom.includes(1)));
+ owner.create({...design,title:'Новая луна'});
+ assert.deepEqual(owner.designs().map(d=>d.slot),[2,3]);
+ await publish(owner.list(),remote,owner.catalog(owner.list()));
+ console.log('OK: custom badge deletion, history, expiry, layouts, signed sync');
+}finally{owner.admin.close();owner.db.close()}
 console.log('OK: custom designs, UID, signed feed, publication, restart, revoke');
 }
 

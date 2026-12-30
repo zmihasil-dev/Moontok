@@ -47,7 +47,8 @@ public final class SettingsCell {
     private static volatile Object state;
     private static volatile Method cell;
     private static volatile Object unit;
-    private static volatile boolean broken, drawn, counted;
+    // The copied Compose cell uses a fixed music glyph. Use SettingsRow for the branded entry.
+    private static volatile boolean broken=true, drawn, counted;
 
     /** Whether the row is in TikTok's list, and so not wanted above the screen as well. */
     static boolean drawn() {

@@ -7,22 +7,22 @@ const specials=[
   [
     "Лунный баг-хантер",
     "Нашёл и помог воспроизвести ошибку в Moontok.",
-    "a6db62",
-    "8 3 10 5 14 5 16 3 18 5 16 8 17 10 21 8 22 11 18 12 18 14 22 15 21 18 17 16 15 20 12 22 9 20 7 16 3 18 2 15 6 14 6 12 2 11 3 8 7 10 8 8 6 5",
-    "11 10 13 10 13 18 11 18"
+    "ADF087",
+    "19 14 18.7 16.3 17.9 18.3 16.6 20 14.9 21.3 13 21.9 11 21.9 9.1 21.3 7.4 20 6.1 18.3 5.3 16.3 5 14 5.3 11.7 6.1 9.7 7.4 8 9.1 6.7 11 6.1 13 6.1 14.9 6.7 16.6 8 17.9 9.7 18.7 11.7 19 14;17 8 16.8 9.4 16.2 10.7 15.3 11.8 14.1 12.5 12.7 12.9 11.3 12.9 9.9 12.5 8.7 11.8 7.8 10.7 7.2 9.4 7 8 7.2 6.6 7.8 5.3 8.7 4.2 9.9 3.5 11.3 3.1 12.7 3.1 14.1 3.5 15.3 4.2 16.2 5.3 16.8 6.6 17 8;7 9 3 6 3 8 7 11;6 13 2 13 2 15 6 15;7 17 3 20 3 22 7 19;17 9 21 6 21 8 17 11;18 13 22 13 22 15 18 15;17 17 21 20 21 22 17 19",
+    "5 9 19 9 19 10.6 13 10.6 13 20 11 20 11 10.6 5 10.6;10.2 14 10.2 14.3 10 14.6 9.8 14.9 9.5 15.1 9.2 15.2 8.8 15.2 8.5 15.1 8.2 14.9 8 14.6 7.8 14.3 7.8 14 7.8 13.7 8 13.4 8.2 13.1 8.5 12.9 8.8 12.8 9.2 12.8 9.5 12.9 9.8 13.1 10 13.4 10.2 13.7 10.2 14;16.2 14 16.2 14.3 16 14.6 15.8 14.9 15.5 15.1 15.2 15.2 14.8 15.2 14.5 15.1 14.2 14.9 14 14.6 13.8 14.3 13.8 14 13.8 13.7 14 13.4 14.2 13.1 14.5 12.9 14.8 12.8 15.2 12.8 15.5 12.9 15.8 13.1 16 13.4 16.2 13.7 16.2 14"
   ],
   [
     "Друг создателя",
     "Личный знак дружбы от Mihasil.",
-    "ff7894",
-    "12 22 2 12 1 7 4 3 9 3 12 6 15 3 20 3 23 7 22 12",
-    "12 7 13 11 17 12 13 13 12 17 11 13 7 12 11 11"
+    "FF7597",
+    "12 8.1 12 7.9 12.2 7.3 12.6 6.4 13.3 5.4 14.4 4.5 15.7 3.9 17.3 3.7 18.9 3.9 20.4 4.7 21.6 5.8 22.3 7.2 22.6 8.7 22.3 10.3 21.6 11.9 20.4 13.4 18.9 14.8 17.3 16.2 15.7 17.4 14.4 18.7 13.3 19.8 12.6 20.8 12.2 21.5 12 22 12 22.2 12 22 11.8 21.5 11.4 20.8 10.7 19.8 9.6 18.7 8.3 17.4 6.7 16.2 5.1 14.8 3.6 13.4 2.4 11.9 1.7 10.3 1.4 8.7 1.7 7.2 2.4 5.8 3.6 4.7 5.1 3.9 6.7 3.7 8.3 3.9 9.6 4.5 10.7 5.4 11.4 6.4 11.8 7.3 12 7.9",
+    "12 5.4 13.5 9.5 17.6 11 13.5 12.5 12 16.6 10.5 12.5 6.4 11 10.5 9.5"
   ],
   [
     "Мун Ток",
     "Фирменный значок сообщества Moontok.",
-    "65b7ff",
-    "2 21 2 3 6 3 12 11 18 3 22 3 22 21 17 21 17 12 12 18 7 12 7 21",
+    "C4A0FF",
+    "21.5 12 21.3 14.1 20.6 16.2 19.5 18 18 19.6 16.3 20.8 14.3 21.6 12.2 22 10.1 21.9 8 21.4 6.1 20.4 4.4 19.1 3.1 17.4 2.1 15.5 1.6 13.4 1.5 11.3 1.9 9.2 2.7 7.2 3.9 5.5 5.5 4 7.3 2.9 9.4 2.2 11.5 2 11.5 1.8 11.2 2.5 11.1 3.3 11 4.1 11 5 11.1 5.8 11.3 6.6 11.5 7.3 11.8 8.1 12.2 8.8 12.7 9.4 13.2 10.1 13.8 10.6 14.5 11.1 15.2 11.5 15.9 11.9 16.7 12.2 17.5 12.4 18.3 12.5 19.1 12.5 19.9 12.5 20.7 12.3 21.5 12.1;17.5 2.1 18.7 5.5 22.1 6.7 18.7 7.9 17.5 11.3 16.3 7.9 12.9 6.7 16.3 5.5",
     ""
   ],
   [
@@ -42,9 +42,9 @@ const specials=[
   [
     "Дизайнер",
     "Создаёт оформление для Moontok.",
-    "ef8acf",
-    "3 21 6 8 21 2 16 16",
-    "9 10 13 10 14 13 12 15 9 14"
+    "FFAD72",
+    "18.8 19.7 16.6 21.1 14.2 21.9 11.6 22.1 9 21.7 6.6 20.7 4.6 19.2 2.9 17.3 1.9 15 1.4 12.6 1.6 10.1 2.4 7.7 3.8 5.6 5.6 3.9 7.9 2.7 10.4 2 13 1.9 15.5 2.5 17.9 3.6 19.8 5.2 21.3 7.2 22.3 9.5 22.6 12 19 14 14 14 13 16 15 19",
+    "7.8 12 7.7 12.5 7.5 13 7.2 13.4 6.7 13.6 6.3 13.8 5.7 13.8 5.3 13.6 4.8 13.4 4.5 13 4.3 12.5 4.2 12 4.3 11.5 4.5 11 4.8 10.6 5.3 10.4 5.7 10.2 6.3 10.2 6.7 10.4 7.2 10.6 7.5 11 7.7 11.5 7.8 12;10.8 7 10.7 7.5 10.5 8 10.2 8.4 9.7 8.6 9.3 8.8 8.7 8.8 8.3 8.6 7.8 8.4 7.5 8 7.3 7.5 7.2 7 7.3 6.5 7.5 6 7.8 5.6 8.3 5.4 8.7 5.2 9.3 5.2 9.7 5.4 10.2 5.6 10.5 6 10.7 6.5 10.8 7;16.8 7 16.7 7.5 16.5 8 16.2 8.4 15.7 8.6 15.3 8.8 14.7 8.8 14.3 8.6 13.8 8.4 13.5 8 13.3 7.5 13.2 7 13.3 6.5 13.5 6 13.8 5.6 14.3 5.4 14.7 5.2 15.3 5.2 15.7 5.4 16.2 5.6 16.5 6 16.7 6.5 16.8 7;9.8 17 9.7 17.5 9.5 18 9.2 18.4 8.7 18.6 8.3 18.8 7.7 18.8 7.3 18.6 6.8 18.4 6.5 18 6.3 17.5 6.2 17 6.3 16.5 6.5 16 6.8 15.6 7.3 15.4 7.7 15.2 8.3 15.2 8.7 15.4 9.2 15.6 9.5 16 9.7 16.5 9.8 17"
   ],
   [
     "Разработчик",
@@ -207,6 +207,7 @@ function render(){
   };
   $(d.kind==='frame'?'frames':'badges').append(el);
  }
+ renderOwnBadges();
  filterBadges();
  for(const id of ['save','saveOrder','batch','create','sync'])$(id).disabled=!ready||busy;
  $('revoke').disabled=!ready||!rev||busy||!(selected?.b||selected?.f||selected?.custom.length);
@@ -410,6 +411,38 @@ $('sync').onclick=async()=>{
  catch(e){$('status').textContent=e.message}
 };
 function isRing(slot){return designs.some(d=>d.slot===slot&&d.kind==='frame')}
+function renderOwnBadges(){
+ const box=$('ownBadges');box.replaceChildren();
+ for(const d of designs.filter(d=>d.kind==='badge'&&d.slot>0&&d.slot<=40)){
+  const count=rows.filter(r=>r.custom.includes(d.slot)).length;
+  const line=document.createElement('div'),image=document.createElement('img'),label=document.createElement('span'),del=document.createElement('button');
+  line.className='ownedBadge';image.src=d.image;image.alt='';
+  label.textContent=d.title+' · получателей: '+count;
+  del.textContent='Удалить';del.disabled=busy||!ready;
+  del.setAttribute('aria-label','Удалить значок «'+d.title+'»');
+  del.onclick=async()=>{
+   if(busy||!ready||!window.confirm('Удалить «'+d.title+'» из каталога и у всех получателей ('+count+')? Другие награды сохранятся. Отменить удаление нельзя.'))return;
+   const status=$('deleteStatus');
+   busy=true;status.textContent='Удаление и синхронизация…';render();
+   try{
+    const res=await fetch('/remove-badge',{method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:JSON.stringify({slot:d.slot,title:d.title,count})});
+    const data=await res.json();if(!res.ok)throw failure(res,data);
+    rows=data;designs=designs.filter(item=>item.slot!==d.slot);
+    custom=custom.filter(slot=>slot!==d.slot);places.delete('moon_custom'+d.slot);
+    if(selected){
+     selected=rows.find(r=>r.id===selected.id);rev=selected?.rev||0;
+     $('events').replaceChildren();if(selected)historyFor(selected);
+    }
+    $('result').hidden=true;$('code').value='';
+    const ok=res.headers.get('X-Moon-Sync')!=='pending';syncState(ok);
+    status.textContent=ok?'Значок удалён. Изменения опубликованы.':'Значок удалён локально. Нажми «Синхронизировать», чтобы обновить каталог.';
+   }catch(e){status.textContent=e.message}
+   finally{busy=false;render();duration()}
+  };
+  line.append(image,label,del);box.append(line);
+ }
+ if(!box.children.length)box.textContent='Своих значков пока нет.';
+}
 async function loadDesigns(data){
  const response=await fetch('/designs',{method:data?'POST':'GET',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
  const payload=await response.json();

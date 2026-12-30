@@ -1,4 +1,5 @@
 import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {existsSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 const bundled=fileURLToPath(new URL('../tools/gh/bin/gh.exe',import.meta.url));
@@ -47,7 +48,14 @@ export async function publish(rows,remote=api,extra=null){
   if(before!==after){
    if(before){
     const a=JSON.parse(before),b=JSON.parse(after);
-    if(a.revision>b.revision||a.items.some((item,i)=>JSON.stringify(item)!==JSON.stringify(b.items[i])))throw Error('stale designs');
+    const known=new Set((b.replaced||[]).map(r=>r.slot+':'+r.digest));
+    if(a.revision>b.revision||(a.replaced||[]).some(r=>!known.has(r.slot+':'+r.digest))||
+     a.items.some((item,i)=>{
+      const next=b.items[i];
+      if(JSON.stringify(item)===JSON.stringify(next))return false;
+      const digest=createHash('sha256').update(JSON.stringify(item)).digest('hex');
+      return !next||next.slot!==item.slot||item.kind!=='badge'||!known.has(item.slot+':'+digest);
+     }))throw Error('stale designs');
    }
    await remote([address,'-X','PUT','--input','-'],{branch:'awards',message:'Update signed Moon ID designs',...(old?{sha:old.sha}:{}),content:Buffer.from(extra).toString('base64')});
   }

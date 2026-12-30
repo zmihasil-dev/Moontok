@@ -37,13 +37,14 @@ final class ProfileHead {
 
     private static final class Alignment {
         final View view;
-        final int gravity;
+        final int gravity, alignment;
         final float textSize;
         final int maxLines;
         final ViewGroup.LayoutParams params;
 
         Alignment(View view) {
             this.view = view;
+            alignment = view.getTextAlignment();
             gravity = view instanceof LinearLayout ? ((LinearLayout) view).getGravity() : ((TextView) view).getGravity();
             textSize = view instanceof TextView ? ((TextView) view).getTextSize() : 0;
             maxLines = view instanceof TextView ? ((TextView) view).getMaxLines() : 0;
@@ -51,6 +52,7 @@ final class ProfileHead {
         }
 
         void restore() {
+            view.setTextAlignment(alignment);
             if (view instanceof LinearLayout) ((LinearLayout) view).setGravity(gravity);
             else {
                 ((TextView) view).setGravity(gravity);
@@ -137,7 +139,7 @@ final class ProfileHead {
                 new LinearLayout.LayoutParams(Math.round(42 * d), Math.round(36 * d)), state);
         if (state.handle != null) {
             move(state.handle, details, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT), state);
-            align(state.handle, state.alignments);
+            align(state.handle, state.alignments, Gravity.START | Gravity.CENTER_VERTICAL);
         }
         LinearLayout stats = new LinearLayout(column.getContext());
         stats.setOrientation(LinearLayout.HORIZONTAL);
@@ -148,7 +150,7 @@ final class ProfileHead {
         counters(info, statId, counters);
         for (View counter : counters) {
             move(counter, stats, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f), state);
-            align(counter, state.alignments);
+            align(counter, state.alignments, Gravity.CENTER);
             fitStat(counter, statId, id(column, "tl5"));
         }
         column.addView(header, Math.min(state.avatar.index, column.getChildCount()));
@@ -176,6 +178,7 @@ final class ProfileHead {
     private static void fitStat(View view, int numberId, int labelId) {
         if (view instanceof TextView && (view.getId() == numberId || view.getId() == labelId)) {
             TextView text = (TextView) view;
+            text.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
             text.setMaxLines(1);
             text.setTextSize(TypedValue.COMPLEX_UNIT_SP, view.getId() == numberId ? 19 : 11);
             // Copy the LayoutParams before changing them: restoration needs the original object.
@@ -194,17 +197,17 @@ final class ProfileHead {
         }
     }
 
-    private static void align(View view, List<Alignment> saved) {
+    private static void align(View view, List<Alignment> saved, int gravity) {
         if (view instanceof LinearLayout) {
             saved.add(new Alignment(view));
-            ((LinearLayout) view).setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            ((LinearLayout) view).setGravity(gravity);
         } else if (view instanceof TextView) {
             saved.add(new Alignment(view));
-            ((TextView) view).setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            ((TextView) view).setGravity(gravity);
         }
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) align(group.getChildAt(i), saved);
+            for (int i = 0; i < group.getChildCount(); i++) align(group.getChildAt(i), saved, gravity);
         }
     }
 

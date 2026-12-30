@@ -36,6 +36,39 @@ export function service(dir,init=false,push=null){
  const pending=()=>db.prepare('SELECT pending FROM sync_state WHERE k=1').get()?.pending===1;
  const mark=value=>db.prepare('INSERT OR REPLACE INTO sync_state VALUES (1,?)').run(Number(value));
  const designs=()=>db.prepare('SELECT * FROM designs ORDER BY slot').all();
+ db.exec('CREATE TABLE IF NOT EXISTS removed_badges(slot INTEGER PRIMARY KEY, through_rev INTEGER NOT NULL)');
+ db.exec('CREATE TABLE IF NOT EXISTS badge_versions(slot INTEGER, digest TEXT, PRIMARY KEY(slot,digest))');
+ function remember(item){
+  const hash=createHash('sha256').update(JSON.stringify(item)).digest('hex');
+  db.prepare('INSERT OR IGNORE INTO badge_versions VALUES(?,?)').run(item.slot,hash);
+ }
+ // Older Android clients require consecutive, non-shrinking slot numbers.
+ function emptySlot(slot){
+  return {slot,kind:'badge',title:'',description:'',image:'data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==',removed:true};
+ }
+ function removeBadge({slot,title,count}){
+  const badge=designs().find(d=>d.slot===slot&&d.kind==='badge'&&slot>=1&&slot<=40);
+  if(!badge||badge.title!==title)throw Error('Значок изменился или уже удалён. Обнови страницу.');
+  const current=list(),holders=current.filter(r=>r.custom.includes(slot));
+  if(holders.length!==count)throw Error('Список получателей изменился. Обнови страницу.');
+  const insert=db.prepare('INSERT INTO events(id,b,f,ts,expires,custom,places) VALUES(?,?,?,?,?,?,?)');
+  for(const r of holders){
+   insert.run(r.id,r.b,r.f,Math.floor(Date.now()/1000),r.expires,
+    JSON.stringify(r.custom.filter(i=>i!==slot)),JSON.stringify(r.places.filter(([k])=>k!=='moon_custom'+slot)));
+  }
+  remember(badge);
+  db.prepare('INSERT OR REPLACE INTO removed_badges VALUES(?,?)').run(slot,current[0]?.rev||0);
+  db.prepare('DELETE FROM designs WHERE slot=? AND kind=?').run(slot,'badge');
+ }
+ function history(id){
+  const removed=new Map(db.prepare('SELECT * FROM removed_badges').all().map(r=>[r.slot,r.through_rev]));
+  return db.prepare('SELECT * FROM events WHERE id=? ORDER BY rev DESC LIMIT 100').all(id).map(row=>{
+   const r=record(row);
+   r.custom=r.custom.filter(slot=>r.rev>(removed.get(slot)||0));
+   r.places=r.places.filter(([key])=>!key.startsWith('moon_custom')||r.custom.includes(Number(key.slice(11))));
+   return r;
+  });
+ }
  function create({kind,title,description,image}){
   if(!['badge','frame'].includes(kind)||typeof title!=='string'||!title.trim()||title.length>42||
      typeof description!=='string'||!description.trim()||description.length>220)throw Error('Проверь тип, название и описание');
@@ -45,16 +78,27 @@ export function service(dir,init=false,push=null){
   if(designs().length>=40)throw Error('В этой версии доступно 40 своих наград');
   if(kind==='badge'&&title.trim().toLowerCase()==='поддержавший')throw Error('Это название встроенного значка');
   if(designs().some(d=>d.kind===kind&&d.title.toLowerCase()===title.trim().toLowerCase()))throw Error('Такое название уже есть');
-  db.prepare('INSERT INTO designs(kind,title,description,image) VALUES(?,?,?,?)').run(kind,title.trim(),description.trim(),image);
+  const used=new Set(designs().map(d=>d.slot));
+  const retired=db.prepare('SELECT slot FROM removed_badges ORDER BY slot').all().map(r=>r.slot);
+  let slot=Math.max(0,...used,...retired)+1;
+  if(slot>40)slot=retired.find(i=>!used.has(i));
+  if(!slot)throw Error('Нет свободных мест для наград');
+  if(retired.includes(slot))remember(emptySlot(slot));
+  db.prepare('INSERT INTO designs(slot,kind,title,description,image) VALUES(?,?,?,?,?)').run(slot,kind,title.trim(),description.trim(),image);
  }
  function catalog(rows){
   const items=designs();
+  for(const {slot} of db.prepare('SELECT slot FROM removed_badges').all()){
+   if(!items.some(d=>d.slot===slot))items.push(emptySlot(slot));
+  }
+  items.sort((a,b)=>a.slot-b.slot);
+  const replaced=db.prepare('SELECT slot,digest FROM badge_versions ORDER BY slot,digest').all();
   // Keep the reserved supporter badge outside the artwork list for Alpha 5 clients.
   const awards=rows.filter(r=>r.custom.some(i=>i<41)).map(r=>[r.code.split('.')[1],r.rev,r.custom.filter(i=>i<41)]);
   const specials=rows.filter(r=>r.custom.some(i=>i>=42)).map(r=>[r.code.split('.')[1],r.rev,r.custom.filter(i=>i>=42)]);
   const supporters=rows.filter(r=>r.custom.includes(41)).map(r=>[r.code.split('.')[1],r.rev]);
   const layouts=rows.filter(r=>r.places.length).map(r=>[r.code.split('.')[1],r.rev,r.places]);
-  const body=JSON.stringify({version:2,items,awards,layouts,supporters,specials,revision:rows[0]?.rev||0});
+  const body=JSON.stringify({version:2,items,awards,layouts,supporters,specials,revision:rows[0]?.rev||0,...(replaced.length?{replaced}:{})});
   if(Buffer.byteLength(body)>950000)throw Error('Каталог заполнен');
   return sign('sha256',Buffer.from(body),owner).toString('base64')+'\n'+body;
  }
@@ -175,19 +219,20 @@ export function service(dir,init=false,push=null){
      return send(res,200,{...found,id:canonical(found.uid||raw)});
     }
     const id=canonical(input.id);
-    if(req.url==='/history')return send(res,200,db.prepare('SELECT * FROM events WHERE id=? ORDER BY rev DESC LIMIT 100').all(id).map(record));
+    if(req.url==='/history')return send(res,200,history(id));
     if(!last(id))throw Error('Сначала выдай награду');
     note(id,input.label,input.note);
     return send(res,200,{ok:true});
    }
    if(req.method==='GET'&&req.url==='/designs')return send(res,200,designs());
-   if(req.method==='POST'&&['/update','/designs','/batch'].includes(req.url)&&req.headers['content-type']==='application/json'){
+   if(req.method==='POST'&&['/update','/designs','/batch','/remove-badge'].includes(req.url)&&req.headers['content-type']==='application/json'){
     req.setEncoding('utf8');let body=''; for await(const part of req){body+=part;if(body.length>26000)throw Error('Слишком много данных')}
     if(busy)return send(res,409,{error:'Дождитесь публикации'});
     db.exec('BEGIN IMMEDIATE');
     try{
      const payload=JSON.parse(body);
      if(req.url==='/designs')create(payload);
+     else if(req.url==='/remove-badge')removeBadge(payload);
      else if(req.url==='/batch')res.setHeader('X-Changed',batch(payload));
      else{
       update(payload);
