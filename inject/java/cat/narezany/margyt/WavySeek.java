@@ -19,22 +19,80 @@ import java.lang.ref.WeakReference;
  * wave in the accent colour that keeps moving while the video plays and lies flat when
  * it stops, then a gap, a small upright handle, and the rest as a plain faint line.
  *
- * Only with the Material 3 feed switched on. TikTok's own bar keeps working: only the
+ * Glass has its own slider independent of the Material 3 feed. TikTok's own bar keeps working: only the
  * picture of it is swapped, and its own picture is put back when the switch goes off.
  */
 final class WavySeek {
 
     private WavySeek() {}
+    private static final java.util.WeakHashMap<SeekBar,Boolean> sliders=new java.util.WeakHashMap<>();
+    private static WeakReference<View> window=new WeakReference<>(null);
+    private static final FeedSwipe swipe=new FeedSwipe();
+    static void motion(View root,android.view.MotionEvent e){
+        int action=e.getActionMasked();
+        if(action==0)window=new WeakReference<>(root);
+        if(window.get()!=root)return;
+        long delay=swipe.update(action,e.getRawX(),e.getRawY(),root.getResources().getDisplayMetrics().density,SystemClock.uptimeMillis());
+        if(delay>=0)refresh(root,delay);
+    }
+    static void selected(){
+        View root=window.get();
+        if(root!=null)root.post(()->{
+            if(window.get()==root&&swipe.settle(SystemClock.uptimeMillis()))refresh(root,240);
+        });
+    }
+    private static void refresh(View root,long delay){
+        for(SeekBar s:sliders.keySet())if(s!=null&&s.getRootView()==root){
+            s.invalidate();
+            if(delay>0)s.postInvalidateDelayed(delay+16);
+        }
+    }
 
     private static final int WATCHED = 0x7e0c0341;
     private static WeakReference<SeekBar> bar = new WeakReference<>(null);
-    private static Drawable original, thumb;
+    private static final int SAVED=0x7e0c039c;
+    private static final class Saved {
+        Drawable original,thumb;
+        Saved(SeekBar seek){original=seek.getProgressDrawable();thumb=seek.getThumb();}
+    }
+    static void prepared(View host){
+        host.post(()->{
+            Object child=NativeRead.get(host,"getMutableSeekBar");
+            if(child instanceof SeekBar)style((SeekBar)child);
+        });
+    }
+    private static void style(SeekBar seek){
+        try{
+            int mode=Design.glass()&&!Version.LITE?1:Md3.isOn(Md3.KEY_FEED)?0:-1;
+            if(mode==1)sliders.put(seek,true);else sliders.remove(seek);
+            Drawable current=seek.getProgressDrawable();
+            boolean ours=current instanceof Wave||current instanceof Slider;
+            Saved saved=(Saved)seek.getTag(SAVED);
+            if(mode<0){
+                if(saved!=null){
+                    if(ours)seek.setProgressDrawable(saved.original);
+                    if(seek.getThumb()==null||seek.getThumb() instanceof Blank)seek.setThumb(saved.thumb);
+                    seek.setTag(SAVED,null);
+                }
+                return;
+            }
+            if(saved==null){saved=new Saved(seek);seek.setTag(SAVED,saved);}
+            if(!ours)saved.original=current;
+            if(seek.getThumb()!=null&&!(seek.getThumb() instanceof Blank))saved.thumb=seek.getThumb();
+            boolean right=mode==0?current instanceof Wave:current instanceof Slider&&((Slider)current).style==mode;
+            if(!right)seek.setProgressDrawable(mode==0?new Wave(seek):new Slider(seek,mode));
+            if(mode==1&&seek.getParent() instanceof ViewGroup)
+                ((ViewGroup)seek.getParent()).setClipChildren(false);
+            Drawable desired=mode==0?saved.thumb:null;
+            if(seek.getThumb()!=desired)seek.setThumb(desired);
+        }catch(Throwable error){Diary.note("seek style: "+error);}
+    }
     private static long looked;
 
     static void attach(Activity activity) {
         if (activity == null || !activity.getClass().getName().equals("com.ss.android.ugc.aweme.main.MainActivity")) return;
         final View root = activity.getWindow().getDecorView();
-        if (Boolean.TRUE.equals(root.getTag(WATCHED))) return;
+        if (Boolean.TRUE.equals(root.getTag(WATCHED))) {root.post(()->check(root));return;}
         root.setTag(WATCHED, Boolean.TRUE);
         root.getViewTreeObserver().addOnGlobalLayoutListener(() -> check(root));
         root.post(() -> check(root));
@@ -42,35 +100,17 @@ final class WavySeek {
 
     private static void check(View root) {
         try {
-            boolean wanted = Md3.isOn(Md3.KEY_FEED);
-            SeekBar known = bar.get();
-            if (known != null && (!known.isAttachedToWindow() || known.getRootView() != root)) known = null;
-            if (!wanted) {
-                if (known != null && (known.getProgressDrawable() instanceof Wave || known.getProgressDrawable() instanceof Slider || known.getProgressDrawable() instanceof Blank) && original != null) { known.setProgressDrawable(original); known.setThumb(thumb); }
-                return;
+            SeekBar known=bar.get();
+            if(known==null||!known.isAttachedToWindow()||known.getRootView()!=root||!known.isShown()){
+                long now=SystemClock.uptimeMillis();
+                if(now-looked<350)return;
+                looked=now;
+                View found=find(root,0,new int[]{3000});
+                if(!(found instanceof SeekBar))return;
+                known=(SeekBar)found;
+                bar=new WeakReference<>(known);
             }
-            if (known == null) {
-                long now = SystemClock.uptimeMillis();
-                if (now - looked < 700) return;
-                looked = now;
-                View found = find(root, 0, new int[]{3000});
-                if (!(found instanceof SeekBar)) return;
-                known = (SeekBar) found;
-                bar = new WeakReference<>(known);
-            }
-            Drawable current = known.getProgressDrawable();
-            int style = Design.glass() ? 1 : Design.fluent() ? 2 : 0;
-            boolean ours = current instanceof Wave || current instanceof Slider || current instanceof Blank;
-            boolean right = style == 0 ? current instanceof Wave : current instanceof Slider && ((Slider) current).style == style;
-            if (!right) {
-                if (!ours) {
-                    original = current;
-                    thumb = known.getThumb();
-                }
-                known.setProgressDrawable(style == 0 ? new Wave(known) : new Slider(known, style));
-                known.setThumb(style == 0 ? thumb : null);
-                if (style != 0 && known.getParent() instanceof ViewGroup) ((ViewGroup) known.getParent()).setClipChildren(false);
-            }
+            style(known);
         } catch (Throwable error) {
             Diary.note("wavy seek: " + error);
         }
@@ -87,7 +127,8 @@ final class WavySeek {
     private static void hush(SeekBar known) {
         Drawable shown = known.getThumb();
         if (shown == null || shown instanceof Blank) return;
-        thumb = shown;
+        Saved saved=(Saved)known.getTag(SAVED);
+        if(saved!=null)saved.thumb=shown;
         known.setThumb(new Blank(shown.getIntrinsicWidth(), shown.getIntrinsicHeight()));
     }
 
@@ -140,7 +181,7 @@ final class WavySeek {
     /** TikTok 47.2.41 names the feed's bar "w4p", inside "video_seek_bar". */
     private static View find(View view, int depth, int[] budget) {
         if (view == null || depth > 40 || budget[0]-- <= 0) return null;
-        if (view instanceof SeekBar && "w4p".equals(Names.of(view))) return view;
+        if (view instanceof SeekBar && view.isShown() && "w4p".equals(Names.of(view))) return view;
         if (view instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -266,6 +307,10 @@ final class WavySeek {
         @Override public void draw(Canvas canvas) {
             SeekBar seek = owner.get();
             if (seek == null) return;
+            if(style==1&&window.get()==seek.getRootView()&&swipe.hidden(SystemClock.uptimeMillis())){
+                grow=growSpeed=stretch=stretchSpeed=speed=0;last=0;lastAt=Float.NaN;
+                return;
+            }
             android.graphics.Rect bounds = getBounds();
             float left = bounds.left, right = bounds.right, cy = bounds.exactCenterY();
             int max = Math.max(1, seek.getMax());
@@ -312,9 +357,9 @@ final class WavySeek {
             float g = Math.max(0f, grow);
             float t = Math.max(0f, Math.min(1f, (grow - 0.1f) / 0.55f));
             float clear = t * t * (3f - 2f * t);
-            float thick = unit * 4f;
+            float thick = unit * (2f+2f*g);
             track(canvas, left, right, cy, at, thick, 0x47FFFFFF, accent);
-            float halfW = unit * 10f + unit * 11f * g, halfH = unit * 7f + unit * 7f * g;
+            float halfW = unit * 6f + unit * 15f * g, halfH = unit * 4f + unit * 10f * g;
             float pull = Math.min(1f, Math.abs(stretch));
             float wide = 1f + 0.3f * pull;
             halfW *= wide;

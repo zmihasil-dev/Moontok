@@ -79,7 +79,7 @@ final class DateInfo {
 
     // ------------------------------------------------------------------ words
 
-    private static final String LANGUAGE = Locale.getDefault().getLanguage();
+    private static final String LANGUAGE = cat.narezany.margyt.MoonLang.language();
     private static final boolean RU = "ru".equals(LANGUAGE) || "be".equals(LANGUAGE);
     private static final boolean UK = "uk".equals(LANGUAGE);
 

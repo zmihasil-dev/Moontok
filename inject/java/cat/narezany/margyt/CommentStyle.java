@@ -172,7 +172,7 @@ final class CommentStyle {
             float radius=sheet?Design.style().sheet*dp:Math.min((kind==ACTION?16f:Design.style().small)*dp,rect.height()/2f);
             int own=view.getId();
             boolean listed=own!=CommentStyle.INPUT && own!=0x7f0a8b3e && own!=0x7f0a0a4e;
-            if(sheet || listed || !Design.draw(canvas,this,view,rect,radius,sheet?0:radius,colour,view.isPressed()?1:0)){
+            if(sheet || (listed && !Design.glass()) || !Design.draw(canvas,this,view,rect,radius,sheet?0:radius,colour,view.isPressed()?1:0)){
                 paint.setColor(colour);
                 corners[0]=corners[1]=corners[2]=corners[3]=radius;
                 corners[4]=corners[5]=corners[6]=corners[7]=sheet?0:radius;

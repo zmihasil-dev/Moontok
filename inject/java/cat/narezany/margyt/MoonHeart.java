@@ -50,14 +50,14 @@ public final class MoonHeart implements View.OnAttachStateChangeListener, View.O
         int pad=Math.round(dp*18);
         sample.setPadding(pad,pad,pad,pad);
         sample.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        sample.setContentDescription("Картинка двойного лайка");
+        sample.setContentDescription(MoonLang.ui("Картинка двойного лайка"));
         sample.setAdjustViewBounds(true);sample.setMaxHeight(Math.round(164*dp));
         if(current!=null)sample.setImageBitmap(current);
-        AlertDialog.Builder b=new AlertDialog.Builder(a).setTitle("Лайк двойным тапом")
-            .setMessage("Эта картинка появляется на видео. Иконка в боковой панели настраивается отдельно в «Кнопках ленты».")
-            .setPositiveButton("Выбрать фото",(d,i)->MoonIcons.pick(a,ID,()->{refresh.run();choose(a,refresh);}))
-            .setNegativeButton("Закрыть",null);
-        if(current!=null)b.setView(sample).setNeutralButton("Вернуть сердце",(d,i)->{MoonIcons.clear(a,ID);refresh.run();});
+        AlertDialog.Builder b=new AlertDialog.Builder(a).setTitle(MoonLang.ui("Лайк двойным тапом"))
+            .setMessage(MoonLang.ui("Эта картинка появляется на видео. Иконка в боковой панели настраивается отдельно в «Кнопках ленты»."))
+            .setPositiveButton(MoonLang.ui("Выбрать фото"),(d,i)->MoonIcons.pick(a,ID,()->{refresh.run();choose(a,refresh);}))
+            .setNegativeButton(MoonLang.ui("Закрыть"),null);
+        if(current!=null)b.setView(sample).setNeutralButton(MoonLang.ui("Вернуть сердце"),(d,i)->{MoonIcons.clear(a,ID);refresh.run();});
         b.show();
     }
 }

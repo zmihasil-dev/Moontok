@@ -64,7 +64,7 @@ final class MoonShapeEditor {
     }
     private void render(){
         list.removeAllViews();
-        list.addView(text("Выбери кнопку для настройки",15,skin.muted()));
+        list.addView(text(MoonLang.ui("Выбери кнопку для настройки"),15,skin.muted()));
         for(int i=0;i<4;i++){
             final int k=i;
             LinearLayout row=new LinearLayout(host);
@@ -73,7 +73,7 @@ final class MoonShapeEditor {
             row.addView(preview(i),dp(34),dp(34));
             LinearLayout labels=column();
             labels.addView(text(MoonShapes.BUTTONS[i],16,skin.text));
-            TextView detail=text((MoonIcons.get(i)!=null?"Своя картинка":MoonShapes.NAMES[choice[i]])+" · "+MoonBurst.NAMES[MoonBurst.mode(host,i)],13,skin.muted());
+            TextView detail=text((MoonIcons.get(i)!=null?MoonLang.ui("Своя картинка"):MoonShapes.NAMES[choice[i]])+" · "+MoonBurst.NAMES[MoonBurst.mode(host,i)],13,skin.muted());
             detail.setPadding(dp(10),0,0,dp(8));labels.addView(detail);
             row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
             row.addView(text("›",24,skin.muted()));
@@ -84,8 +84,8 @@ final class MoonShapeEditor {
             params.bottomMargin=dp(4);
             list.addView(row,params);
         }
-        option(list,"Лайк двойным тапом",()->MoonHeart.choose(host,this::render));
-        list.addView(text("Настройки сохраняются сразу. Для прозрачных иконок выбирай PNG.",13,skin.muted()));
+        option(list,MoonLang.ui("Лайк двойным тапом"),()->MoonHeart.choose(host,this::render));
+        list.addView(text(MoonLang.ui("Настройки сохраняются сразу. Для прозрачных иконок выбирай PNG."),13,skin.muted()));
     }
     private View preview(int index){
         Bitmap photo=MoonIcons.get(index);
@@ -106,39 +106,39 @@ final class MoonShapeEditor {
         items.setPadding(dp(16),dp(10),dp(16),dp(8));items.setBackgroundColor(skin.page);
         scroll.addView(items);
         AlertDialog dialog=new AlertDialog.Builder(host).setTitle(MoonShapes.BUTTONS[i])
-                .setView(scroll).setPositiveButton("Готово",null).create();
+                .setView(scroll).setPositiveButton(MoonLang.ui("Готово"),null).create();
         FrameLayout stage=new FrameLayout(host);
         surface(stage,skin.card);
         stage.addView(preview(i),new FrameLayout.LayoutParams(dp(42),dp(42),Gravity.CENTER));
         items.addView(stage,new LinearLayout.LayoutParams(-1,dp(112)));
-        stage.setContentDescription("Предпросмотр эффекта");
+        stage.setContentDescription(MoonLang.ui("Предпросмотр эффекта"));
         stage.setOnClickListener(v->{
-            if(MoonBurst.mode(host,i)==0)Toast.makeText(host,"Сначала выбери эффект",Toast.LENGTH_SHORT).show();
+            if(MoonBurst.mode(host,i)==0)Toast.makeText(host,MoonLang.ui("Сначала выбери эффект"),Toast.LENGTH_SHORT).show();
             else MoonBurst.show(v,i);
         });
-        items.addView(text("Нажми на иконку для проверки эффекта",13,skin.muted()));
-        option(items,MoonIcons.get(i)==null?"Выбрать картинку":"Заменить картинку",()->{
+        items.addView(text(MoonLang.ui("Нажми на иконку для проверки эффекта"),13,skin.muted()));
+        option(items,MoonIcons.get(i)==null?MoonLang.ui("Выбрать картинку"):MoonLang.ui("Заменить картинку"),()->{
             dialog.dismiss();MoonIcons.pick(host,i,()->{render();options(i);});
         });
-        if(MoonIcons.get(i)!=null)option(items,"Убрать картинку",()->{
+        if(MoonIcons.get(i)!=null)option(items,MoonLang.ui("Убрать картинку"),()->{
             MoonIcons.clear(host,i);dialog.dismiss();render();options(i);
         });
-        option(items,"Выбрать форму или нарисовать",()->{dialog.dismiss();choose(i);});
+        option(items,MoonLang.ui("Выбрать форму или нарисовать"),()->{dialog.dismiss();choose(i);});
         int mode=MoonBurst.mode(host,i);
-        TextView fx=option(items,"Эффект · "+MoonBurst.NAMES[mode],()->{});
-        fx.setOnClickListener(v->new AlertDialog.Builder(host).setTitle("Эффект нажатия")
+        TextView fx=option(items,MoonLang.ui("Эффект · ")+MoonBurst.NAMES[mode],()->{});
+        fx.setOnClickListener(v->new AlertDialog.Builder(host).setTitle(MoonLang.ui("Эффект нажатия"))
             .setSingleChoiceItems(MoonBurst.NAMES,MoonBurst.mode(host,i),(d,n)->{
                 MoonBurst.set(host,i,n,MoonBurst.ink(host,i));
-                d.dismiss();fx.setText("Эффект · "+MoonBurst.NAMES[n]);render();
+                d.dismiss();fx.setText(MoonLang.ui("Эффект · ")+MoonBurst.NAMES[n]);render();
                 stage.postDelayed(()->MoonBurst.show(stage,i),180);
             }).show());
-        TextView colour=option(items,"Цвет эффекта",()->{});
+        TextView colour=option(items,MoonLang.ui("Цвет эффекта"),()->{});
         swatch(colour,i);
-        colour.setOnClickListener(v->picker.edit("Цвет эффекта",MoonBurst.ink(host,i),value->{
+        colour.setOnClickListener(v->picker.edit(MoonLang.ui("Цвет эффекта"),MoonBurst.ink(host,i),value->{
             MoonBurst.set(host,i,MoonBurst.mode(host,i),value);swatch(colour,i);
             stage.postDelayed(()->MoonBurst.show(stage,i),180);
         }));
-        option(items,"Сбросить эту кнопку",()->{
+        option(items,MoonLang.ui("Сбросить эту кнопку"),()->{
             choice[i]=0;MoonIcons.clear(host,i);MoonBurst.reset(host,i);
             MoonShapes.apply(prefs,choice,art);dialog.dismiss();render();
         });
@@ -155,7 +155,7 @@ final class MoonShapeEditor {
         items.setPadding(dp(12),dp(10),dp(12),dp(10));
         items.setBackgroundColor(skin.page);scroll.addView(items);
         AlertDialog dialog=new AlertDialog.Builder(host).setTitle(MoonShapes.BUTTONS[index])
-            .setView(scroll).setNegativeButton("Отмена",null).create();
+            .setView(scroll).setNegativeButton(MoonLang.ui("Отмена"),null).create();
         for(int n=0;n<=MoonShapes.CUSTOM;n++){
             final int id=n;
             if(id==MoonShapes.CUSTOM&&art[index].isEmpty())continue;
@@ -167,7 +167,7 @@ final class MoonShapeEditor {
             row.setOnClickListener(v->{MoonIcons.clear(host,index);choice[index]=id;MoonShapes.apply(prefs,choice,art);render();dialog.dismiss();});
             items.addView(row);
         }
-        TextView draw=text(art[index].isEmpty()?"Нарисовать свою форму":"Изменить свой рисунок",16,skin.page);
+        TextView draw=text(art[index].isEmpty()?MoonLang.ui("Нарисовать свою форму"):MoonLang.ui("Изменить свой рисунок"),16,skin.page);
         surface(draw,skin.text);draw.setMinHeight(dp(48));draw.setGravity(Gravity.CENTER);
         draw.setOnClickListener(v->{dialog.dismiss();draw(index);});
         items.addView(draw,0,new LinearLayout.LayoutParams(-1,-2));
@@ -181,14 +181,14 @@ final class MoonShapeEditor {
         body.addView(board,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout controls=new LinearLayout(host);
         body.addView(controls);
-        TextView eraser=text("Ластик",14,Color.WHITE);
-        TextView undo=text("Назад",14,Color.WHITE);
-        TextView clear=text("Очистить",14,Color.WHITE);
+        TextView eraser=text(MoonLang.ui("Ластик"),14,Color.WHITE);
+        TextView undo=text(MoonLang.ui("Назад"),14,Color.WHITE);
+        TextView clear=text(MoonLang.ui("Очистить"),14,Color.WHITE);
         for(TextView t:new TextView[]{eraser,undo,clear}){
             t.setGravity(Gravity.CENTER);t.setMinHeight(dp(48));
             controls.addView(t,new LinearLayout.LayoutParams(0,-2,1));
         }
-        eraser.setOnClickListener(v->{board.erase=!board.erase;eraser.setText(board.erase?"Кисть":"Ластик");});
+        eraser.setOnClickListener(v->{board.erase=!board.erase;eraser.setText(board.erase?MoonLang.ui("Кисть"):MoonLang.ui("Ластик"));});
         undo.setOnClickListener(v->board.undo());
         clear.setOnClickListener(v->board.clear());
         SeekBar brush=new SeekBar(host);brush.setMax(5);brush.setProgress(2);
@@ -197,14 +197,14 @@ final class MoonShapeEditor {
             public void onStartTrackingTouch(SeekBar bar){}
             public void onStopTrackingTouch(SeekBar bar){}
         });
-        body.addView(text("Толщина линии",14,0xffc7c9cb));
+        body.addView(text(MoonLang.ui("Толщина линии"),14,0xffc7c9cb));
         body.addView(brush,new LinearLayout.LayoutParams(-1,dp(44)));
-        AlertDialog dialog=new AlertDialog.Builder(host).setTitle(MoonShapes.BUTTONS[index]+" · Своя форма")
-            .setView(scroll).setNegativeButton("Отмена",null).setPositiveButton("Готово",null).show();
+        AlertDialog dialog=new AlertDialog.Builder(host).setTitle(MoonShapes.BUTTONS[index]+MoonLang.ui(" · Своя форма"))
+            .setView(scroll).setNegativeButton(MoonLang.ui("Отмена"),null).setPositiveButton(MoonLang.ui("Готово"),null).show();
         dialog.getButton(-1).setOnClickListener(v->{
             String mask=new String(board.cells);
             if(mask.indexOf('1')<0){
-                Toast.makeText(host,"Сначала нарисуй форму",Toast.LENGTH_SHORT).show();return;
+                Toast.makeText(host,MoonLang.ui("Сначала нарисуй форму"),Toast.LENGTH_SHORT).show();return;
             }
             MoonIcons.clear(host,index);art[index]=mask;choice[index]=MoonShapes.CUSTOM;MoonShapes.apply(prefs,choice,art);
             render();dialog.dismiss();
@@ -221,7 +221,7 @@ final class MoonShapeEditor {
         Board(Context context,String initial){
             super(context);
             if(initial.length()==cells.length)cells=initial.toCharArray();else Arrays.fill(cells,'0');
-            setContentDescription("Поле для рисования формы");
+            setContentDescription(MoonLang.ui("Поле для рисования формы"));
         }
         void remember(){
             if(history.size()>=32)history.removeFirst();

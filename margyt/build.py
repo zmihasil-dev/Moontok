@@ -263,6 +263,7 @@ class Build:
             manifest_module.add_activity(manifest, SETTINGS_ACTIVITY, SETTINGS_LABEL, theme)
             self.detail("%s declared, reached from TikTok's own settings" % SETTINGS_ACTIVITY)
         manifest_module.add_activity(manifest, STORE_ACTIVITY, SETTINGS_LABEL, theme)
+        manifest_module.add_activity(manifest, PACKAGE + ".MoonBlockedActivity", "Moontok", theme, exported=False)
         manifest_module.add_activity(manifest, PACKAGE + ".PluginEditorActivity", SETTINGS_LABEL, theme)
         # the birthday game (2.3.1): sideways (6 = sensorLandscape), and a turn or a keyboard does not restart it
         if not NO_PARTY:
@@ -656,6 +657,9 @@ class Build:
         entries.append(("assets/moontok/title.m4a", os.path.join(asset_root, "moontok", "title.m4a")))
         entries.append(("assets/margyt/licenses/liquid-glass-MIT.txt",
                         os.path.join(self.root, "third_party", "liquid-glass", "LICENSE")))
+        for name in ("LICENSE", "NOTICE.txt"):
+            entries.append(("assets/moontok/licenses/kyant/" + name,
+                            os.path.join(self.root, "third_party", "kyant-backdrop", name)))
         # the anti-burn eye: two small transparent PNGs, drawn as they are
         for eye in ("burn_eye_open.png", "burn_eye_closed.png"):
             entries.append(("assets/margyt/" + eye, os.path.join(asset_root, eye)))

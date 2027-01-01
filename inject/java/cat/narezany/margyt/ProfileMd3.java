@@ -66,7 +66,9 @@ final class ProfileMd3 {
 
     /** What the column is made of: which views, in which order, which of them show, and the colours. */
     private static int shape(ViewGroup column) {
-        int sig = column.getChildCount();
+        // The text is frequently bound after the native bio view was attached.
+        View description=ProfileParts.find(column,ProfileParts.BIO);
+        int sig=column.getChildCount()*31+(description!=null&&!ProfileGlass.empty(description)?1:0);
         for (int i = 0; i < column.getChildCount(); i++) {
             View child = column.getChildAt(i);
             sig = 31 * sig + System.identityHashCode(child);
@@ -152,6 +154,7 @@ final class ProfileMd3 {
         }
         for (View plate : plates) plate.setVisibility(compactPlates ? View.GONE : View.VISIBLE);
         card(bio, tools, chips);
+        if(theirs!=null)ProfileGlass.actions(theirs);
         Palette palette = palettes.get(column);
         if (palette == null) { palette = new Palette(); palettes.put(column, palette); }
         if (palette.bio == null || palette.bio.get() != bio) palette.bio = new java.lang.ref.WeakReference<>(bio);
@@ -262,6 +265,13 @@ final class ProfileMd3 {
 
     /** The bio and the chips under it as one card: rounded on top over the bio, at the bottom under the chips. */
     private static void card(View bio, View tools, HorizontalScrollView chips) {
+        if(bio!=null && ProfileGlass.empty(bio)){
+            remember(bio);
+            int inset=Math.round(16*bio.getResources().getDisplayMetrics().density);
+            set(bio,0,0,inset,0,inset,0);
+            bio.setBackground(null);
+            bio=null;
+        }
         View anchor = bio != null ? bio : tools;
         if (anchor == null) return;
         float d = anchor.getResources().getDisplayMetrics().density;
@@ -319,8 +329,9 @@ final class ProfileMd3 {
     private static final class Surface extends GradientDrawable {
         final float top, bottom;
         int fill;
-
+        final ProfileGlass glass=new ProfileGlass();
         @Override public void draw(android.graphics.Canvas canvas) {
+            if(glass.draw(canvas,this,top,bottom,fill))return;
             if(getCallback() instanceof View && MoonWalls.behind((View)getCallback()))return;
             super.draw(canvas);
         }
@@ -459,9 +470,7 @@ final class ProfileMd3 {
         chip.setPadding(Math.round(8 * d), 0, Math.round(16 * d), 0);
         boolean dark = NavBar.bright(Md3.behind(plate)) < .5f;
         int fill = Design.m3TonalContainer(dark);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(fill);
-        shape.setCornerRadius(8 * d);
+        GradientDrawable shape = new Surface(fill,8*d,8*d);
         chip.setBackground(shape);
         Drawable picture = picture(plate);
         if (picture != null) {
@@ -583,9 +592,7 @@ final class ProfileMd3 {
         LinearLayout button = new LinearLayout(c);
         button.setGravity(Gravity.CENTER);
         button.setOrientation(LinearLayout.HORIZONTAL);
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(fill);
-        shape.setCornerRadius(20 * d);
+        GradientDrawable shape = new Surface(fill,20*d,20*d);
         button.setBackground(shape);
         int ink = Md3.ink(fill);
         ImageView icon = new ImageView(c);

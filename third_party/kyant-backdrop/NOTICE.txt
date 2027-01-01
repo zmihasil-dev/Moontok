@@ -1,0 +1,6 @@
+AndroidLiquidGlass (Backdrop), Copyright 2025 Kyant
+https://github.com/Kyant0/AndroidLiquidGlass
+Revision 28df770f7a7b4e5aec58b3a27e4e242c72739625
+Apache License 2.0. Moontok adapts the rounded rectangle distance field,
+gradient and circular lens mapping from Shaders.kt and Lens.kt for Android
+Views, including safe normalization, custom shapes and interactive lenses.

@@ -40,6 +40,7 @@ final class MoonWalls {
         }
         return data.toByteArray();
     }
+    static Bitmap bubbleImage(InputStream in)throws IOException{return decode(bytes(in));}
     private static Bitmap decode(byte[] data)throws IOException{
         BitmapFactory.Options opt=new BitmapFactory.Options();
         opt.inJustDecodeBounds=true;
@@ -123,8 +124,10 @@ final class MoonWalls {
         canvas.restore();
     }
     static void drawComments(Canvas canvas,View v,Path path){
-        if(comments==null)return;
+        GlassField field=GlassField.wall(v,Design.pageColour(v.getContext()),comments,0,commentAlpha);
+        if(comments==null&&field==null)return;
         canvas.save();canvas.clipPath(path);
+        if(field!=null)field.draw(canvas);
         paint(canvas,comments,0,0,v.getWidth(),v.getHeight(),commentAlpha);
         canvas.restore();
     }
@@ -151,10 +154,12 @@ final class MoonWalls {
                 key=next;image=value;opacity=strength;column.invalidate();
             }
             Drawable background=column.getBackground();
-            if(image!=null&&background!=this){
+            boolean show=image!=null||Design.glass();
+            if(!Design.glass())GlassField.forget(column);
+            if(show&&background!=this){
                 original=background;
                 setKeepingPadding(this);
-            }else if(image==null&&background==this)setKeepingPadding(original);
+            }else if(!show&&background==this)setKeepingPadding(original);
         }
         void setKeepingPadding(Drawable d){
             int l=column.getPaddingLeft(),t=column.getPaddingTop(),r=column.getPaddingRight(),b=column.getPaddingBottom();
@@ -176,8 +181,13 @@ final class MoonWalls {
         @Override public void draw(Canvas canvas){
             Rect r=getBounds();
             if(original!=null){original.setBounds(r);original.draw(canvas);}
-            if(image==null)return;
             int y=start();
+            GlassField field=GlassField.wall(column,Design.pageColour(column.getContext()),image,y,opacity);
+            if(field!=null){
+                int save=canvas.save();canvas.clipRect(0,y,r.width(),r.height());
+                field.draw(canvas);canvas.restoreToCount(save);
+            }
+            if(image==null)return;
             paint(canvas,image,0,y,r.width(),r.height()-y,opacity);
         }
         public void setAlpha(int a){}
@@ -192,7 +202,7 @@ final class MoonWalls {
                 public void onViewAttachedToWindow(View v){ProfileVerdict.apply(v);}
                 public void onViewDetachedFromWindow(View v){
                     Wall state=(Wall)v.getTag(TAG);
-                    state.image=null;
+                    state.image=null;GlassField.forget(v);
                     if(v.getBackground()==state)state.setKeepingPadding(state.original);
                 }
             });
@@ -225,25 +235,25 @@ final class MoonWalls {
     private static String pending;
     private static void pick(Activity a,boolean profile){
         String key=profile?own():"comments";
-        if(key.isEmpty()){message(a,"Сначала открой свой профиль TikTok");return;}
+        if(key.isEmpty()){message(a,MoonLang.ui("Сначала открой свой профиль TikTok"));return;}
         pending=key;
         try{
             Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
             a.startActivityForResult(i,profile?PROFILE:COMMENTS);
-        }catch(ActivityNotFoundException ex){message(a,"На устройстве нет выбора файлов");}
+        }catch(ActivityNotFoundException ex){message(a,MoonLang.ui("На устройстве нет выбора файлов"));}
     }
     static void selected(Activity a,int request,Uri uri){
         String key=request==COMMENTS?"comments":pending;
         pending=null;
         if(key==null||(request==PROFILE&&!key.equals(own()))||!"content".equals(uri.getScheme())){
-            message(a,"Выбери картинку ещё раз");return;
+            message(a,MoonLang.ui("Выбери картинку ещё раз"));return;
         }
         Net.away("wall import",()->{
             try(InputStream input=a.getContentResolver().openInputStream(uri)){
                 Bitmap b=decode(bytes(input));
                 ui.post(()->{if(alive(a))preview(a,b,key,null);});
             }catch(Exception|OutOfMemoryError ex){
-                ui.post(()->message(a,"Не удалось открыть изображение. Выбери файл до 8 МБ"));
+                ui.post(()->message(a,MoonLang.ui("Не удалось открыть изображение. Выбери файл до 8 МБ")));
             }
         });
     }
@@ -258,7 +268,7 @@ final class MoonWalls {
                 f.finishWrite(out);
             }catch(Exception ex){
                 if(out!=null)f.failWrite(out);
-                ui.post(()->message(a,"Не удалось сохранить картинку"));return;
+                ui.post(()->message(a,MoonLang.ui("Не удалось сохранить картинку")));return;
             }
             ui.post(()->{
                 images.put(key,b);failures.remove(key);
@@ -267,7 +277,7 @@ final class MoonWalls {
                     if(v!=null){Wall w=(Wall)v.getTag(TAG);if(key.equals(w.key))w.image=null;}
                 }
                 refresh(a);
-                message(a,"Фон сохранён на устройстве");
+                message(a,MoonLang.ui("Фон сохранён на устройстве"));
             });
         });
     }
@@ -278,16 +288,16 @@ final class MoonWalls {
         picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
         LinearLayout wrap=new LinearLayout(a);
         wrap.addView(picture,-1,dp(a,"comments".equals(key)?280:155));
-        AlertDialog.Builder box=new AlertDialog.Builder(a).setView(wrap).setNegativeButton("Отмена",null);
+        AlertDialog.Builder box=new AlertDialog.Builder(a).setView(wrap).setNegativeButton(MoonLang.ui("Отмена"),null);
         if(file==null){
-            box.setTitle("comments".equals(key)?"Фон комментариев":"Фон моего профиля")
-                .setPositiveButton("Установить у себя",(d,i)->save(a,image,key));
+            box.setTitle("comments".equals(key)?MoonLang.ui("Фон комментариев"):MoonLang.ui("Фон моего профиля"))
+                .setPositiveButton(MoonLang.ui("Установить у себя"),(d,i)->save(a,image,key));
         }else{
             String code=MoonLink.code(file);
-            box.setTitle("Общий фон профиля").setMessage("Добавь "+code+" в описание профиля TikTok. Метку увидят все, картинку — пользователи новой версии Moontok. Чтобы убрать фон, удали метку. Если установлен личный фон, он имеет приоритет на этом устройстве.")
-                .setPositiveButton("Скопировать метку",(d,i)->{
+            box.setTitle(MoonLang.ui("Общий фон профиля")).setMessage(MoonLang.ui("Добавь ")+code+MoonLang.ui(" в описание профиля TikTok. Метку увидят все, картинку — пользователи новой версии Moontok. Чтобы убрать фон, удали метку. Если установлен личный фон, он имеет приоритет на этом устройстве."))
+                .setPositiveButton(MoonLang.ui("Скопировать метку"),(d,i)->{
                     ((ClipboardManager)a.getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Moontok",code));
-                    message(a,"Метка скопирована. Вставь её в описание профиля TikTok");
+                    message(a,MoonLang.ui("Метка скопирована. Вставь её в описание профиля TikTok"));
                 });
         }
         box.show();
@@ -296,17 +306,17 @@ final class MoonWalls {
         EditText link=new EditText(a);
         link.setSingleLine(true);link.setHint("https://iili.io/…jpg");
         link.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);
-        AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Фон для всех в Moontok")
-            .setMessage("1. Открой Freeimage.host и загрузи публичную картинку до 8 МБ. Сервис сторонний, не загружай личные фото. Сохрани свою ссылку удаления.\n\n2. Вставь сюда прямую ссылку iili.io (JPG, PNG или WebP).\n\n3. Проверь фон и добавь метку в описание TikTok. Само приложение описание не меняет.")
-            .setView(link).setPositiveButton("Проверить",null).setNegativeButton("Назад",null)
-            .setNeutralButton("Открыть сайт",null).show();
+        AlertDialog dialog=new AlertDialog.Builder(a).setTitle(MoonLang.ui("Фон для всех в Moontok"))
+            .setMessage(MoonLang.ui("1. Открой Freeimage.host и загрузи публичную картинку до 8 МБ. Сервис сторонний, не загружай личные фото. Сохрани свою ссылку удаления.\n\n2. Вставь сюда прямую ссылку iili.io (JPG, PNG или WebP).\n\n3. Проверь фон и добавь метку в описание TikTok. Само приложение описание не меняет."))
+            .setView(link).setPositiveButton(MoonLang.ui("Проверить"),null).setNegativeButton(MoonLang.ui("Назад"),null)
+            .setNeutralButton(MoonLang.ui("Открыть сайт"),null).show();
         dialog.getButton(-3).setOnClickListener(v->{
             try{a.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse("https://freeimage.host/")));}
-            catch(ActivityNotFoundException ex){message(a,"Открой freeimage.host в браузере");}
+            catch(ActivityNotFoundException ex){message(a,MoonLang.ui("Открой freeimage.host в браузере"));}
         });
         dialog.getButton(-1).setOnClickListener(v->{
             String file=MoonLink.file(link.getText().toString());
-            if(file.isEmpty()){link.setError("Нужна прямая ссылка https://iili.io/… с расширением");return;}
+            if(file.isEmpty()){link.setError(MoonLang.ui("Нужна прямая ссылка https://iili.io/… с расширением"));return;}
             v.setEnabled(false);
             Net.away("verify wallpaper",()->{
                 try{
@@ -316,7 +326,7 @@ final class MoonWalls {
                         images.put("public:"+file,b);dialog.dismiss();preview(a,b,"",file);
                     });
                 }catch(Exception|OutOfMemoryError error){
-                    ui.post(()->{v.setEnabled(true);link.setError("Не удалось открыть файл. Проверь размер и ссылку");});
+                    ui.post(()->{v.setEnabled(true);link.setError(MoonLang.ui("Не удалось открыть файл. Проверь размер и ссылку"));});
                 }
             });
         });
@@ -338,27 +348,27 @@ final class MoonWalls {
         String key=profile?own():"comments";
         String slider=profile?"profileStrength":"commentStrength";
         SharedPreferences p=prefs(a);
-        item(list,profile?"Мой профиль":"Комментарии",true,null);
-        item(list,profile?"Картинка под шапкой профиля. Баннер TikTok останется выше. Личный фон виден только тебе и перекрывает общий.":"Этот фон видишь только ты. Он применяется ко всем панелям комментариев и включает оформление панели.",false,null);
-        item(list,"Выбрать из галереи   ›",false,()->pick(a,profile));
-        if(profile)item(list,"Сделать фон общим   ›",false,()->share(a));
+        item(list,profile?MoonLang.ui("Мой профиль"):MoonLang.ui("Комментарии"),true,null);
+        item(list,profile?MoonLang.ui("Картинка под шапкой профиля. Баннер TikTok останется выше. Личный фон виден только тебе и перекрывает общий."):MoonLang.ui("Этот фон видишь только ты. Он применяется ко всем панелям комментариев и включает оформление панели."),false,null);
+        item(list,MoonLang.ui("Выбрать из галереи   ›"),false,()->pick(a,profile));
+        if(profile)item(list,MoonLang.ui("Сделать фон общим   ›"),false,()->share(a));
         int initial=p.getInt(slider,profile?38:32);
-        TextView label=item(list,"Видимость картинки · "+initial+"%",false,null);
+        TextView label=item(list,MoonLang.ui("Видимость картинки · ")+initial+"%",false,null);
         SeekBar bar=new SeekBar(a);bar.setMax(65);bar.setProgress(initial-5);list.addView(bar,-1,dp(a,40));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onProgressChanged(SeekBar s,int value,boolean user){label.setText("Видимость картинки · "+(value+5)+"%");}
+            public void onProgressChanged(SeekBar s,int value,boolean user){label.setText(MoonLang.ui("Видимость картинки · ")+(value+5)+"%");}
             public void onStartTrackingTouch(SeekBar s){}
             public void onStopTrackingTouch(SeekBar s){p.edit().putInt(slider,s.getProgress()+5).apply();refresh(a);}
         });
-        item(list,"Убрать личный фон",false,()->{
-            if(key.isEmpty()||profile&&!key.equals(own())){message(a,"Сначала открой свой профиль");return;}
+        item(list,MoonLang.ui("Убрать личный фон"),false,()->{
+            if(key.isEmpty()||profile&&!key.equals(own())){message(a,MoonLang.ui("Сначала открой свой профиль"));return;}
             p.edit().remove(key).apply();images.remove(key);
             new android.util.AtomicFile(path(a,key)).delete();
-            refresh(a);message(a,"Личный фон убран");
+            refresh(a);message(a,MoonLang.ui("Личный фон убран"));
         });
         if(profile){
             CheckBox toggle=new CheckBox(a);
-            toggle.setText("Показывать общие фоны с iili.io");
+            toggle.setText(MoonLang.ui("Показывать общие фоны с iili.io"));
             toggle.setTextColor(0xffe1e6e9);toggle.setChecked(p.getBoolean("others",true));
             toggle.setOnCheckedChangeListener((btn,on)->{p.edit().putBoolean("others",on).apply();refresh(a);});
             list.addView(toggle,-1,dp(a,56));

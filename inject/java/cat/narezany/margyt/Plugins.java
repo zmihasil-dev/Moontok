@@ -395,7 +395,7 @@ public final class Plugins {
 
     /** `name_ru` before `name`, so a plugin can speak the phone's language. */
     private static String localised(JSONObject json, String field, String fallback) {
-        String language = Locale.getDefault().getLanguage();
+        String language = cat.narezany.margyt.MoonLang.language();
         String translated = json.optString(field + "_" + language, "");
         if (!translated.isEmpty()) return translated;
         return json.optString(field, fallback);

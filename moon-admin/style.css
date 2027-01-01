@@ -124,3 +124,10 @@ h1{margin-bottom:0}
 #verifyDetails{white-space:pre-line;overflow-wrap:anywhere;margin:18px 0}
 #verifyPerson .inline{margin-bottom:0}
 .ownedBadge{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #8883}.ownedBadge img{width:42px;height:42px;object-fit:contain}.ownedBadge span{flex:1;overflow-wrap:anywhere}.ownedBadge button{background:#a72737;color:white;padding:10px 14px;border:0;border-radius:12px}
+
+.downloads{display:flex;align-items:center;gap:22px;border:1px solid var(--line);border-radius:18px;padding:18px 22px;margin:18px 0;background:var(--paper)}
+.downloads strong{display:block;color:var(--accent);font-size:30px;font-variant-numeric:tabular-nums;line-height:1.2}
+.downloads small{white-space:nowrap;color:var(--muted);font-size:11px;letter-spacing:.07em}
+.downloads p,.downloads span{margin:2px 0;color:var(--muted);font-size:13px}
+.downloads button{margin-left:auto;white-space:nowrap}
+@media(max-width:740px){.downloads{flex-wrap:wrap;gap:10px;padding:16px}.downloads button{margin-left:0}}

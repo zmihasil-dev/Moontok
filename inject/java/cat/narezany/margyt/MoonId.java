@@ -9,13 +9,13 @@ import java.util.*;
 
 final class MoonId {
     static final Badges.Badge[] MARKS={
-        badge(0,"Основатель"),badge(1,"Команда"),badge(2,"Звезда")};
-    static final Frames.Frame[] RINGS={ring(0,"Затмение"),ring(1,"Аврора"),ring(2,"Солнце")};
+        badge(0,MoonLang.ui("Основатель")),badge(1,MoonLang.ui("Команда")),badge(2,MoonLang.ui("Звезда"))};
+    static final Frames.Frame[] RINGS={ring(0,MoonLang.ui("Затмение")),ring(1,MoonLang.ui("Аврора")),ring(2,MoonLang.ui("Солнце"))};
     private static Badges.Badge badge(int n,String name){
-        return new Badges.Badge("moon_badge"+n,"moon:b"+n,new int[]{0xff62b1eb,0xff28cbbd,0xffffaa2b}[n],name,"Значок Moontok · выдан Mihasil","");
+        return new Badges.Badge("moon_badge"+n,"moon:b"+n,new int[]{0xff62b1eb,0xff28cbbd,0xffffaa2b}[n],name,MoonLang.ui("Значок Moontok · выдан Mihasil"),"");
     }
     private static Frames.Frame ring(int n,String name){
-        return new Frames.Frame("moon_ring"+n,"moon:r"+n,1.21f,0f,name,"Рамка Moontok",Collections.emptyMap());
+        return new Frames.Frame("moon_ring"+n,"moon:r"+n,1.21f,0f,name,MoonLang.ui("Рамка Moontok"),Collections.emptyMap());
     }
     private static final Map<String,MoonGrant> entries=new java.util.concurrent.ConcurrentHashMap<>();
     private static final android.util.LruCache<String,String> ids=new android.util.LruCache<>(1024);
@@ -72,12 +72,12 @@ final class MoonId {
     static String accept(String line){
         try{
             String id=MoonGrant.ref(current());
-            if(id.isEmpty()||!line.startsWith("M1."+id+"."))return "Код не для текущего Moon ID";
+            if(id.isEmpty()||!line.startsWith("M1."+id+"."))return MoonLang.ui("Код не для текущего Moon ID");
             MoonGrant g=merge(line,true);
             new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{Frames.refresh();Badges.tellNow();});
-            if(!g.valid())return "Срок кода истёк";
-            return "Коллекция обновлена";
-        }catch(Exception e){return "Код устарел или подпись неверна";}
+            if(!g.valid())return MoonLang.ui("Срок кода истёк");
+            return MoonLang.ui("Коллекция обновлена");
+        }catch(Exception e){return MoonLang.ui("Код устарел или подпись неверна");}
     }
     private static String read(InputStream in)throws IOException{
         ByteArrayOutputStream out=new ByteArrayOutputStream();
@@ -86,7 +86,7 @@ final class MoonId {
         return out.toString("UTF-8").trim();
     }
     static void sync(String address,Runnable done){
-        if(!syncing.compareAndSet(false,true)){if(done!=null)Screen.say("Обновление уже идёт");return;}
+        if(!syncing.compareAndSet(false,true)){if(done!=null)Screen.say(MoonLang.ui("Обновление уже идёт"));return;}
         Net.away("moon-sync",()->{
             HttpURLConnection conn=null;
             try{
@@ -121,8 +121,8 @@ final class MoonId {
                         new android.os.Handler(android.os.Looper.getMainLooper()).post(()->{Frames.refresh();Badges.tellNow();});
                     }
                 }else if(status!=404||!MoonCatalog.current.images.isEmpty())throw new IOException();
-                if(done!=null)Screen.say("Каталог обновлён");
-            }catch(Exception e){if(done!=null)Screen.say("Не удалось проверить каталог");}
+                if(done!=null)Screen.say(MoonLang.ui("Каталог обновлён"));
+            }catch(Exception e){if(done!=null)Screen.say(MoonLang.ui("Не удалось проверить каталог"));}
             finally{syncing.set(false);if(conn!=null)conn.disconnect();if(done!=null)done.run();}
         });
     }

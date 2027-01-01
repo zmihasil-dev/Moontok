@@ -1,4 +1,6 @@
 package cat.narezany.margyt;
+import android.graphics.Shader;
+import android.graphics.LinearGradient;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -468,6 +470,17 @@ final class Expressive {
             bar.setSplitTrack(false);
             return;
         }
+        if(Design.controlsGlass()){
+            bar.setProgressTintList(null);bar.setThumbTintList(null);
+            bar.setProgressBackgroundTintList(null);bar.setBackground(null);
+            bar.setProgressDrawable(new SlimTrack(bar,accent,quiet));
+            LensThumb thumb=new LensThumb(bar,accent,quiet);
+            bar.setThumb(thumb);bar.setThumbOffset(thumb.getIntrinsicWidth()/2);
+            int side=Math.round(dp(context,18));
+            bar.setPadding(side,0,side,0);bar.setSplitTrack(false);
+            bar.setMinimumHeight(Math.round(dp(context,44)));
+            return;
+        }
         GradientDrawable back = new GradientDrawable();
         back.setColor(quiet);
         back.setCornerRadius(dp(context, 8));
@@ -498,13 +511,87 @@ final class Expressive {
             LayerDrawable thumb=new LayerDrawable(new Drawable[]{handle,centre});
             int inset=Math.round(dp(context,5));thumb.setLayerInset(1,inset,inset,inset,inset);
             bar.setThumb(thumb);
-        }else bar.setThumb(handle);
+        }
+        else bar.setThumb(handle);
         bar.setThumbOffset(0);
         int side = Math.round(dp(context, 10));
         bar.setPadding(side, 0, side, 0);
         bar.setSplitTrack(false);
     }
 
+    private static final class SlimTrack extends Drawable {
+        final SeekBar bar;
+        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        final int accent,quiet;
+        final float dp;
+        SlimTrack(SeekBar bar,int accent,int quiet){
+            this.bar=bar;this.accent=accent;this.quiet=quiet;
+            dp=bar.getResources().getDisplayMetrics().density;
+            paint.setStrokeCap(Paint.Cap.ROUND);paint.setStrokeWidth(6*dp);
+        }
+        protected boolean onLevelChange(int level){invalidateSelf();return true;}
+        public int getIntrinsicHeight(){return Math.round(24*dp);}
+        public void draw(Canvas canvas){
+            Rect b=getBounds();float y=b.exactCenterY();
+            float t=bar.getProgress()/(float)Math.max(1,bar.getMax());
+            paint.setColor(quiet);canvas.drawLine(b.left,y,b.right,y,paint);
+            paint.setColor(accent);if(t>0)canvas.drawLine(b.left,y,b.left+t*b.width(),y,paint);
+        }
+        public void setAlpha(int a){paint.setAlpha(a);}
+        public void setColorFilter(ColorFilter f){paint.setColorFilter(f);}
+        public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
+    private static final class LensThumb extends Drawable {
+        final SeekBar bar;
+        final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        final float dp;
+        final int accent,quiet;
+        final RectF rect=new RectF();
+        final Path path=new Path();
+        LensThumb(SeekBar bar,int accent,int quiet){
+            this.bar=bar;this.accent=accent;this.quiet=quiet;
+            dp=bar.getResources().getDisplayMetrics().density;
+        }
+        private GlassOptics.Lens lens;
+        private Shader rail;
+        private int last=-1;
+        private boolean failed;
+        public int getIntrinsicWidth(){return Math.round(32*dp);}
+        public int getIntrinsicHeight(){return Math.round(22*dp);}
+        public void draw(Canvas c){
+            Rect b=getBounds();if(b.isEmpty())return;
+            int save=c.save();
+            try{
+                c.translate(b.left,b.top);
+                float w=b.width(),h=b.height(),r=h*.5f;
+                if(bar.isPressed())c.scale(1.1f,1.12f,w*.5f,r);
+                paint.setStyle(Paint.Style.FILL);paint.setColor(0x35000000);
+                c.drawRoundRect(0,dp,w,h+dp,r,r,paint);
+                boolean glass=false;
+                if(!failed&&android.os.Build.VERSION.SDK_INT>=33&&c.isHardwareAccelerated()){
+                    try{
+                        int state=(bar.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL?4:0)
+                                +(bar.getProgress()==0?1:bar.getProgress()==bar.getMax()?2:0);
+                        if(rail==null||state!=last){
+                            int start=(state&1)!=0?quiet:accent,end=(state&2)!=0?accent:quiet;
+                            rail=new LinearGradient(0,0,w,0,(state&4)==0?start:end,(state&4)==0?end:start,Shader.TileMode.CLAMP);
+                            last=state;
+                        }
+                        if(lens==null)lens=new GlassOptics.Lens();
+                        lens.paint(c,rail,w,h,r,r,0xffffffff,bar.isPressed()?1:0,dp,bar.isPressed()?.78f:.45f);
+                        glass=true;
+                    }catch(RuntimeException|LinkageError e){failed=true;Diary.note("Slider lens: "+e);}
+                }
+                if(!glass){paint.setColor(0xfffafafa);c.drawRoundRect(0,0,w,h,r,r,paint);}
+                paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp);
+                paint.setColor(0xccffffff);
+                c.drawRoundRect(dp*.5f,dp*.5f,w-dp*.5f,h-dp*.5f,r,r,paint);
+            }finally{c.restoreToCount(save);}
+        }
+        public void setAlpha(int a){paint.setAlpha(a);}
+        public void setColorFilter(ColorFilter f){paint.setColorFilter(f);}
+        public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+    }
     private static final class SliderTrack extends Drawable {
         private final SeekBar bar;
         private final float unit;

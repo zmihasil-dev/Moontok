@@ -198,7 +198,7 @@ final class OnlineMusic {
 
     private static JSONObject ytContext(String name, String version) throws Exception {
         JSONObject client = new JSONObject().put("clientName", name).put("clientVersion", version)
-                .put("hl", java.util.Locale.getDefault().getLanguage()).put("gl", java.util.Locale.getDefault().getCountry().isEmpty() ? "US" : java.util.Locale.getDefault().getCountry());
+                .put("hl", cat.narezany.margyt.MoonLang.language()).put("gl", java.util.Locale.getDefault().getCountry().isEmpty() ? "US" : java.util.Locale.getDefault().getCountry());
         if ("VISIONOS".equals(name)) {
             client.put("deviceMake", "Apple").put("deviceModel", "RealityDevice17,1").put("osName", "visionOS").put("osVersion", "26.5.23O471").put("userAgent", VISION_AGENT);
         } else if ("IOS".equals(name)) {

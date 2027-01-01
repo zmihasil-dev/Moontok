@@ -143,7 +143,7 @@ public final class Frames {
     }
 
     private static String localised(JSONObject one, String field) {
-        String translated = one.optString(field + "_" + Locale.getDefault().getLanguage(), "");
+        String translated = one.optString(field + "_" + cat.narezany.margyt.MoonLang.language(), "");
         return translated.length() > 0 ? translated : one.optString(field, "");
     }
 

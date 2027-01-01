@@ -617,4 +617,16 @@ async function start(){
  render();
 }
 $('retry').onclick=()=>location.reload();
+async function refreshDownloads(){
+ const button=$('downloadRefresh'),status=$('downloadStatus');
+ button.disabled=true;
+ try{
+  const result=await api('/downloads');
+  $('downloadTotal').textContent=result.total.toLocaleString('ru-RU');
+  status.textContent=(result.stale?'Последние доступные данные · ':'GitHub · ')+new Date(result.at).toLocaleString('ru-RU');
+ }catch{status.textContent='Статистика GitHub временно недоступна';}
+ finally{button.disabled=false;}
+}
+$('downloadRefresh').onclick=refreshDownloads;
+if(secret)refreshDownloads();
 start();

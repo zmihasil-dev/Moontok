@@ -8,11 +8,11 @@ import java.io.*;
 
 /** Only normalized, local previews are kept. No URI permissions retained. */
 final class MoonIcons {
-    static final int DOUBLE_TAP=4,COUNT=5;
+    static final int DOUBLE_TAP=4,NAV=5,COUNT=12;
     static final int REQUEST=17140;
     private static final Bitmap[] cache=new Bitmap[COUNT];
     private static final boolean[] read=new boolean[COUNT];
-    private static String key(int i){return MoonShapes.key(i)+".photo";}
+    private static String key(int i){return i>=NAV?"moon.tab."+i+".photo":MoonShapes.key(i)+".photo";}
     private static File file(Context c,int i){return new File(c.getFilesDir(),"moon-button-"+i+".png");}
     static boolean any(){
         for(int i=0;i<4;i++)if(get(i)!=null)return true;
@@ -32,13 +32,13 @@ final class MoonIcons {
         cache[i]=null;read[i]=true;
         AccountAppearance.prefs(c).edit().remove(key(i)).apply();
         file(c,i).delete();
-        FeedRail.reloadSettings();
+        if(i>=NAV)MoonTabs.changed();else FeedRail.reloadSettings();
     }
     static void pick(SettingsActivity a,int i,Runnable refresh){
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*").addCategory(Intent.CATEGORY_OPENABLE);
         a.moonIconChanged=refresh;
         try{a.startActivityForResult(intent,REQUEST+i);}
-        catch(ActivityNotFoundException e){a.moonIconChanged=null;Toast.makeText(a,"Не удалось открыть галерею",Toast.LENGTH_SHORT).show();}
+        catch(ActivityNotFoundException e){a.moonIconChanged=null;Toast.makeText(a,MoonLang.ui("Не удалось открыть галерею"),Toast.LENGTH_SHORT).show();}
     }
     static void load(SettingsActivity a,int i,Uri uri,Runnable refresh){
         if(!"content".equals(uri.getScheme()))return;
@@ -80,11 +80,11 @@ final class MoonIcons {
                 a.runOnUiThread(()->{
                     cache[i]=square;read[i]=true;
                     AccountAppearance.prefs(a).edit().putBoolean(key(i),true).apply();
-                    FeedRail.reloadSettings();
+                    if(i>=NAV)MoonTabs.changed();else FeedRail.reloadSettings();
                     if(refresh!=null&&!a.isDestroyed())refresh.run();
                 });
             }catch(Exception|OutOfMemoryError error){
-                a.runOnUiThread(()->Toast.makeText(a,"Не удалось открыть картинку. Выбери PNG или JPEG",Toast.LENGTH_LONG).show());
+                a.runOnUiThread(()->Toast.makeText(a,MoonLang.ui("Не удалось открыть картинку. Выбери PNG или JPEG"),Toast.LENGTH_LONG).show());
             }
         });
     }

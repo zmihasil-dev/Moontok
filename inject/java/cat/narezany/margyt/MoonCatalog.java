@@ -24,11 +24,11 @@ final class MoonCatalog {
     private int itemCount;
     private final Map<String,String> sources=new HashMap<>();
     static final int SUPPORT=41;
-    static final String PRICE="Значок «Поддержавший» за 100 звёзд Telegram";
+    static final String PRICE=MoonLang.ui("Значок «Поддержавший» за 100 звёзд Telegram");
     private MoonCatalog(){
         MoonSpecial.register(badges);
-        badges[SUPPORT]=new Badges.Badge("moon_custom41","moon:x41",0xffffbd32,"Поддержавший",
-            PRICE+". Напиши @milerne и отправь свой Moon ID. После проверки оплаты Mihasil выдаст значок вручную.","");
+        badges[SUPPORT]=new Badges.Badge("moon_custom41","moon:x41",0xffffbd32,MoonLang.ui("Поддержавший"),
+            PRICE+MoonLang.ui(". Напиши @milerne и отправь свой Moon ID. После проверки оплаты Mihasil выдаст значок вручную."),"");
     }
     List<Integer> held(MoonGrant grant){
         if(grant==null||!grant.valid())return Collections.emptyList();

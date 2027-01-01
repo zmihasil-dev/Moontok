@@ -2,6 +2,10 @@
 <header><strong>Moontok</strong><span>Mihasil · Владелец</span><button id="stop">Остановить панель</button></header>
 <main><div class="top"><div><small>MOON ID</small><h1>Управление наградами</h1></div><div><p id="syncState" role="status">Загрузка каталога…</p><button id="sync">Синхронизировать</button></div></div>
 <section id="warning" hidden><div id="problem" role="alert"></div><button id="retry">Обновить страницу</button></section>
+<section class="downloads" aria-label="Статистика загрузок">
+<div><small>ПЕРВЫЕ ЗАГРУЗКИ</small><strong id="downloadTotal" aria-live="polite">—</strong></div>
+<div><b>Оценка с версии 1.0.17</b><p>Только по ссылке первой установки. Повторные скачивания по ней тоже учитываются.</p><span id="downloadStatus" role="status">Получаем данные GitHub…</span></div>
+<button id="downloadRefresh" type="button">Обновить счётчик</button></section>
 <nav id="stats" aria-label="Фильтры получателей"></nav>
 <details class="creator"><summary>Мои значки</summary>
 <p>Здесь можно удалить свой значок сразу у всех. Чтобы снять его у одного человека, измени его награды ниже.</p>

@@ -16,6 +16,7 @@ public final class PlayerTools {
   try{
    Object playing=NativeRead.get(controller,"LLJJLIIIJLLLLLLLZ");String next=NativeRead.aid(playing);if(next.length()==0 || eventAid==null || !next.equals(eventAid))return;
    post=new WeakReference<Object>(playing);
+   MoonBlockedActivity.playback(playing);
    try{Coins.video(next,playing);}catch(Throwable ignored){}
    Object manager=NativeRead.get(controller,"getPlayerManager");if(manager==null)return;
    current=new WeakReference<Object>(manager);

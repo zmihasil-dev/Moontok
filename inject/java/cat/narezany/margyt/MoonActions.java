@@ -101,7 +101,7 @@ public final class MoonActions implements ViewTreeObserver.OnGlobalLayoutListene
 
     private void chip(LinearLayout bar,boolean video){
         TextView chip=new TextView(root.getContext());
-        chip.setText(video?"Видео":"Фото");
+        chip.setText(video?MoonLang.ui("Видео"):MoonLang.ui("Фото"));
         chip.setTextSize(15);
         chip.setTextColor(Color.WHITE);
         chip.setGravity(Gravity.CENTER);
@@ -141,7 +141,7 @@ public final class MoonActions implements ViewTreeObserver.OnGlobalLayoutListene
         if(video&&tap(row,row.findViewById(root.getResources().getIdentifier("do6","id",root.getContext().getPackageName()))))return;
         if(tap(row,target(row,video?"камера|открыть камеру|camera|open camera":"фото|галерея|открыть галерею|альбом|photos?|gallery|album")))return;
         boolean plus=tap(row,target(row,"[+]|ещё|еще|добавить|вложения|more|add|attachments"));
-        Toast.makeText(root.getContext(),plus?(video?"Выбери камеру для записи видео":"Выбери фото из галереи"):
-            "В этом чате TikTok не показывает кнопку "+(video?"камеры":"галереи"),Toast.LENGTH_SHORT).show();
+        Toast.makeText(root.getContext(),plus?(video?MoonLang.ui("Выбери камеру для записи видео"):MoonLang.ui("Выбери фото из галереи")):
+            MoonLang.ui("В этом чате TikTok не показывает кнопку ")+(video?MoonLang.ui("камеры"):MoonLang.ui("галереи")),Toast.LENGTH_SHORT).show();
     }
 }

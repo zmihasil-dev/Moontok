@@ -27,18 +27,18 @@ final class MoonProfileEditor {
         dialog.setContentView(root);
         LinearLayout title=new LinearLayout(a);
         title.setGravity(Gravity.CENTER_VERTICAL);
-        title.addView(text("Профиль",25),new LinearLayout.LayoutParams(0,-2,1));
-        title.addView(button("Закрыть",dialog::dismiss));root.addView(title);
+        title.addView(text(MoonLang.ui("Профиль"),25),new LinearLayout.LayoutParams(0,-2,1));
+        title.addView(button(MoonLang.ui("Закрыть"),dialog::dismiss));root.addView(title);
         preview=new Preview(a);
         root.addView(preview,new LinearLayout.LayoutParams(-1,px(122)));
         ScrollView scroll=new ScrollView(a);
         body=new LinearLayout(a);body.setOrientation(LinearLayout.VERTICAL);
         scroll.addView(body);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout actions=new LinearLayout(a);
-        actions.addView(button("Сбросить",()->preset(MoonProfile.DEFAULT)),new LinearLayout.LayoutParams(0,-2,1));
-        TextView save=button("Применить",()->{
+        actions.addView(button(MoonLang.ui("Сбросить"),()->preset(MoonProfile.DEFAULT)),new LinearLayout.LayoutParams(0,-2,1));
+        TextView save=button(MoonLang.ui("Применить"),()->{
             MoonProfile.save(host,p);dialog.dismiss();
-            Toast.makeText(host,"Стиль профилей сохранён",Toast.LENGTH_SHORT).show();
+            Toast.makeText(host,MoonLang.ui("Стиль профилей сохранён"),Toast.LENGTH_SHORT).show();
         });
         save.setTextColor(Color.BLACK);if(Design.glass())save.setBackground(new MoonGlass(save,null,0xffeeeeee,0xff121415,px(22)));else save.setBackgroundColor(0xffeeeeee);
         actions.addView(save,new LinearLayout.LayoutParams(0,-2,1));root.addView(actions);
@@ -58,12 +58,12 @@ final class MoonProfileEditor {
     }
     private void render(){
         body.removeAllViews();preview.invalidate();
-        body.addView(button("Переместить элементы пальцем   ›",()->MoonArrange.menu(host)));
-        body.addView(button("Выбрать фон профиля   ›",()->MoonWalls.open(host)));
-        TextView note=text("Предпросмотр. Изменения видны только тебе во всех профилях на этом телефоне.",14);
+        body.addView(button(MoonLang.ui("Переместить элементы пальцем   ›"),()->MoonArrange.menu(host)));
+        body.addView(button(MoonLang.ui("Выбрать фон профиля   ›"),()->MoonWalls.open(host)));
+        TextView note=text(MoonLang.ui("Предпросмотр. Изменения видны только тебе во всех профилях на этом телефоне."),14);
         note.setTextColor(0xffb5babd);body.addView(note);
         LinearLayout presets=new LinearLayout(host);
-        String[] names={"Графит","Мята","Океан"};
+        String[] names={MoonLang.ui("Графит"),MoonLang.ui("Мята"),MoonLang.ui("Океан")};
         int[][] styles={{0xff98a6b0,7,10,1,90,1,0,105,1,0,1},
             {0xff36b68e,12,22,0,95,3,1,106,1,1,0},{0xff4b9de0,10,26,2,100,3,0,110,1,1,2}};
         for(int i=0;i<names.length;i++){
@@ -73,26 +73,26 @@ final class MoonProfileEditor {
             presets.addView(t,new LinearLayout.LayoutParams(0,-2,1));
         }
         body.addView(presets);
-        TextView accent=button("Выбрать цвет оформления",()->picker.edit("Цвет профиля",p[0],value->{
+        TextView accent=button(MoonLang.ui("Выбрать цвет оформления"),()->picker.edit(MoonLang.ui("Цвет профиля"),p[0],value->{
             p[0]=value|0xff000000;render();
         }));
         GradientDrawable swatch=new GradientDrawable();swatch.setShape(GradientDrawable.OVAL);
         swatch.setColor(p[0]);swatch.setSize(px(26),px(26));
         accent.setCompoundDrawablesWithIntrinsicBounds(swatch,null,null,null);
         body.addView(accent);
-        body.addView(text("Шапка",20));
-        slider("Тонировка",1,0,18,"%");
-        slider("Скругление",2,0,36," dp");
-        slider("Обводка",3,0,3," dp");
-        options("Отступы",10,"Обычные","Плотные","Широкие");
-        body.addView(text("Аватар",20));
-        slider("Размер",4,75,110,"%");
-        slider("Толщина кольца",5,0,5," dp");
-        options("Кольцо",6,"Сплошное","Пунктир");
-        body.addView(text("Статистика",20));
-        slider("Размер чисел",7,85,115,"%");
-        options("Шрифт",8,"Исходный","Жирный");
-        options("Цвет чисел",9,"Исходный","Акцент");
+        body.addView(text(MoonLang.ui("Шапка"),20));
+        slider(MoonLang.ui("Тонировка"),1,0,18,"%");
+        slider(MoonLang.ui("Скругление"),2,0,36," dp");
+        slider(MoonLang.ui("Обводка"),3,0,3," dp");
+        options(MoonLang.ui("Отступы"),10,MoonLang.ui("Обычные"),MoonLang.ui("Плотные"),MoonLang.ui("Широкие"));
+        body.addView(text(MoonLang.ui("Аватар"),20));
+        slider(MoonLang.ui("Размер"),4,75,110,"%");
+        slider(MoonLang.ui("Толщина кольца"),5,0,5," dp");
+        options(MoonLang.ui("Кольцо"),6,MoonLang.ui("Сплошное"),MoonLang.ui("Пунктир"));
+        body.addView(text(MoonLang.ui("Статистика"),20));
+        slider(MoonLang.ui("Размер чисел"),7,85,115,"%");
+        options(MoonLang.ui("Шрифт"),8,MoonLang.ui("Исходный"),MoonLang.ui("Жирный"));
+        options(MoonLang.ui("Цвет чисел"),9,MoonLang.ui("Исходный"),MoonLang.ui("Акцент"));
     }
     private void slider(String title,int i,int min,int max,String suffix){
         TextView t=text(title+"   "+p[i]+suffix,15);body.addView(t);
@@ -126,7 +126,7 @@ final class MoonProfileEditor {
     }
     private final class Preview extends View {
         private final Paint brush=new Paint(Paint.ANTI_ALIAS_FLAG);
-        Preview(Activity a){super(a);setContentDescription("Предпросмотр профиля");}
+        Preview(Activity a){super(a);setContentDescription(MoonLang.ui("Предпросмотр профиля"));}
         @Override protected void onDraw(Canvas c){
             float w=getWidth(),mid=getHeight()/2f;
             float radius=px(31)*p[4]/100f,x=px(46);
@@ -139,7 +139,7 @@ final class MoonProfileEditor {
             float left=px(86),space=(w-left-px(4))/3;
             float gap=px(p[10]==0?17:p[10]==1?12:22);
             brush.setTextSize(px(16));c.drawText("@Mihasil_rbx",left+space*1.5f,mid-gap,brush);
-            String[] titles={"Подписки","Подписчики","Лайки"},counts={"42","1 280","32K"};
+            String[] titles={MoonLang.ui("Подписки"),MoonLang.ui("Подписчики"),MoonLang.ui("Лайки")},counts={"42","1 280","32K"};
             for(int i=0;i<3;i++){
                 float center=left+space*(i+.5f);
                 brush.setColor(p[9]==1?p[0]:Color.WHITE);
@@ -173,17 +173,17 @@ final class MoonProfileEditor {
         };
         panel.addView(preview,new LinearLayout.LayoutParams(-1,Math.round(dp*62)));
         SeekBar seek=new SeekBar(host);seek.setMax(125);
-        seek.setContentDescription("Длина линзы при удержании");
+        seek.setContentDescription(MoonLang.ui("Длина линзы при удержании"));
         seek.setProgress((percent[0]==0?100:percent[0])-65);
-        Runnable show=()->{value.setText(percent[0]==0?"Линза · 100%":"Линза · "+percent[0]+"%");preview.invalidate();};
+        Runnable show=()->{value.setText(percent[0]==0?MoonLang.ui("Линза · 100%"):MoonLang.ui("Линза · ")+percent[0]+"%");preview.invalidate();};
         change(seek,v->{percent[0]=65+v;show.run();});show.run();
         panel.addView(seek,new LinearLayout.LayoutParams(-1,Math.round(dp*48)));
         TextView help=new TextView(host);
-        help.setText("Зажми вкладку и веди пальцем по панели. Меняется только длина стеклянной линзы под пальцем. Для этого включи «Жидкое стекло» и нижнюю панель мода.");
+        help.setText(MoonLang.ui("Зажми вкладку и веди пальцем по панели. Меняется только длина стеклянной линзы под пальцем. Для этого включи «Жидкое стекло» и нижнюю панель мода."));
         panel.addView(help);
-        new AlertDialog.Builder(host).setTitle("Длина линзы при удержании").setView(panel)
-          .setPositiveButton("Применить",(d,i)->NavBar.lengthPercent(percent[0]))
-          .setNeutralButton("Сбросить",(d,i)->NavBar.lengthPercent(0))
-          .setNegativeButton("Отмена",null).show();
+        new AlertDialog.Builder(host).setTitle(MoonLang.ui("Длина линзы при удержании")).setView(panel)
+          .setPositiveButton(MoonLang.ui("Применить"),(d,i)->NavBar.lengthPercent(percent[0]))
+          .setNeutralButton(MoonLang.ui("Сбросить"),(d,i)->NavBar.lengthPercent(0))
+          .setNegativeButton(MoonLang.ui("Отмена"),null).show();
     }
 }

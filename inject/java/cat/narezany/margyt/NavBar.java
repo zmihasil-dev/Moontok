@@ -327,6 +327,19 @@ final class NavBar {
 
     // Claim a sequence only if DOWN landed on a real feed tab. A seek that
     // starts above the pill must keep the entire sequence, even across the bar.
+    static boolean glassBacking(View view){
+        if(!Design.glass())return false;
+        Capsule c=shown(view.getRootView());
+        if(c==null||!c.worn||!c.feed)return false;
+        View bar=c.glassHost.get();
+        if(bar==null||view.getHeight()>bar.getHeight()*2)return false;
+        for(int i=0;i<5&&bar.getParent() instanceof View;i++){
+            bar=(View)bar.getParent();
+            if(bar==view)return true;
+        }
+        return false;
+    }
+
     static final class FeedTouch {
         private Capsule owner;
         private ViewGroup host;
@@ -339,6 +352,7 @@ final class NavBar {
 
         boolean dispatch(View root,android.view.MotionEvent event){
             int action=event.getActionMasked();
+            if(action!=android.view.MotionEvent.ACTION_DOWN)WavySeek.motion(root,event);
             if(action==android.view.MotionEvent.ACTION_DOWN){
                 clear();
                 if(!Design.glass()||!root.hasWindowFocus()||CommentStyle.anyOpen())return false;
@@ -348,7 +362,7 @@ final class NavBar {
                 if(!(view instanceof ViewGroup)||!view.isShown()||view.getAlpha()<.5f)return false;
                 view.getLocationOnScreen(current.touchPosition);
                 float x=event.getRawX()-current.touchPosition[0],y=event.getRawY()-current.touchPosition[1];
-                if(!current.body.contains(x,y))return false;
+                if(!current.body.contains(x,y)){WavySeek.motion(root,event);return false;}
                 float r=current.body.height()*.5f;
                 float cx=Math.max(current.body.left+r,Math.min(current.body.right-r,x));
                 float dx=x-cx,dy=y-current.body.centerY();
@@ -725,7 +739,7 @@ final class NavBar {
                     }
                     continue;
                 }
-                String name = name(tab.view);
+                String name = MoonTabs.title(tab.kind,name(tab.view));
                 if (name == null && tab.kind != CREATE) {
                     CharSequence said = tab.view.getContentDescription();
                     if (said != null && said.length() > 0 && said.length() <= 24) name = said.toString();
@@ -816,7 +830,7 @@ final class NavBar {
                     }
                 }
             }
-            if(wasGlass&&tabs.length>=3&&away<1)rail.sync(bar,unit,selected,now);
+            if(wasGlass&&tabs.length>=3&&away<1)rail.sync(bar,unit,selected,now,home);
             else rail.restore();
             Bitmap picture = read ? face(bar) : face;
             if (picture != face) {
@@ -1146,6 +1160,7 @@ final class NavBar {
                     if(veil>=0)canvas.restoreToCount(veil);
                     return;
                 }
+                if(feed&&android.os.Build.VERSION.SDK_INT>=31)LiveGlass.underRail(canvas,glassHost.get());
                 boolean moving=settleDrop();
                 float radius=body.height()*.5f;
                 fill.setColor(0x10000000);
@@ -1247,7 +1262,7 @@ final class NavBar {
                 }
                 float slotW = tab.right - tab.left;
                 float centre = (tab.left + tab.right) / 2f;
-                if (tab.kind == CREATE) {
+                if (tab.kind == CREATE && !MoonTabs.custom(CREATE)) {
                     m3Create(canvas, centre, body.centerY(), primaryFill, onPrimaryInk);
                 } else {
                     float clamped = Math.max(0f, Math.min(1f, tab.open));
@@ -1325,7 +1340,7 @@ final class NavBar {
                     saved = canvas.saveLayerAlpha(tab.left, body.top, tab.right, body.bottom, Math.round(seen * 255f));
                 }
                 float centre = (tab.left + tab.right) / 2f;
-                if (tab.kind == CREATE) {
+                if (tab.kind == CREATE && !MoonTabs.custom(CREATE)) {
                     classicCreate(canvas, centre, middle, ink, lit);
                 } else {
                     if (tab.open > 0.01f) {
@@ -1421,7 +1436,7 @@ final class NavBar {
                 float seen = peeking ? 1f : tab.shown;
                 if (seen < 0.99f) saved = canvas.saveLayerAlpha(tab.left, body.top, tab.right, body.bottom, Math.round(seen * 255f));
                 float centre = (tab.left + tab.right) / 2f;
-                if (tab.kind == CREATE) {
+                if (tab.kind == CREATE && !MoonTabs.custom(CREATE)) {
                     float half = 15f * unit;
                     box.set(centre - half, middle - half, centre + half, middle + half);
                     fill.setColor(accent | 0xFF000000);
@@ -1490,7 +1505,7 @@ final class NavBar {
                 float seen = peeking ? 1f : tab.shown;
                 if (seen < 0.99f) saved = canvas.saveLayerAlpha(tab.left, body.top, tab.right, body.bottom, Math.round(seen * 255f));
                 float centre = (tab.left + tab.right) / 2f;
-                if (tab.kind == CREATE) {
+                if (tab.kind == CREATE && !MoonTabs.custom(CREATE)) {
                     glassCreate(canvas,centre,body.centerY(),ink);
                     if (saved >= 0) canvas.restoreToCount(saved);
                     continue;
@@ -1528,6 +1543,7 @@ final class NavBar {
 
         /** The icon of a tab: one of the mod's, or TikTok's own for a tab the mod has none for. */
         private void emblem(Canvas canvas, Tab tab, float left, float top, float size, int colour) {
+            if(MoonTabs.draw(canvas,tab.kind,left,top,size,colour))return;
             Path path = outline(tab.kind, tab.open > 0.5f);
             int saved = canvas.save();
             if (tab.kind == PROFILE && faceShader != null) {

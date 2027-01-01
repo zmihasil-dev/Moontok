@@ -449,7 +449,7 @@ public final class Strings {
     public static boolean english() {
         if (mode == RU) return false;
         if (mode == EN_MODE) return true;
-        String lang = java.util.Locale.getDefault().getLanguage();
+        String lang = cat.narezany.margyt.MoonLang.language();
         return !("ru".equals(lang) || "uk".equals(lang) || "be".equals(lang) || "kk".equals(lang));
     }
 

@@ -21,7 +21,19 @@ final class GlassTint {
         return value;
     }
 
-    static void reload(){cached=-1;}
+    private static volatile int bend=-1;
+    static int refraction(){
+        if(bend>=0)return bend;
+        Context c=Margy.context();
+        if(c==null)return 65;
+        return bend=clamp(c.getSharedPreferences(Margy.PREFS,0).getInt("moon.glass.bend",65));
+    }
+    static float power(){return refraction()/65f;}
+    static void refraction(Context c,int value){
+        bend=clamp(value);
+        c.getSharedPreferences(Margy.PREFS,0).edit().putInt("moon.glass.bend",bend).apply();
+    }
+    static void reload(){cached=bend=-1;}
 
     static void set(Context context,int value){
         int next=clamp(value);

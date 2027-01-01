@@ -289,6 +289,8 @@ public final class M3Switch extends View {
         paint.setShader(null);paint.setStyle(Paint.Style.FILL);
         paint.setColor(blend(off,customTrackOn!=0?customTrackOn:Accent.colour(),eased));
         box.set(0,0,w,h);
+        glassTrack.draw(canvas,this,box,h/2f,h/2f,off,isPressed()?.5f:0);
+        paint.setAlpha(Math.round(89+117*eased));
         canvas.drawRoundRect(box,h/2f,h/2f,paint);
         boolean active=isPressed()||dragging;
         float pressure=squeeze.sample(android.os.SystemClock.uptimeMillis(),active,Motion.enabled(getContext()));
@@ -302,7 +304,8 @@ public final class M3Switch extends View {
         paint.setColor(0x26000000);
         box.offset(0,dp(1f));canvas.drawRoundRect(box,knob/2f,knob/2f,paint);box.offset(0,-dp(1f));
         int knobColour=customThumbOn==0?Color.WHITE:blend(Color.WHITE,customThumbOn,eased);
-        paint.setColor(withAlpha(knobColour,Math.round(241-65*pressure)));
+        glassThumb.draw(canvas,this,box,knob/2f,knob/2f,knobColour,pressure);
+        paint.setColor(withAlpha(knobColour,Math.round(162-68*pressure)));
         canvas.drawRoundRect(box,knob/2f,knob/2f,paint);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(1f,dp(.9f)));
@@ -316,14 +319,14 @@ public final class M3Switch extends View {
         glassBox.set(dp(1),dp(1),getWidth()-dp(1),getHeight()-dp(1));
         int off=lightSurface?0xffd4d8df:0xff343a43;
         glassTrack.draw(canvas,this,glassBox,glassBox.height()/2f,glassBox.height()/2f,off,isPressed()?.6f:0);
-        paint.setShader(null);paint.setColor(withAlpha(Accent.colour(),Math.round(230*position)));
+        paint.setShader(null);paint.setColor(withAlpha(Accent.colour(),Math.round(207*position)));
         canvas.drawRoundRect(glassBox,glassBox.height()/2f,glassBox.height()/2f,paint);
         float p=getLayoutDirection()==LAYOUT_DIRECTION_RTL?1-position:position;
         float centre=dp(16)+(getWidth()-dp(32))*p;
         float half=dp(isPressed()?14.2f:13f);
         glassBox.set(centre-half,dp(3),centre+half,getHeight()-dp(3));
         glassThumb.draw(canvas,this,glassBox,dp(13),dp(13),0xffffffff,isPressed()?1:0);
-        paint.setColor(0xafffffff);canvas.drawRoundRect(glassBox,dp(13),dp(13),paint);
+        paint.setColor(0x91ffffff);canvas.drawRoundRect(glassBox,dp(13),dp(13),paint);
     }
 
     private static int blend(int from, int to, float amount) {

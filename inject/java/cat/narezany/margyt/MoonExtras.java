@@ -39,11 +39,28 @@ final class MoonExtras {
     private static java.lang.ref.WeakReference<Object> lastPost=new java.lang.ref.WeakReference<>(null);
     private static String lastAccount;
     private static long previous;
+    private static String skippedSoundPost;
+    static void skipMuted(String id,Object post){
+        if(id==null||id.isEmpty()||!MoonSounds.blocks(MoonSounds.active(),post))return;
+        main.postDelayed(()->{
+            Activity a=Watch.here();
+            if(a==null||!a.hasWindowFocus()||!a.getClass().getName().endsWith(".MainActivity")
+                ||!id.equals(PlayerTools.aid())||id.equals(skippedSoundPost)
+                ||!MoonSounds.blocks(MoonSounds.active(),post))return;
+            try{
+                View next=pager(a.getWindow().getDecorView(),0);
+                if(next!=null&&next.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,null))
+                    skippedSoundPost=id;
+            }catch(RuntimeException ignored){}
+        },180);
+    }
     static void playing(String id,Object post,Object player){
         if(Looper.myLooper()!=Looper.getMainLooper()){
             main.post(()->{if(player==PlayerTools.manager()&&id.equals(PlayerTools.aid()))playing(id,post,player);});
             return;
         }
+        if(!id.equals(skippedSoundPost))skippedSoundPost=null;
+        skipMuted(id,post);
         if(on(REVIEW)){
             Object old=lastPost.get();
             if(old!=null&&old!=post&&lastAccount!=null&&lastAccount.equals(Account.liveId()))
@@ -119,12 +136,12 @@ final class MoonExtras {
         p.edit().putString(uid,name+"|"+since+"|"+android.text.TextUtils.join(",",seen)).apply();
     }
     static void review(Activity a){
-        Panel panel=Panel.with(a,Skin.remembered(a),"Проверить подписки");
+        Panel panel=Panel.with(a,Skin.remembered(a),MoonLang.ui("Проверить подписки"));
         SharedPreferences p=history(a);
-        if(!on(REVIEW))panel.text("Сначала включи анализ подписок. При выключении история этого аккаунта очищается.");
-        else if(p==null)panel.text("Открой свой профиль, чтобы определить аккаунт.");
+        if(!on(REVIEW))panel.text(MoonLang.ui("Сначала включи анализ подписок. При выключении история этого аккаунта очищается."));
+        else if(p==null)panel.text(MoonLang.ui("Открой свой профиль, чтобы определить аккаунт."));
         else{
-            panel.text("Здесь появятся авторы, у которых за 14 дней ты открыл минимум три ролика без замеченных лайков и сохранений. Нажми на имя, чтобы проверить профиль и решить, отписываться ли.");
+            panel.text(MoonLang.ui("Здесь появятся авторы, у которых за 14 дней ты открыл минимум три ролика без замеченных лайков и сохранений. Нажми на имя, чтобы проверить профиль и решить, отписываться ли."));
             int count=0;
             for(Object raw:p.getAll().values()){
                 String[] parts=String.valueOf(raw).split("[|]",-1);
@@ -132,17 +149,17 @@ final class MoonExtras {
                 try{if(System.currentTimeMillis()-Long.parseLong(parts[1])<14L*86400000)continue;}
                 catch(NumberFormatException ignored){continue;}
                 String handle=parts[0];
-                panel.item("account_circle","@"+handle,"Открыть профиль",()->{
+                panel.item("account_circle","@"+handle,MoonLang.ui("Открыть профиль"),()->{
                     Intent go=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.tiktok.com/@"+Uri.encode(handle)));
                     go.setPackage(a.getPackageName());
                     try{a.startActivity(go);}catch(ActivityNotFoundException missing){
-                        android.widget.Toast.makeText(a,"Найди @"+handle+" через поиск TikTok",1).show();
+                        android.widget.Toast.makeText(a,MoonLang.ui("Найди @")+handle+MoonLang.ui(" через поиск TikTok"),1).show();
                     }
                 });
                 if(++count==40)break;
             }
-            if(count==0)panel.text("Пока нет рекомендаций.");
+            if(count==0)panel.text(MoonLang.ui("Пока нет рекомендаций."));
         }
-        panel.quiet("Закрыть",null).show();
+        panel.quiet(MoonLang.ui("Закрыть"),null).show();
     }
 }

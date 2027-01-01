@@ -516,7 +516,7 @@ public final class AppearanceColors {
     }
 
     public static String label(String role) {
-        String language = Locale.getDefault().getLanguage();
+        String language = cat.narezany.margyt.MoonLang.language();
         boolean russian = "ru".equals(language);
         boolean ukrainian = "uk".equals(language);
         if (ACCENT.equals(role)) return russian ? "Цвет акцента" : ukrainian ? "Колір акценту" : "Accent color";

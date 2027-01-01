@@ -94,7 +94,7 @@ final class MoonSpecial {
     static void register(Badges.Badge[] all){
         for(int i=FIRST;i<END;i++){
             String[] d=DATA[i-FIRST];
-            all[i]=new Badges.Badge("moon_custom"+i,"moon:x"+i,(0xff000000|Integer.parseInt(d[2],16)),d[0],d[1],"");
+            all[i]=new Badges.Badge("moon_custom"+i,"moon:x"+i,(0xff000000|Integer.parseInt(d[2],16)),MoonLang.ui(d[0]),MoonLang.ui(d[1]),"");
         }
     }
     static Bitmap icon(int slot){

@@ -21,6 +21,7 @@ final class MoonGlass extends Drawable {
     private int opacity=255;
     private boolean windowPane,clear,pressed;
     private boolean windowBlur;
+    private LiveGlass windowGlass;
     private static boolean blurEnabled(android.view.Window window){
         if(Build.VERSION.SDK_INT<31||window==null)return false;
         try{return window.getWindowManager().isCrossWindowBlurEnabled();}
@@ -30,14 +31,16 @@ final class MoonGlass extends Drawable {
     private boolean disabled;
     // Keep shader work local to a small pressed control. Never filter the feed.
     private void refract(){
-        if(Build.VERSION.SDK_INT<33||disabled||windowPane||source!=null)return;
+        if(GlassFlow.owns(host))return;
+        if(GlassTint.refraction()==0&&refraction!=null)((TouchLens)refraction).stop();
+        if(GlassTint.refraction()==0||Build.VERSION.SDK_INT<33||disabled||windowPane||source!=null)return;
         try{
             if(!pressed){
                 if(refraction!=null)((TouchLens)refraction).stop();
                 return;
             }
             if(!host.isHardwareAccelerated()||!host.isClickable()||host.getHeight()>dp*125
-                ||!Motion.enabled(host.getContext())||DevicePerformance.limited(host.getContext()))return;
+                ||!Motion.enabled(host.getContext()))return;
             if(refraction==null)refraction=new TouchLens(host);
             ((TouchLens)refraction).at(Float.isNaN(touchX)?area.centerX():touchX,
                     Float.isNaN(touchX)?area.centerY():touchY,Math.min(62*dp,host.getHeight()*.9f));
@@ -45,15 +48,14 @@ final class MoonGlass extends Drawable {
     }
     private static final class TouchLens implements View.OnAttachStateChangeListener {
         private final View view;
-        private final RuntimeShader shader=new RuntimeShader(
-                "uniform shader content;uniform float2 center;uniform float radius;"+
-                "half4 main(float2 p){float2 d=p-center;float q=length(d)/max(radius,1.0);"+
-                "float falloff=1.0-smoothstep(0.0,1.0,q);"+
-                "return content.eval(p-d*(0.105*falloff*falloff));}");
+        private final RuntimeShader shader=new RuntimeShader(KyantLens.TOUCH);
         private boolean active;
         TouchLens(View v){view=v;}
         void at(float x,float y,float radius){
-            shader.setFloatUniform("center",x,y);shader.setFloatUniform("radius",radius);
+            shader.setFloatUniform("center",x,y);
+            shader.setFloatUniform("halfSize",Math.min(radius,view.getWidth()*.48f),Math.min(radius*.52f,view.getHeight()*.47f));
+            shader.setFloatUniform("limit",view.getWidth()-.5f,view.getHeight()-.5f);
+            shader.setFloatUniform("strength",GlassTint.power());
             view.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader,"content"));
             if(!active)view.addOnAttachStateChangeListener(this);
             active=true;
@@ -135,9 +137,30 @@ final class MoonGlass extends Drawable {
     @Override public void draw(Canvas c){
         if(area.isEmpty())return;
         if(clear){light(c);return;}
+        if(source==null&&!windowPane&&Design.glass()&&opacity==255
+                &&Design.draw(c,this,host,area,radius,radius,fill,pressed?1f:0f)){
+            // Preserve foreground contrast on solid accent buttons.
+            if(Math.abs(NavBar.bright(fill)-NavBar.bright(Design.pageColour(host.getContext())))>.32f
+                    ||fill==Accent.colour()){
+                paint.setStyle(Paint.Style.FILL);paint.setShader(null);paint.setColor(fill);paint.setAlpha(112);
+                c.drawRoundRect(area,radius,radius,paint);
+            }
+            light(c);return;
+        }
         int save=c.save();
         boolean live=false;
         try{
+            if(windowPane&&!failed&&Build.VERSION.SDK_INT>=31&&c.isHardwareAccelerated()
+                    &&host.isAttachedToWindow()&&!GlassBackdrop.capturing&&LiveGlass.available()){
+                int clipped=c.save();
+                try{
+                    c.clipPath(clip);
+                    if(windowGlass==null)windowGlass=new LiveGlass();
+                    live=windowGlass.draw(c,host,0,0,area.width(),area.height(),radius,radius,fill,true);
+                }catch(RuntimeException|LinkageError failure){
+                    failed=true;windowGlass=null;Diary.note("Dialog lens: "+failure.getClass().getSimpleName());
+                }finally{c.restoreToCount(clipped);}
+            }
             if(source!=null && !failed && Build.VERSION.SDK_INT>=31 && c.isHardwareAccelerated()
                     && !DevicePerformance.limited(host.getContext()) && source.isAttachedToWindow()
                     && source.getWidth()>0 && !GlassBackdrop.capturing){
@@ -157,8 +180,8 @@ final class MoonGlass extends Drawable {
             }
             paint.setShader(null);paint.setStyle(Paint.Style.FILL);
             paint.setColor(fill);
-            int alpha=live?(dark?149:166):source==null?222:243;
-            if(windowPane)alpha=windowBlur?207:244;
+            int alpha=live?(dark?96:110):source==null?187:229;
+            if(windowPane)alpha=live?(dark?127:147):(windowBlur?173:232);
             paint.setAlpha(alpha*opacity/255);
             c.drawRoundRect(area,radius,radius,paint);
             paint.setStyle(Paint.Style.STROKE);
@@ -178,11 +201,12 @@ final class MoonGlass extends Drawable {
     // Class boundaries keep API 31 and API 33 references off older execution paths.
     private static final class Blur {
         private final RenderNode node=new RenderNode("Moontok settings glass");
-        private int width,height;
+        private int width,height,bend=-1;
         void draw(Canvas canvas,View content,int x,int y,int w,int h,float radius,float dp,int base){
-            if(w!=width||h!=height){
+            if(w!=width||h!=height||bend!=GlassTint.refraction()){
+                bend=GlassTint.refraction();
                 node.setPosition(0,0,w,h);
-                float blur=Math.min(9*dp,h*.17f);
+                float blur=Math.min((Build.VERSION.SDK_INT>=33?3.5f:7f)*dp,h*.14f);
                 RenderEffect effect=RenderEffect.createBlurEffect(blur,blur,Shader.TileMode.CLAMP);
                 if(Build.VERSION.SDK_INT>=33){
                     try{effect=Lens.attach(effect,w,h,radius,dp);}
@@ -215,8 +239,8 @@ final class MoonGlass extends Drawable {
             shader.setFloatUniform("radius2",0);
             shader.setFloatUniform("blendK",0);
             shader.setFloatUniform("bevel",Math.min(dp*16,h*.29f));
-            shader.setFloatUniform("refractPx",Math.min(dp*19,h*.36f));
-            shader.setFloatUniform("falloff",1.3f);
+            shader.setFloatUniform("refractPx",Math.min(dp*19,h*.36f)*GlassTint.power());
+            
             shader.setFloatUniform("refractDir",-1);
             shader.setFloatUniform("rimSoft",0);
             shader.setFloatUniform("sampleLo",.5f,.5f);

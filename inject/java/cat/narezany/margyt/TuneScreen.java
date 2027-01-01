@@ -864,7 +864,7 @@ final class TuneScreen extends Dialog {
     }
 
     private static String appLanguage() {
-        return TuneLyrics.baseLanguage(java.util.Locale.getDefault().getLanguage());
+        return TuneLyrics.baseLanguage(cat.narezany.margyt.MoonLang.language());
     }
 
     private void startTranslation() {

@@ -9,7 +9,7 @@ import android.widget.*;
 import java.util.*;
 
 final class MoonArrange {
-    private static final String[] NAMES={"Аватар","Ник","Статистика","Описание","Ссылки","Действия"};
+    private static final String[] NAMES={MoonLang.ui("Аватар"),MoonLang.ui("Ник"),MoonLang.ui("Статистика"),MoonLang.ui("Описание"),MoonLang.ui("Ссылки"),MoonLang.ui("Действия")};
     private static final Set<ViewGroup> pages=Collections.newSetFromMap(new WeakHashMap<ViewGroup,Boolean>());
     private static final int STATE=0x7e0c0754, CLIP=0x7e0c0755;
     private static final Handler ui=new Handler(Looper.getMainLooper());
@@ -129,23 +129,23 @@ final class MoonArrange {
         }
     }
     static void menu(Activity a){
-        new AlertDialog.Builder(a).setTitle("Расстановка в профиле")
-            .setMessage("Нажми «Начать», вернись назад и открой профиль в течение минуты. Передвигай выделенные блоки пальцем и нажми «Готово». Расположение применяется только на этом устройстве ко всем профилям.")
-            .setPositiveButton("Начать",(d,i)->{
+        new AlertDialog.Builder(a).setTitle(MoonLang.ui("Расстановка в профиле"))
+            .setMessage(MoonLang.ui("Нажми «Начать», вернись назад и открой профиль в течение минуты. Передвигай выделенные блоки пальцем и нажми «Готово». Расположение применяется только на этом устройстве ко всем профилям."))
+            .setPositiveButton(MoonLang.ui("Начать"),(d,i)->{
                 deadline=SystemClock.uptimeMillis()+60000;
                 ui.removeCallbacks(waitPage);ui.post(waitPage);
-                Toast.makeText(a,"Вернись к профилю. Редактор откроется автоматически",Toast.LENGTH_LONG).show();
-            }).setNegativeButton("Отмена",(d,i)->deadline=0)
-            .setNeutralButton("Сбросить",(d,i)->{
+                Toast.makeText(a,MoonLang.ui("Вернись к профилю. Редактор откроется автоматически"),Toast.LENGTH_LONG).show();
+            }).setNegativeButton(MoonLang.ui("Отмена"),(d,i)->deadline=0)
+            .setNeutralButton(MoonLang.ui("Сбросить"),(d,i)->{
                 deadline=0;commit(a,new float[2*NAMES.length]);
-                Toast.makeText(a,"Расположение сброшено",Toast.LENGTH_SHORT).show();
+                Toast.makeText(a,MoonLang.ui("Расположение сброшено"),Toast.LENGTH_SHORT).show();
             }).show();
     }
     private static final Runnable waitPage=new Runnable(){
         public void run(){
             if(editing||deadline==0)return;
             if(SystemClock.uptimeMillis()>deadline){
-                deadline=0;Toast.makeText(Margy.context(),"Время ожидания истекло. Запусти расстановку снова",Toast.LENGTH_LONG).show();return;
+                deadline=0;Toast.makeText(Margy.context(),MoonLang.ui("Время ожидания истекло. Запусти расстановку снова"),Toast.LENGTH_LONG).show();return;
             }
             for(ViewGroup v:new ArrayList<>(pages)){
                 if(v==null||!v.isAttachedToWindow()||!v.hasWindowFocus()||!v.isShown())continue;
@@ -181,13 +181,13 @@ final class MoonArrange {
             lp.bottomMargin=Math.round(24*dp);content.addView(actions,lp);
             PopupWindow popup=new PopupWindow(content,-1,-1,true);
             popup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-            for(String title:new String[]{"Отмена","Сбросить","Готово"}){
+            for(String title:new String[]{MoonLang.ui("Отмена"),MoonLang.ui("Сбросить"),MoonLang.ui("Готово")}){
                 TextView v=new TextView(getContext());v.setText(title);v.setTextSize(16);v.setGravity(Gravity.CENTER);
-                v.setTextColor(title.equals("Готово")?0xff80e1ce:Color.WHITE);
+                v.setTextColor(title.equals(MoonLang.ui("Готово"))?0xff80e1ce:Color.WHITE);
                 actions.addView(v,new LinearLayout.LayoutParams(0,-1,1));
                 v.setOnClickListener(t->{
-                    if(title.equals("Сбросить")){Arrays.fill(draft,0f);place(page,views,draft);invalidate();return;}
-                    accepted=title.equals("Готово");popup.dismiss();
+                    if(title.equals(MoonLang.ui("Сбросить"))){Arrays.fill(draft,0f);place(page,views,draft);invalidate();return;}
+                    accepted=title.equals(MoonLang.ui("Готово"));popup.dismiss();
                 });
             }
             OnAttachStateChangeListener watch=new OnAttachStateChangeListener(){

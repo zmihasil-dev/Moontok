@@ -598,14 +598,14 @@ public static final String KEY = "badges_on";
     }
 
     private static String localised(JSONObject one, String field) {
-        String language = Locale.getDefault().getLanguage();
+        String language = cat.narezany.margyt.MoonLang.language();
         String translated = one.optString(field + "_" + language, "");
         if (translated.length() > 0) return translated;
         return one.optString(field, "");
     }
 
     private static String buttonLabel(JSONObject one) {
-        String language = Locale.getDefault().getLanguage();
+        String language = cat.narezany.margyt.MoonLang.language();
         String translated = one.optString("button_" + language, "");
         if (translated.length() > 0) return translated;
         String raw = one.optString("button", "");

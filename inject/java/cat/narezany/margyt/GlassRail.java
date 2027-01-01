@@ -13,7 +13,7 @@ final class GlassRail implements ViewTreeObserver.OnGlobalLayoutListener,View.On
     private final int[] pos=new int[2];
     private ViewGroup owner;
     private ViewTreeObserver observer;
-    private boolean dirty;
+    private boolean dirty,home;
     private int selected,standard,epsilon,top,bottom,left,right,budget;
     private long checked;
 
@@ -121,14 +121,24 @@ final class GlassRail implements ViewTreeObserver.OnGlobalLayoutListener,View.On
     }
 
     private void inspect(View view,int depth){
-        if(depth>26||budget--<=0||view.getVisibility()!=View.VISIBLE||view.getAlpha()<=.01f)return;
+        if(view==owner||depth>26||budget--<=0||view.getVisibility()!=View.VISIBLE||view.getAlpha()<=.01f)return;
         if(view.getWidth()<right-left-epsilon*2||view.getHeight()<=0)return;
         view.getLocationInWindow(pos);
         int x=pos[0],y=pos[1],end=y+view.getHeight();
         if(x>left+epsilon||x+view.getWidth()<right-epsilon||y>bottom+epsilon||end<top-epsilon)return;
+        if(home&&Math.abs(y-bottom)<=epsilon&&view.getHeight()<standard*1.36f
+                &&view.getBackground()!=null&&!view.isClickable()&&!view.isLongClickable()
+                &&(view instanceof ViewGroup||view.getClass()==View.class)){
+            change(view).clear();return;
+        }
         if(!view.isClickable()&&!view.isLongClickable()&&view.getBackground()!=null
                 &&(view.getId()==ALTERNATE||view.getClass()==View.class||view instanceof ViewGroup&&((ViewGroup)view).getChildCount()==0)
-                &&Math.abs(end-bottom)<=epsilon&&Math.abs(view.getHeight()-standard)<=epsilon){
+                &&((Math.abs(end-bottom)<=epsilon&&Math.abs(view.getHeight()-standard)<=epsilon)
+                   ||(home&&view.getHeight()<=standard*1.8f&&Math.abs(x-left)<=epsilon
+                      &&Math.abs(view.getWidth()-(right-left))<=epsilon
+                      &&(Math.abs(y-bottom)<=epsilon||Math.abs(end-bottom)<=epsilon&&y<=top+epsilon)
+                      &&view.getBackground() instanceof android.graphics.drawable.ColorDrawable
+                      &&dark(((android.graphics.drawable.ColorDrawable)view.getBackground()).getColor())))){
             ViewGroup feed=feedPager(view);
             if(feed!=null)change(view).space(feed,view.getHeight());
             else change(view).clear();
@@ -140,8 +150,13 @@ final class GlassRail implements ViewTreeObserver.OnGlobalLayoutListener,View.On
         }
     }
 
-    void sync(ViewGroup bar,float unit,int index,long now){
-        if(bar.getId()!=TABS&&bar.getId()!=ALTERNATE){restore();return;}
+    private static boolean dark(int color){
+        return (color>>>24)>128&&((color>>16)&255)<48&&((color>>8)&255)<48&&(color&255)<48;
+    }
+
+    void sync(ViewGroup bar,float unit,int index,long now,boolean active){
+        if(home!=active){restore();home=active;}
+        if(!home&&bar.getId()!=TABS&&bar.getId()!=ALTERNATE){restore();return;}
         if(!bar.isShown()||bar.getAlpha()<=.01f){
             restore();
             return;
@@ -173,11 +188,14 @@ final class GlassRail implements ViewTreeObserver.OnGlobalLayoutListener,View.On
         selected=index;
         bar.getLocationInWindow(pos);
         left=pos[0];right=left+bar.getWidth();
-        bottom=pos[1]+bar.getHeight();top=bottom-standard;
+        bottom=pos[1]+bar.getHeight();top=home?pos[1]:bottom-standard;
         View current=bar;
         budget=170;
         for(int i=0;i<5&&current.getParent() instanceof ViewGroup;i++){
             ViewGroup parent=(ViewGroup)current.getParent();
+            if(home&&parent.getHeight()<=standard*1.8f&&Math.abs(parent.getWidth()-bar.getWidth())<=epsilon
+                    &&parent.getBackground() instanceof android.graphics.drawable.ColorDrawable
+                    &&dark(((android.graphics.drawable.ColorDrawable)parent.getBackground()).getColor()))change(parent).clear();
             if(parent.getId()==INNER||parent.getId()==WRAPPER){
                 change(parent).clear();
                 current=parent;
@@ -192,6 +210,9 @@ final class GlassRail implements ViewTreeObserver.OnGlobalLayoutListener,View.On
                 }
             }
             break;
+        }
+        if(home){
+            budget=260;inspect(bar.getRootView(),0);
         }
     }
 

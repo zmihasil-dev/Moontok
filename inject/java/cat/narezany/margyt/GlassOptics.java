@@ -11,6 +11,71 @@ final class GlassOptics {
     private final Matrix transform = new Matrix();
     private final int[] point = new int[2];
     private Lens lens;
+    private final int[] origin=new int[2];
+    private Bitmap wallpaper;
+    private BitmapShader photo;
+    private boolean plain;
+    private LinearGradient surface;
+    private float materialHeight;
+    private int materialColour;
+    // A neutral optical surface for a wall with no image. Never paint the wall itself.
+    private Shader neutral(float h,int colour){
+        if(surface==null||materialHeight!=h||materialColour!=colour){
+            materialColour=colour;materialHeight=h;
+            int base=colour|0xff000000;
+            boolean dark=NavBar.bright(base)<.5f;
+            surface=new LinearGradient(0,0,0,Math.max(1,h),
+                new int[]{Expressive.mix(base,0xffffffff,dark?.065f:.06f),
+                    Expressive.mix(base,dark?0xffffffff:0xff000000,.012f),
+                    Expressive.mix(base,0xff000000,dark?.12f:.095f),
+                    Expressive.mix(base,0xffffffff,dark?.035f:.025f)},
+                new float[]{0,.32f,.78f,1},Shader.TileMode.CLAMP);
+        }
+        return surface;
+    }
+    private boolean field(Canvas canvas,View v,RectF rect,float top,float bottom,int colour,float press,float dp){
+        GlassField page=GlassField.behind(v);
+        if(page==null)return false;
+        page.locate(v,point,origin);
+        float x=point[0]+rect.left,y=point[1]+rect.top;
+        Bitmap image=page.image;
+        boolean usePhoto=image!=null&&!image.isRecycled()&&page.opacity>0&&y>=page.photoTop-1;
+        if(wallpaper!=image){
+            wallpaper=image;photo=null;
+        }
+        Shader source;
+        if(!usePhoto){
+            source=neutral(local.height(),colour);
+            transform.reset();
+        }else{
+            if(photo==null){
+                photo=new BitmapShader(image,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
+                if(Build.VERSION.SDK_INT>=33)Lens.filter(photo);
+            }
+            float width=page.getBounds().width(),height=page.getBounds().height()-page.photoTop;
+            float scale=Math.max(width/image.getWidth(),height/image.getHeight());
+            transform.setScale(scale,scale);
+            transform.postTranslate((width-image.getWidth()*scale)/2-x,
+                    page.photoTop+(height-image.getHeight()*scale)/2-y);
+            source=photo;
+        }
+        source.setLocalMatrix(transform);
+        if(!plain&&Build.VERSION.SDK_INT>=33&&canvas.isHardwareAccelerated()){
+            try{
+                if(lens==null)lens=new Lens();
+                lens.paint(canvas,source,local.width(),local.height(),top,bottom,colour,press,dp,
+                        usePhoto?page.opacity/255f:1f);
+                return true;
+            }catch(RuntimeException|LinkageError bad){
+                plain=true;lens=null;Diary.note("Glass field: "+bad.toString());
+            }
+        }
+        paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);paint.setShader(source);
+        canvas.drawRoundRect(local,top,top,paint);
+        paint.setShader(null);paint.setColor((colour&0xffffff)|((usePhoto?Math.max(60,255-page.opacity):24)<<24));
+        canvas.drawRoundRect(local,top,top,paint);
+        return true;
+    }
     private boolean failed;
     private Integer surfaceColour;
     private boolean surfaceDark;
@@ -25,7 +90,7 @@ final class GlassOptics {
             acrylic=Design.fluent();
             shine=new LinearGradient(0,0,shineWidth*.22f,shineHeight,acrylic
                     ?new int[]{0x30ffffff,0x10ffffff}
-                    :new int[]{0xb0ffffff,0x18ffffff,0x68ffffff},null,Shader.TileMode.CLAMP);
+                    :new int[]{0x64ffffff,0x06ffffff,0x31ffffff},null,Shader.TileMode.CLAMP);
         }
         return shine;
     }
@@ -45,11 +110,17 @@ final class GlassOptics {
         int save = canvas.save();
         canvas.translate(bounds.left,bounds.top);
         local.set(0,0,bounds.width(),bounds.height());
-        top=Math.min(top,local.height()/2f); bottom=Math.min(bottom,local.height()/2f);
+        float maxR=Math.min(local.width(),local.height())*.5f;
+        top=Math.min(top,maxR); bottom=Math.min(bottom,maxR);
         if(Design.fluent()){top=Math.min(top,density*Design.style().card);bottom=Math.min(bottom,density*Design.style().card);}
+        if(Design.glass() && !NavBar.wears(view) && !GlassBackdrop.capturing && field(canvas,view,bounds,top,bottom,colour,press,density)){
+            if(top==bottom)rim(canvas,top,density,press);
+            canvas.restoreToCount(save);
+            return;
+        }
         long now = android.os.SystemClock.uptimeMillis();
         boolean nav=Design.glass()&&NavBar.wears(view);
-        boolean available=!failed&&canvas.isHardwareAccelerated()&&LiveGlass.available();
+        boolean available=!(view.getContext() instanceof SettingsActivity)&&!failed&&canvas.isHardwareAccelerated()&&LiveGlass.available();
 
         if (!nav && now - probedAt > 500L && available) {
             probedAt = now;
@@ -78,10 +149,24 @@ final class GlassOptics {
                 android.util.Log.e("MargyTGlass", "Live glass could not be rendered", error);
             }
         }
+        if(Design.glass()&&!plain&&Build.VERSION.SDK_INT>=33&&canvas.isHardwareAccelerated()){
+            try{
+                if(lens==null)lens=new Lens();
+                lens.paint(canvas,neutral(local.height(),colour),local.width(),local.height(),top,bottom,colour,press,density,1);
+                canvas.restoreToCount(save);
+                return;
+            }catch(RuntimeException|LinkageError bad){plain=true;lens=null;Diary.note("Glass lens: "+bad);}
+        }
         // Older devices still get the same controls, readable tint and directional rim.
         paint.setShader(null); paint.setStyle(Paint.Style.FILL);
         paint.setColor(Design.fluent()?(colour&0xffffff)|0x30000000:GlassTint.fallback(NavBar.bright(colour)<.5f,GlassTint.get()));
         canvas.drawRoundRect(local,top,top,paint);
+        if(Design.glass()){
+            if(top==bottom)rim(canvas,top,density,press);
+            veil(canvas,view,top,bottom,density,colour);
+            canvas.restoreToCount(save);
+            return;
+        }
         paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,density*.65f));
         paint.setShader(edge());
         local.inset(density*.4f,density*.4f);canvas.drawRoundRect(local,top,top,paint);
@@ -97,8 +182,9 @@ final class GlassOptics {
 
     /** The lit edge of the glass: brighter at the top left, where the light comes from. */
     private void rim(Canvas canvas, float radius, float density, float press) {
+        paint.setColor(Color.WHITE);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(Math.max(1f, density * .8f));
+        paint.setStrokeWidth(Math.max(1f, density * .65f));
         paint.setShader(edge());
         local.inset(density * .4f, density * .4f);
         float r = Math.min(radius, local.height() / 2f);
@@ -110,38 +196,6 @@ final class GlassOptics {
             paint.setColor(Color.argb(Math.round(press * 28), 255, 255, 255));
             canvas.drawRoundRect(local, radius, radius, paint);
         }
-    }
-
-    private int busyVersion = Integer.MIN_VALUE;
-    private Bitmap busyBitmap;
-    private float busyX = Float.NaN, busyY = Float.NaN;
-    private boolean busyAnswer;
-
-    /**
-     * Whether what is behind this piece of glass has anything in it: a few points of the
-     * copy under it are compared, and if they are all one colour it is a plain page.
-     * Asked again only when the copy or the glass's place has changed.
-     */
-    private boolean busy(GlassBackdrop.Frame frame, float x, float y, float w, float h) {
-        if (frame.version == busyVersion && frame.bitmap == busyBitmap && Math.abs(x - busyX) < 2 && Math.abs(y - busyY) < 2) return busyAnswer;
-        busyVersion = frame.version; busyBitmap = frame.bitmap; busyX = x; busyY = y;
-        Bitmap bitmap = frame.bitmap;
-        int bw = bitmap.getWidth(), bh = bitmap.getHeight();
-        // a margin round the glass too: the lens bends in what is just beside it
-        float margin = 12f;
-        int left = Math.max(0, Math.round((x - margin) * frame.scale)), top = Math.max(0, Math.round((y - margin) * frame.scale));
-        int right = Math.min(bw - 1, Math.round((x + w + margin) * frame.scale)), bottom = Math.min(bh - 1, Math.round((y + h + margin) * frame.scale));
-        if (right <= left || bottom <= top) { busyAnswer = false; return false; }
-        int first = bitmap.getPixel(left, top), most = 0;
-        for (int i = 0; i <= 6; i++) for (int j = 0; j <= 4; j++) {
-            int px = left + (right - left) * i / 6, py = top + (bottom - top) * j / 4;
-            int c = bitmap.getPixel(px, py);
-            int d = Math.max(Math.abs(((c >> 16) & 255) - ((first >> 16) & 255)),
-                    Math.max(Math.abs(((c >> 8) & 255) - ((first >> 8) & 255)), Math.abs((c & 255) - (first & 255))));
-            if (d > most) most = d;
-        }
-        busyAnswer = most > 18;
-        return busyAnswer;
     }
 
     private final Path veilPath = new Path();
@@ -171,67 +225,40 @@ final class GlassOptics {
     }
 
     /** Kept in a separate class so Android 6–12 never loads RuntimeShader. */
-    private static final class Lens {
-        private static final String BLUR="uniform shader content;uniform float2 axis;half4 main(float2 p){return content.eval(p)*.4026+(content.eval(p+axis)+content.eval(p-axis))*.2442+(content.eval(p+axis*2.)+content.eval(p-axis*2.))*.0545;}";
-        private RuntimeShader shader;
-        private RuntimeShader acrylic;
-        private final RuntimeShader blurX=new RuntimeShader(BLUR),blurY=new RuntimeShader(BLUR);
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    static final class Lens {
+        static void filter(BitmapShader image){image.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);}
+        private final RuntimeShader shader=new RuntimeShader(GlassShader.LENS);
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private final float[] hsv=new float[3];
-        private Bitmap bound;
-        private LinearGradient rim;private float rimW,rimH;
-        private BitmapShader input;
-        void paint(Canvas canvas, GlassBackdrop.Frame frame, Matrix matrix, float x,float y,
-                   float w,float h,float top,float bottom,int colour,float press,float dp) {
-            if (bound != frame.bitmap) {
-                bound=frame.bitmap;
-                input=new BitmapShader(bound,Shader.TileMode.CLAMP,Shader.TileMode.CLAMP);
-                input.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
-            }
-            matrix.setScale(1/frame.scale,1/frame.scale);matrix.postTranslate(-x,-y);
-            input.setLocalMatrix(matrix);
-            // Fluent deliberately softens only slightly; Liquid Glass keeps its own optics.
-            // One pass across and one down, a little wider than before. Never more passes:
-            // shaders chained this way are not drawn into a buffer between them, each one
-            // samples the whole chain under it, and two more passes made it 625 reads a
-            // pixel, which stalled the GPU and with it the app.
-            float blur=dp*Design.style().blur;
-            blurX.setInputShader("content",input);blurX.setFloatUniform("axis",blur,0);
-            blurY.setInputShader("content",blurX);blurY.setFloatUniform("axis",0,blur);
-            if(Design.fluent()){
-                if(acrylic==null)acrylic=new RuntimeShader(FluentShader.ACRYLIC);
-                acrylic.setInputShader("content",blurY);
-                acrylic.setFloatUniform("size",w,h);
-                acrylic.setFloatUniform("radii",Math.min(top,dp*Design.style().card),Math.min(bottom,dp*Design.style().card));
-                acrylic.setFloatUniform("tint",Color.red(colour)/255f,Color.green(colour)/255f,Color.blue(colour)/255f,Design.style().tint);
-                acrylic.setFloatUniform("grainAmount",Design.style().grain);
-                acrylic.setFloatUniform("density",dp);acrylic.setFloatUniform("pressed",press);
-                paint.setShader(acrylic);canvas.drawRect(0,0,w,h,paint);return;
-            }
-            if(shader==null)shader=new RuntimeShader(GlassShader.LENS);
-            shader.setInputShader("content",blurY);
+        void paint(Canvas canvas,Shader input,float w,float h,float top,float bottom,int colour,float press,float dp,float opacity){
+            shader.setInputShader("content",input);
+            float frost=GlassTint.amount(GlassTint.get());
+            float shortSide=Math.min(w,h);
             shader.setFloatUniform("margin",0);
             shader.setFloatUniform("viewSize",w,h);
             shader.setFloatUniform("shape1",w/2,h/2,w/2,h/2);
-            shader.setFloatUniform("shape1L",w/2,h/2,w/2,h/2);
+            // Extend a joined edge outside its own view to avoid a second outline.
+            float before=top==0&&bottom>0?dp*32:0,after=bottom==0&&top>0?dp*32:0;
+            shader.setFloatUniform("shape1L",w/2,(h+after-before)/2,w/2,(h+after+before)/2);
             shader.setFloatUniform("radii1",top,top,bottom,bottom);
             shader.setFloatUniform("shape2",0,0,0,0);shader.setFloatUniform("radius2",0);shader.setFloatUniform("blendK",0);
-            shader.setFloatUniform("bevel",Math.max(dp*3,Math.min(dp*22,h*.27f)));
-            shader.setFloatUniform("refractPx",Math.min(dp*25,h*.42f)*Design.style().refraction);
-            shader.setFloatUniform("falloff",2);shader.setFloatUniform("refractDir",-1);
-            shader.setFloatUniform("rimSoft",dp*.7f);
-            shader.setFloatUniform("sampleLo",-x,-y);
-            shader.setFloatUniform("sampleHi",frame.bitmap.getWidth()/frame.scale-x,frame.bitmap.getHeight()/frame.scale-y);
-            shader.setFloatUniform("dispersion",Design.style().dispersion);
-            float tx=viewTouchX,ty=viewTouchY;
+            shader.setFloatUniform("bevel",Math.max(1f,Math.min(dp*22,shortSide*.34f)));
+            shader.setFloatUniform("refractPx",Math.min(dp*21,shortSide*.35f)*Design.style().refraction*GlassTint.power());
+            shader.setFloatUniform("refractDir",-1);
+            shader.setFloatUniform("rimSoft",0);
+            shader.setFloatUniform("sampleLo",-dp*48,-dp*48);
+            shader.setFloatUniform("sampleHi",w+dp*48,h+dp*48);
+            shader.setFloatUniform("dispersion",input instanceof LinearGradient?0:Design.style().dispersion);
+            float tx=press>0?Math.max(-1,Math.min(1,viewTouchX)):0;
+            float ty=press>0?Math.max(-1,Math.min(1,viewTouchY)):0;
             shader.setFloatUniform("lightDir",-.7071f+tx*.16f,-.7071f+ty*.16f);
-            shader.setFloatUniform("specStrength",.85f+press*.35f);
+            shader.setFloatUniform("specStrength",.62f+press*.28f);
             shader.setFloatUniform("rimBandMax",Math.max(2,Math.min(dp*4,h*.12f)));
-            boolean dark=NavBar.bright(colour)<.5f;
-            shader.setFloatUniform("tintColor",dark?.10f:.96f,dark?.11f:.97f,dark?.13f:.99f,.08f);
+
+            shader.setFloatUniform("tintColor",Color.red(colour)/255f,Color.green(colour)/255f,Color.blue(colour)/255f,Math.max(1-opacity,.075f+frost*.26f));
             shader.setFloatUniform("adaptiveTint",0);
             Color.colorToHSV(colour,hsv);
-            shader.setFloatUniform("glassTint",Color.red(colour)/255f,Color.green(colour)/255f,Color.blue(colour)/255f,hsv[1]>.28f?.10f:.025f);
+            shader.setFloatUniform("glassTint",Color.red(colour)/255f,Color.green(colour)/255f,Color.blue(colour)/255f,hsv[1]>.28f?.32f:.05f);
             shader.setFloatUniform("dimAmount",0);shader.setFloatUniform("satFactor",1.12f);
             shader.setFloatUniform("press",press);
             shader.setFloatUniform("touchPos",w*(.5f+tx*.5f),h*(.5f+ty*.5f));

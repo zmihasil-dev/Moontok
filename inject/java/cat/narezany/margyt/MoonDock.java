@@ -10,7 +10,7 @@ import android.widget.*;
 final class MoonDock {
     private static final String KEY="moon.avatar.dock";
     private static final int STATE=0x7e0c0756;
-    private static final String[] choices={"Слева","По центру","Справа","Как в настройках профиля"};
+    private static final String[] choices={MoonLang.ui("Слева"),MoonLang.ui("По центру"),MoonLang.ui("Справа"),MoonLang.ui("Как в настройках профиля")};
     private static int selected=-2;
     private static int read(Context c){
         if(selected==-2)selected=AccountAppearance.prefs(c).getInt(KEY,-1);
@@ -19,13 +19,13 @@ final class MoonDock {
     static int mode(View v){return read(v.getContext());}
     static String description(Context c){
         int n=read(c);
-        return (n<0?"Авто":choices[n])+" · удерживай аватар в профиле";
+        return (n<0?MoonLang.ui("Авто"):choices[n])+MoonLang.ui(" · удерживай аватар в профиле");
     }
     static void menu(Activity a,Runnable refresh){
-        new AlertDialog.Builder(a).setTitle("Положение аватара")
+        new AlertDialog.Builder(a).setTitle(MoonLang.ui("Положение аватара"))
             .setSingleChoiceItems(choices,read(a)<0?3:selected,(d,i)->{
                 set(a,i==3?-1:i);d.dismiss();refresh.run();
-            }).setNegativeButton("Отмена",null).show();
+            }).setNegativeButton(MoonLang.ui("Отмена"),null).show();
     }
     private static void set(Context c,int next){
         selected=next;
@@ -189,7 +189,7 @@ final class MoonDock {
                 if(i!=slot)paint.setPathEffect(new DashPathEffect(new float[]{5*dp,4*dp},0));
                 c.drawCircle(cx,y,radius,paint);paint.setPathEffect(null);
             }
-            String text=slot<0?"Отмена":"Аватар · "+choices[slot];
+            String text=slot<0?MoonLang.ui("Отмена"):MoonLang.ui("Аватар · ")+choices[slot];
             paint.setTextSize(15*dp);paint.setStyle(Paint.Style.FILL);
             float w=paint.measureText(text)/2+14*dp,mid=getWidth()/2f,top=Math.max(24*dp,y-radius-48*dp);
             paint.setColor(0xed162221);c.drawRoundRect(mid-w,top,mid+w,top+36*dp,18*dp,18*dp,paint);

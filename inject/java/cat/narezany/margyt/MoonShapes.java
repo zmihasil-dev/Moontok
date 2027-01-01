@@ -7,8 +7,8 @@ import android.graphics.Path;
 
 /** Paths use the same 24 unit coordinate space as Md3.Glyph. */
 final class MoonShapes {
-    static final String[] BUTTONS={"Лайк","Комментарии","Сохранить","Поделиться"};
-    static final String[] NAMES={"По умолчанию","Сердце","Облачко","Закладка","Звезда","Луна","Молния","Ромб","Цветок","Корона","Своя форма"};
+    static final String[] BUTTONS={MoonLang.ui("Лайк"),MoonLang.ui("Комментарии"),MoonLang.ui("Сохранить"),MoonLang.ui("Поделиться")};
+    static final String[] NAMES={MoonLang.ui("По умолчанию"),MoonLang.ui("Сердце"),MoonLang.ui("Облачко"),MoonLang.ui("Закладка"),MoonLang.ui("Звезда"),MoonLang.ui("Луна"),MoonLang.ui("Молния"),MoonLang.ui("Ромб"),MoonLang.ui("Цветок"),MoonLang.ui("Корона"),MoonLang.ui("Своя форма")};
     static final int CUSTOM=NAMES.length-1, SIZE=32;
     private static volatile Path[] active;
     static String key(int i){return "moon.button."+i;}

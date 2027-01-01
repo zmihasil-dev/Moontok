@@ -21,9 +21,10 @@ final class MoonSounds {
         return ID.matcher(s).matches()?s:null;
     }
     static String soundId(Object post){
+        if(post==null)return null;
         Object music=NativeRead.get(post,"getMusic");
-        String id=valid(NativeRead.get(music,"getMid"));
-        if(id==null)id=valid(NativeRead.get(music,"getIdStr"));
+        String id=valid(NativeRead.get(music,"getIdStr"));
+        if(id==null)id=valid(NativeRead.get(music,"getMid"));
         if(id==null)id=valid(NativeRead.get(music,"getId"));
         if(id==null)id=valid(NativeRead.get(post,"getMusicId"));
         if(id==null)id=valid(NativeRead.field(post,"musicId"));
@@ -38,23 +39,25 @@ final class MoonSounds {
     static boolean blocks(SharedPreferences p,Object post){
         if(p==null||post==null)return false;
         String id=soundId(post);
+        MoonBlockedActivity.remember(post,id);
         return id!=null&&p.contains(id);
     }
+    static boolean blocked(Context c,String id){return prefs(c).contains(id);}
     static String label(Context c,String id){
-        return prefs(c).contains(id)?"Разблокировать звук":"Заблокировать звук";
+        return prefs(c).contains(id)?MoonLang.ui("Разблокировать звук"):MoonLang.ui("Заблокировать звук");
     }
     static void confirm(Activity a,String id,String name,Runnable done){
         if(valid(id)==null||a.isFinishing())return;
         SharedPreferences p=prefs(a);
         boolean remove=p.contains(id);
-        String title=remove?p.getString(id,id):name==null||name.trim().isEmpty()?"Звук "+id:name.trim();
-        new AlertDialog.Builder(a).setTitle((remove?"Разблокировать":"Заблокировать")+" «"+title+"»?")
-            .setMessage(remove?"Видео с этим звуком снова смогут появляться в ленте.":"После обновления ленты Moontok скроет видео с этим звуком на этом устройстве.")
-            .setNegativeButton("Отмена",null)
-            .setPositiveButton(remove?"Разблокировать":"Заблокировать",(dialog,which)->{
+        String title=remove?p.getString(id,id):name==null||name.trim().isEmpty()?MoonLang.ui("Звук ")+id:name.trim();
+        new AlertDialog.Builder(a).setTitle((remove?MoonLang.ui("Разблокировать"):MoonLang.ui("Заблокировать"))+" «"+title+"»?")
+            .setMessage(remove?MoonLang.ui("Видео с этим звуком снова смогут появляться в ленте."):MoonLang.ui("После обновления ленты Moontok скроет видео с этим звуком на этом устройстве."))
+            .setNegativeButton(MoonLang.ui("Отмена"),null)
+            .setPositiveButton(remove?MoonLang.ui("Разблокировать"):MoonLang.ui("Заблокировать"),(dialog,which)->{
                 if(remove)p.edit().remove(id).putBoolean("active",p.getAll().size()>2).apply();
                 else p.edit().putString(id,title).putBoolean("active",true).apply();
-                Toast.makeText(a,remove?"Звук разблокирован":"Звук заблокирован",Toast.LENGTH_SHORT).show();
+                Toast.makeText(a,remove?MoonLang.ui("Звук разблокирован"):MoonLang.ui("Звук заблокирован"),Toast.LENGTH_SHORT).show();
                 done.run();
             }).show();
     }
@@ -64,14 +67,14 @@ final class MoonSounds {
         ids.remove("active");
         Collections.sort(ids);
         if(ids.isEmpty()){
-            Toast.makeText(a,"На странице звука нажми «Заблокировать звук»",Toast.LENGTH_LONG).show();
+            Toast.makeText(a,MoonLang.ui("На странице звука нажми «Заблокировать звук»"),Toast.LENGTH_LONG).show();
             return;
         }
         String[] names=new String[ids.size()];
-        for(int i=0;i<names.length;i++)names[i]=p.getString(ids.get(i),"Звук")+" · "+ids.get(i);
-        new AlertDialog.Builder(a).setTitle("Заблокированные звуки")
+        for(int i=0;i<names.length;i++)names[i]=p.getString(ids.get(i),MoonLang.ui("Звук"))+" · "+ids.get(i);
+        new AlertDialog.Builder(a).setTitle(MoonLang.ui("Заблокированные звуки"))
             .setItems(names,(dialog,i)->confirm(a,ids.get(i),null,()->{
                 if(p.getBoolean("active",false))manage(a);
-            })).setNegativeButton("Закрыть",null).show();
+            })).setNegativeButton(MoonLang.ui("Закрыть"),null).show();
     }
 }

@@ -9,7 +9,7 @@ import java.lang.ref.WeakReference;
 
 /** Observe completed taps without replacing the feed's click or long-press handlers. */
 final class MoonBurst extends View {
-    static final String[] NAMES={"Без эффекта","Конфетти","Брызги","Искры","Волна"};
+    static final String[] NAMES={MoonLang.ui("Без эффекта"),MoonLang.ui("Конфетти"),MoonLang.ui("Брызги"),MoonLang.ui("Искры"),MoonLang.ui("Волна")};
     private static final int[] DEFAULTS={0xffff496b,0xff85e9d8,0xffffc633,0xff89bdff};
     private static final int[] modes=new int[4], colours=new int[4];
     private static boolean ready,enabled;

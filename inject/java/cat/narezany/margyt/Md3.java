@@ -972,6 +972,7 @@ final class Md3 {
     /** The three numbers of a profile, on one card. Given one of the numbers. */
     /** The numbers of a profile: in the head beside the avatar, on nothing, so any card once put behind them comes off. */
     private static void stats(View number) {
+        MoonCounter.bind(number);
         Object stat = number.getParent();
         Object line = stat instanceof View ? ((View) stat).getParent() : null;
         if (line instanceof ViewGroup) strip((ViewGroup) line);

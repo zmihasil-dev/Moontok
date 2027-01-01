@@ -168,7 +168,7 @@ final class Presents {
     }
 
     private static String localised(JSONObject one, String field) {
-        String language = Locale.getDefault().getLanguage();
+        String language = cat.narezany.margyt.MoonLang.language();
         String own = one.optString(field + "_" + language, "");
         if (own.length() > 0) return own;
         if (!"en".equals(language)) {

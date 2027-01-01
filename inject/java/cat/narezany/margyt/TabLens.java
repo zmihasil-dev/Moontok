@@ -5,10 +5,11 @@ import android.graphics.RenderEffect;
 import android.graphics.RuntimeShader;
 
 final class TabLens {
-    private static final String LENS="""
+    private static final String LENS=KyantLens.OPTICS+"""
         uniform shader content;
         uniform float4 shape;
         uniform float4 motion;
+        uniform float power;
         uniform float2 sampleHi;
         float sdRoundedBox(float2 p, float2 b, float r) {
             float2 q = abs(p) - b + r;
@@ -37,7 +38,7 @@ final class TabLens {
             }
             float bevel = shape.w*0.43;
             float falloff = 0.65;
-            float refractPx = shape.w*0.32;
+            float refractPx = shape.w*0.32*power;
             float refractDir = -1.0;
             float dispersion = 0.057;
             float2 sampleLo = float2(0.5);
@@ -56,13 +57,7 @@ final class TabLens {
             }
             float t = clamp(-d / max(bevel, 1.0), 0.0, 1.0);
             float edge = 1.0 - t;
-            float slope;
-            if (falloff > 0.001) {
-                float gB = pow(5.0, -falloff);
-                slope = (pow(1.0 + 4.0 * t, -falloff) - gB) / (1.0 - gB);
-            } else {
-                slope = edge * edge;
-            }
+            float slope=glassSlope(edge);
             float refr = refractPx * (1.0 + 0.6 * press);
             float2 offset = n * (refractDir * slope * refr);
 
@@ -105,11 +100,12 @@ final class TabLens {
     private final RuntimeShader shader=new RuntimeShader(LENS);
     private float oldX,oldY,oldWidth,oldHeight,oldAmount,oldVelocity;
     private boolean oldLight;
-    private int oldW,oldH;
+    private int oldW,oldH,oldPower=-1;
 
     void apply(RenderNode node,float x,float y,float width,float height,float amount,float velocity,float unit,boolean light){
         int w=node.getWidth(),h=node.getHeight();
-        if(x==oldX&&y==oldY&&width==oldWidth&&height==oldHeight&&amount==oldAmount&&velocity==oldVelocity&&oldLight==light&&w==oldW&&h==oldH)return;
+        if(oldPower==GlassTint.refraction()&&x==oldX&&y==oldY&&width==oldWidth&&height==oldHeight&&amount==oldAmount&&velocity==oldVelocity&&oldLight==light&&w==oldW&&h==oldH)return;
+        oldPower=GlassTint.refraction();shader.setFloatUniform("power",GlassTint.power());
         shader.setFloatUniform("shape",x,y,width,height);
         shader.setFloatUniform("motion",amount,velocity,unit,light?1f:0f);
         shader.setFloatUniform("sampleHi",w-.5f,h-.5f);

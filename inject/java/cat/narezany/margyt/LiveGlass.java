@@ -27,36 +27,59 @@ import java.util.WeakHashMap;
  */
 final class LiveGlass {
 
-    /** Telegram's shader: a rounded rectangle with a bevel that refracts what is under it. */
-    private static final String SHADER = "uniform shader img;\n"
-            + "uniform float2 resolution;uniform float2 center;uniform float2 size;uniform float4 radius;\n"
-            + "uniform float thickness;uniform float refract_index;uniform float refract_intensity;\n"
-            + "uniform float2 material;\n"
-            + "half sdfRect(half2 p, half4 r){r.xy=(p.x>0.0)?r.xy:r.zw;r.x=(p.y>0.0)?r.x:r.y;"
-            + "half2 q=abs(p)-size+r.x;return length(max(q,0.0))+min(max(q.x,q.y),0.0)-r.x;}\n"
-            + "half4 main(in float2 fragCoord){half2 p=fragCoord-center;half sd=sdfRect(p,radius);half2 uv=fragCoord;"
-            + "if(sd<0.0){half sdX=sdfRect(p+half2(1.0,0.0),radius);half sdY=sdfRect(p+half2(0.0,1.0),radius);"
-            + "half n_cos=max(thickness+sd,0.0)/thickness;half n_cos2=n_cos*n_cos;half n_sin=sqrt(1.0-n_cos2);"
-            + "half3 normal=normalize(half3((sdX-sd)*n_cos,(sdY-sd)*n_cos,n_sin));"
-            + "half3 refract_vec=refract(half3(0.0,0.0,-1.0),normal,1.0/refract_index);"
-            + "half h=sd<-thickness?thickness:sqrt(sd*(-2.0*thickness-sd));"
-            + "half refract_length=(h+8.0*thickness)/-refract_vec.z;"
-            + "uv+=refract_vec.xy*refract_length*refract_intensity;}"
-            + "half4 src=img.eval(clamp(uv,float2(0.5),resolution-float2(0.5)));"
-            + "float a=float(src.a);float3 rgb=float3(src.rgb)/max(a,0.001);"
-            + "float y=dot(rgb,float3(0.2126,0.7152,0.0722));"
-            + "float k=material.x;float light=material.y;"
-            + "float base=mix(0.13,0.93,light);"
-            + "float edge=1.0-smoothstep(0.0,thickness,abs(float(sd)));"
-            + "float amount=k*(1.0-0.18*edge);"
-            + "float keep=1.0-0.68*amount;"
-            + "float sat=(1.0+0.25*(1.0-amount))*(1.0-0.4*amount);"
-            + "float3 outColor=float3(base+(y-base)*keep)+(rgb-float3(y))*sat;"
-            + "return half4(half3(clamp(outColor,0.0,1.0)*a),src.a);}\n";
+    // Kyant Backdrop refraction with a single sample in the flat centre.
+    private static final String SHADER=KyantLens.OPTICS+"""
+        uniform shader img;
+        uniform float2 resolution;
+        uniform float4 radius;
+        uniform float thickness;
+        uniform float refract_intensity;
+        uniform float2 material;
+        uniform float volume;
+        half4 main(float2 fragCoord){
+            float2 halfSize=resolution*.5;
+            float2 p=fragCoord-halfSize;
+            float r=radiusAt(p,radius);
+            float sd=sdRoundedRect(p,halfSize,r);
+            float2 normal=kyantNormal(p,halfSize,r);
+            if(volume>.5){
+                float t=clamp(1.0-min(fragCoord.y,resolution.y-fragCoord.y)/(resolution.y*.31),0.0,1.0);
+                float border=resolution.x*(.068+.932*t*t*t);
+                float2 grad=float2(-1.0,sign(p.y)*2.796*resolution.x*t*t/(resolution.y*.31));
+                sd=(border-fragCoord.x)/length(grad);
+                normal=safeNormal(grad);
+            }
+            float edge=glassSlope(clamp(1.0+sd/max(thickness,1.0),0.0,1.0));
+            float2 bend=normal*edge*thickness*refract_intensity;
+            float2 lo=float2(.5),hi=resolution-lo;
+            half4 src=img.eval(clamp(fragCoord-bend,lo,hi));
+            if(edge>.03){
+                src.r=img.eval(clamp(fragCoord-bend*.97,lo,hi)).r;
+                src.b=img.eval(clamp(fragCoord-bend*1.03,lo,hi)).b;
+            }
+            float a=float(src.a);
+            float3 rgb=float3(src.rgb)/max(a,.001);
+            float y=dot(rgb,float3(.2126,.7152,.0722));
+            float base=mix(.08,.81,material.y);
+            float amount=material.x*(1.0-.18*edge);
+            float3 col=float3(mix(y,base,.34*amount))+(rgb-float3(y))*(1.15-.45*amount);
+            // QWEA0 GlassLensRenderer, MIT: directional highlight, no continuous white border.
+            float facing=dot(normal,float2(-.6,-.8));
+            float lobeF=pow(max(facing,0.0),4.5);
+            float lobeB=pow(max(-facing,0.0),4.5);
+            float hair=clamp(1.0-abs(sd+1.0)*.5,0.0,1.0);
+            float glow=smoothstep(1.0,3.0,-sd)*(1.0-smoothstep(3.0,9.0,-sd));
+            col+=float3(hair*.38*(lobeF+lobeB)+glow*.105*lobeF);
+            return half4(half3(clamp(col,0.0,1.0)*a),src.a);
+        }
+        """;
+    private final boolean volume;
+    LiveGlass(){this(false);}
+    LiveGlass(boolean volume){this.volume=volume;}
 
     static boolean available() {
         // the live glass reads what is under it every frame: a weak phone keeps the plain frosted look
-        return android.os.Build.VERSION.SDK_INT >= 31 && !DevicePerformance.limited(Margy.context()) && !CommentStyle.anyOpen();
+        return android.os.Build.VERSION.SDK_INT >= 31 && (android.os.Build.VERSION.SDK_INT>=33||!DevicePerformance.limited(Margy.context())) && !CommentStyle.anyOpen();
     }
 
     private final RenderNode source = new RenderNode("margyt-glass-under");
@@ -85,14 +108,14 @@ final class LiveGlass {
         watch(root,view);
         float density = view.getResources().getDisplayMetrics().density;
         int level=bend?GlassTint.get():0;
-        float blur=(bend?GlassTint.blur(level):Math.max(2f,Design.style().blur*2.2f))*density;
+        float blur=(bend?GlassTint.blur(level)*(android.os.Build.VERSION.SDK_INT>=33?.55f:1f):Math.max(2f,Design.style().blur*2.2f))*density;
         int margin=Math.round(blur*2f+4f*density);
         boolean feed=bend&&NavBar.overFeed(view);
         int sw = Math.round(w) + 2 * margin, sh = Math.round(h) + 2 * margin;
 
         view.getLocationInWindow(at);
         float gx = at[0] + left, gy = at[1] + top;
-        int revision=feed?NavBar.feedRevision(view):-1;
+        int revision=feed?NavBar.feedRevision(view):volume&&NavBar.glassOverFeed()?GlassVideo.generation():-1;
         boolean sceneChanged=revision!=recordedRevision;
         long now = android.os.SystemClock.uptimeMillis();
         Watcher watcher = watcherOf(root);
@@ -103,9 +126,12 @@ final class LiveGlass {
         // the lag of the first version.
         boolean resized=!source.hasDisplayList()||sw!=recordedW||sh!=recordedH;
         boolean moved=Math.abs(gx-recordedX)>.5f||Math.abs(gy-recordedY)>.5f;
+        boolean focus=volume||NavBar.wears(view);
+        boolean scrolled=focus&&watcher!=null&&watcher.scroll!=recordedScroll;
         boolean due=moved||generation!=recordedGeneration||now-recordedAt>500L;
         long remaining=spacing-(now-recordedAt);
-        if(resized||sceneChanged||(feed&&moved)||(due&&remaining<=0)){
+        if(resized||sceneChanged||scrolled||(focus&&moved)||(due&&remaining<=0)){
+            recordedScroll=watcher==null?0:watcher.scroll;
             recordedRevision=revision;
             record(root,view,sw,sh,margin,gx,gy,generation,now);
         }else if(due&&!settlePosted){
@@ -118,7 +144,7 @@ final class LiveGlass {
         return true;
     }
 
-    private int recordedRevision=-1;
+    private int recordedRevision=-1,recordedScroll;
     private static boolean recordingFeed;
     private static float railTop,railBottom;
     private static final android.graphics.Rect visible=new android.graphics.Rect();
@@ -134,11 +160,12 @@ final class LiveGlass {
     /** The least time between two recordings of this piece for a change elsewhere, ms. */
     private long spacing = 48L;
     private boolean settlePosted;
-    private static final float SCALE=.75f;
+    private float renderScale=.75f;
     private boolean dirty=true,lastBend;
     private float oldDx,oldDy;
     private int oldWidth,oldHeight,oldTint,oldLevel=-1;
     private float oldRadius;
+    private int bendLevel=-1;
 
     private void record(View root, View view, int sw, int sh, int margin, float gx, float gy, int generation, long now) {
         long started = System.nanoTime();
@@ -156,14 +183,60 @@ final class LiveGlass {
         }
     }
 
+    // Reference the current player directly. No second walk through the feed per frame.
+    // If TikTok ends its video above the rail, continue its bottom edge only in the rail.
+    private static final int[] playerAt=new int[2];
+    private static boolean videoArea(Canvas c,View owner,View player,float l,float t,float r,float b,boolean rail){
+        if(player==null||player.getRootView()!=owner.getRootView()||!player.isShown()
+                ||!c.isHardwareAccelerated()||player.getWidth()<1||player.getHeight()<1)return false;
+        player.getLocationInWindow(playerAt);
+        int x=playerAt[0],y=playerAt[1],end=y+player.getHeight();
+        if(x>Math.max(0,l)+2||x+player.getWidth()<Math.min(r,owner.getRootView().getWidth())-2||y>t||end<(rail?t-owner.getHeight()*.8f:b))return false;
+        if(!(player instanceof android.view.SurfaceView)&&!(player instanceof android.view.TextureView))return false;
+        int saved=c.save();
+        try{
+            c.clipRect(l,t,r,b);
+            c.translate(x,y);
+            VideoCopy copy=null;
+            if(player instanceof android.view.SurfaceView){
+                copy=VideoCopy.of((android.view.SurfaceView)player);
+                if(recording!=null&&!recording.contains(copy))recording.add(copy);
+                copy.want(owner);
+            }
+            if(end>t){
+                if(copy!=null)copy.draw(c);else player.draw(c);
+            }
+            if(rail&&end<b){
+                c.translate(0,2f*player.getHeight());c.scale(1,-1);
+                if(copy!=null)copy.draw(c);else player.draw(c);
+            }
+            return true;
+        }finally{c.restoreToCount(saved);}
+    }
+    private static final int[] railAt=new int[2];
+    static void underRail(Canvas c,View bar){
+        if(bar==null||recordingDepth!=0||!available()||!c.isHardwareAccelerated())return;
+        View player=GlassVideo.current(bar.getRootView());
+        bar.getLocationInWindow(railAt);
+        int x=railAt[0],y=railAt[1],saved=c.save();
+        try{
+            c.translate(-x,-y);
+            videoArea(c,bar,player,x,y,x+bar.getWidth(),y+bar.getHeight(),true);
+        }catch(RuntimeException ignored){}finally{c.restoreToCount(saved);}
+    }
+    static void textureFrame(View player){
+        Watcher watcher=watcherOf(player.getRootView());
+        if(watcher!=null)watcher.refreshVideo();
+    }
     private static long slowLog;
 
     private void recordInner(View root, View view, int sw, int sh, int margin, float gx, float gy, int generation, long now) {
         recordedW = sw; recordedH = sh; recordedX = gx; recordedY = gy; recordedGeneration = generation; recordedAt = now;
-        int width=(int)Math.ceil(sw*SCALE),height=(int)Math.ceil(sh*SCALE);
+        renderScale=volume||NavBar.wears(view)?1f:.75f;
+        int width=(int)Math.ceil(sw*renderScale),height=(int)Math.ceil(sh*renderScale);
         source.setPosition(0,0,width,height);
         RecordingCanvas under=source.beginRecording(width,height);
-        under.scale(SCALE,SCALE);
+        under.scale(renderScale,renderScale);
         dirty=true;
         // Never a flag that makes other glass draw plain: drawing a view into this recording
         // also records that view's own display list when it is due, and the plain version
@@ -184,7 +257,8 @@ final class LiveGlass {
                     videoBranches.clear();
                 });
             }
-            View playing=GlassVideo.render(root);
+            View underWindow=activityDecor(view);
+            View playing=GlassVideo.render(underWindow!=null?underWindow:root);
             recordingBar=NavBar.wears(view);
             recordingFeed=recordingBar&&NavBar.overFeed(view);
             if(recordingFeed){
@@ -194,7 +268,19 @@ final class LiveGlass {
                 under.clipRect(areaL,railTop,areaR,railBottom);
             }
             activeVideo=playing instanceof android.view.SurfaceView||playing instanceof android.view.TextureView?playing:null;
-            behind(root,view,under);
+            if(recordingFeed||volume&&NavBar.glassOverFeed()){
+                // Never traverse the activity during a player handoff.
+                if(!videoArea(under,view,activeVideo,areaL,areaT,areaR,areaB,recordingFeed)){
+                    under.drawColor(0x44101418);
+                    if(!settlePosted){
+                        settlePosted=true;
+                        view.postOnAnimationDelayed(()->{
+                            settlePosted=false;recordedRevision=Integer.MIN_VALUE;
+                            if(view.isAttachedToWindow()&&view.isShown())view.invalidate();
+                        },96);
+                    }
+                }
+            }else behind(root,view,under);
             if (now - lastLog > 3000L) {
                 lastLog = now;
                 android.util.Log.w("MargyTGlass", "live glass on " + view.getClass().getName() + " " + Math.round(gx) + "," + Math.round(gy)
@@ -215,13 +301,16 @@ final class LiveGlass {
     private void drawGlass(Canvas canvas, float w, float h, float rTop, float rBottom, int tint, boolean bend,
                            int level,int margin,float density,float blur,float dx,float dy,View owner) {
         for(int i=0;i<videosHeld.size();i++)videosHeld.get(i).want(owner);
-        blur*=SCALE;
+        blur*=renderScale;
         if (blur != blurNow) {
             blurNow = blur;
             source.setRenderEffect(RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP));
         }
 
         int iw = Math.round(w), ih = Math.round(h);
+        if(bend&&bendLevel!=GlassTint.refraction()){
+            bendLevel=GlassTint.refraction();dirty=true;lastW=-1;
+        }
         if(!dirty&&fill.hasDisplayList()&&iw==oldWidth&&ih==oldHeight&&tint==oldTint&&level==oldLevel&&bend==lastBend
                 &&rTop==oldRadius&&rBottom==lastBottom&&oldDx==dx&&oldDy==dy){
             canvas.drawRenderNode(fill);
@@ -234,10 +323,10 @@ final class LiveGlass {
         outline.setRoundRect(0, 0, iw, ih, radius);
         fill.setOutline(outline);
         fill.setClipToOutline(true);
-        float thick = Math.max(1f, Math.min(11f * density, Math.min(w, h) / 5f));
+        float thick = Math.max(1f, Math.min(17f * density, Math.min(w, h) * .30f));
         if (bend && android.os.Build.VERSION.SDK_INT >= 33) {
             Lens shaded = lens instanceof Lens ? (Lens) lens : null;
-            if (shaded == null) { shaded = new Lens(); lens = shaded; }
+            if (shaded == null) { shaded = new Lens(); shaded.side=volume; lens = shaded; }
             if (w != lastW || h != lastH || rTop != lastTop || rBottom != lastBottom || thick != lastThick || tint != lastTint || level!=lastLevel) {
                 lastW = w; lastH = h; lastTop = rTop; lastBottom = rBottom; lastThick = thick; lastTint = tint; lastLevel=level;
                 float rt = Math.min(rTop, h / 2f), rb = Math.min(rBottom, h / 2f);
@@ -257,7 +346,7 @@ final class LiveGlass {
         try{
             int saved=glass.save();
             glass.translate(-margin-dx,-margin-dy);
-            glass.scale(1f/SCALE,1f/SCALE);
+            glass.scale(1f/renderScale,1f/renderScale);
             glass.drawRenderNode(source);
             glass.restoreToCount(saved);
             if(!bend)glass.drawColor(tint);
@@ -268,18 +357,16 @@ final class LiveGlass {
 
     /** Kept apart so Android 12 never loads RuntimeShader. */
     private static final class Lens {
+        private boolean side;
         private final RuntimeShader shader = new RuntimeShader(SHADER);
 
         RenderEffect effect(float w, float h, float rTop, float rBottom, float thick,int level,boolean light) {
             float amount=GlassTint.amount(level);
             shader.setFloatUniform("resolution", w, h);
-            shader.setFloatUniform("center", w / 2f, h / 2f);
-            shader.setFloatUniform("size", w / 2f, h / 2f);
-            // right bottom, right top, left bottom, left top
-            shader.setFloatUniform("radius", rBottom, rTop, rBottom, rTop);
+            shader.setFloatUniform("volume",side?1f:0f);
+            shader.setFloatUniform("radius", rTop, rTop, rBottom, rBottom);
             shader.setFloatUniform("thickness", thick);
-            shader.setFloatUniform("refract_intensity",.32f-.08f*amount);
-            shader.setFloatUniform("refract_index",1.46f);
+            shader.setFloatUniform("refract_intensity",(1.42f-.22f*amount)*GlassTint.power());
             shader.setFloatUniform("material",amount,light?1f:0f);
             return RenderEffect.createRuntimeShaderEffect(shader, "img");
         }
@@ -604,7 +691,11 @@ final class LiveGlass {
     private static final class VideoCopy implements android.view.PixelCopy.OnPixelCopyFinishedListener {
         private static final WeakHashMap<android.view.SurfaceView, VideoCopy> ALL = new WeakHashMap<>();
         private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
-        private static final int WIDTH=192;
+        // Preserve the short rail at display resolution, cap larger copies by area.
+        static int copyWidth(int width,int height){
+            if(width<1||height<1)return 1;
+            return Math.min(width,Math.min(1080,Math.max(1,(int)Math.sqrt(360000.0*width/height))));
+        }
         final java.lang.ref.WeakReference<android.view.SurfaceView> view;
         final RenderNode node = new RenderNode("margyt-glass-video");
         final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG);
@@ -629,6 +720,26 @@ final class LiveGlass {
         private android.view.Surface copiedSurface;
         private final Runnable takeFrame=this::take;
         private boolean asleep;
+        // PixelCopy callbacks run on MAIN. Share a single slot across recycled players.
+        private static VideoCopy inFlight;
+        private final android.graphics.Rect crop=new android.graphics.Rect();
+        private final int[] location=new int[2];
+        private int pendingTop,copiedTop=-1;
+        private int cropTop(android.view.SurfaceView player,long now){
+            player.getLocationInWindow(location);
+            int bottom=location[1]+player.getHeight(),top=player.getHeight();
+            for(java.util.Map.Entry<View,Long> entry:owners.entrySet()){
+                View v=entry.getKey();
+                if(v==null||!v.isShown()||now-entry.getValue()>550)continue;
+                if(!NavBar.overFeed(v)&&!(v instanceof MoonVolume))return 0;
+                if(v.getRootView()!=player.getRootView())return 0;
+                v.getLocationInWindow(location);
+                // Include both the refracting edge and any mirrored rail area.
+                int extent=Math.abs(bottom-location[1])+v.getHeight()+Math.round(32*v.getResources().getDisplayMetrics().density);
+                top=Math.min(top,Math.max(0,player.getHeight()-extent));
+            }
+            return top==player.getHeight()?0:(top/64)*64;
+        }
         private boolean visibleOwner(){
             for(View v:owners.keySet())if(v!=null&&v.isAttachedToWindow()&&v.isShown()&&v.getWindowVisibility()==View.VISIBLE)return true;
             return false;
@@ -666,7 +777,11 @@ final class LiveGlass {
             android.view.Surface surface=source.getHolder().getSurface();
             if(surface==null||!surface.isValid()||source.getWidth()<=0||source.getHeight()<=0)return;
             int gen=GlassVideo.generation();
-            if(frameGeneration==gen&&copiedSurface==surface&&GlassVideo.render(source.getRootView())==source&&!GlassVideo.playing()){
+            View current=GlassVideo.current(source.getRootView());
+            if(current!=null&&source!=current&&NavBar.glassOverFeed())return;
+            if(inFlight!=null){later(16);return;}
+            int top=cropTop(source,now);
+            if(frameGeneration==gen&&copiedTop==top&&copiedSurface==surface&&current==source&&!GlassVideo.playing()){
                 asleep=true;
                 later(350L);
                 return;
@@ -675,23 +790,35 @@ final class LiveGlass {
                 asleep=false;
                 for(java.util.Map.Entry<View,Long> owner:owners.entrySet())owner.setValue(now);
             }
-            int h=Math.max(1,Math.min(640,Math.round(WIDTH*source.getHeight()/(float)source.getWidth())));
-            if(bitmap==null||bitmap.getHeight()!=h)bitmap=android.graphics.Bitmap.createBitmap(WIDTH,h,android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Rect bounds=source.getHolder().getSurfaceFrame();
+            if(bounds==null||bounds.isEmpty()){later(80);return;}
+            int from=Math.min(bounds.height()-1,Math.round(bounds.height()*(top/(float)source.getHeight())));
+            crop.set(0,from,bounds.width(),bounds.height());
+            pendingTop=top;
+            int rows=source.getHeight()-top;
+            int width=copyWidth(source.getWidth(),rows);
+            int h=Math.max(1,Math.round(width*rows/(float)source.getWidth()));
+            if(bitmap==null||bitmap.getHeight()!=h||bitmap.getWidth()!=width)
+                bitmap=android.graphics.Bitmap.createBitmap(width,h,android.graphics.Bitmap.Config.ARGB_8888);
             busy=true;
+            startedAt=now;
             pendingSurface=surface;
             pendingGeneration=gen;
             try{
-                android.view.PixelCopy.request(source,bitmap,this,MAIN);
+                inFlight=this;
+                android.view.PixelCopy.request(source,crop,bitmap,this,MAIN);
             }catch(RuntimeException error){
-                busy=false;
+                inFlight=null;busy=false;
                 later(160L);
             }
         }
 
+        private long startedAt;
         private android.view.Surface pendingSurface;
         private int pendingGeneration;
 
         @Override public void onPixelCopyFinished(int result){
+            if(inFlight==this)inFlight=null;
             busy=false;
             android.view.SurfaceView source=view.get();
             if(source==null||!source.isAttachedToWindow()||!source.isShown())return;
@@ -700,13 +827,16 @@ final class LiveGlass {
                 later(160L);
                 return;
             }
+            if(source.getHeight()<=pendingTop){later(33);return;}
+            copiedTop=pendingTop;
             frameGeneration=pendingGeneration;
             copiedSurface=pendingSurface;
             int width=source.getWidth(),height=source.getHeight();
             node.setPosition(0,0,width,height);
             RecordingCanvas canvas=node.beginRecording(width,height);
             try{
-                canvas.scale(width/(float)bitmap.getWidth(),height/(float)bitmap.getHeight());
+                canvas.translate(0,copiedTop);
+                canvas.scale(width/(float)bitmap.getWidth(),(height-copiedTop)/(float)bitmap.getHeight());
                 canvas.drawBitmap(bitmap,0,0,paint);
             }finally{node.endRecording();}
             android.graphics.Bitmap old=spare;
@@ -717,9 +847,13 @@ final class LiveGlass {
                 java.util.Map.Entry<View,Long> entry=iter.next();
                 View owner=entry.getKey();
                 if(owner==null||!owner.isAttachedToWindow()||!owner.isShown()||time-entry.getValue()>550L)iter.remove();
-                else owner.postInvalidateOnAnimation();
+                else {
+                    Watcher watcher=watcherOf(owner.getRootView());
+                    if(watcher!=null&&(NavBar.overFeed(owner)||owner instanceof MoonVolume))watcher.refreshVideo();
+                    else owner.postInvalidateOnAnimation();
+                }
             }
-            if(!owners.isEmpty())later(66L);
+            if(!owners.isEmpty())later(Math.max(0L,33L-(time-startedAt)));
         }
 
         private void later(long delay){
@@ -761,7 +895,9 @@ final class LiveGlass {
      */
     private static final class Watcher implements ViewTreeObserver.OnGlobalLayoutListener, ViewTreeObserver.OnScrollChangedListener {
         final WeakHashMap<View, Boolean> glass = new WeakHashMap<>();
-        int generation;
+        int generation,scroll;
+        boolean all;
+        void refreshVideo(){redraw();}
 
         private final Media media = new Media();
 
@@ -772,20 +908,26 @@ final class LiveGlass {
 
         @Override public void onGlobalLayout() { changed(); }
 
-        @Override public void onScrollChanged() { changed(); }
+        @Override public void onScrollChanged() {
+            if(!Design.frosted())return;
+            scroll++;
+            changed();
+        }
 
         void changed() {
             if (!Design.frosted()) return;
-            generation++;
+            generation++;all=true;
             redraw();
         }
 
         private boolean queued;
         private final android.view.Choreographer.FrameCallback redrawNext=time->{
             queued=false;
+            boolean every=all;all=false;
             if(!Design.frosted())return;
             for(View view:glass.keySet()){
-                if(view!=null&&view.isAttachedToWindow()&&view.isShown())view.invalidate();
+                if(view!=null&&view.isAttachedToWindow()&&view.isShown()
+                        &&(every||view instanceof MoonVolume||NavBar.overFeed(view)))view.invalidate();
             }
         };
         void redraw(){

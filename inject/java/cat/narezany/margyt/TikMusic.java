@@ -177,11 +177,14 @@ final class TikMusic {
     }
 
     static String musicIdOf(android.app.Activity activity) {
+        // MusicDetailActivity on 47.9.3 stores the resolved music_id here.
+        String resolved=MoonSounds.valid(NativeRead.field(activity,"LLJJJJJIL"));
+        if(resolved!=null)return resolved;
         android.content.Intent intent = activity.getIntent();
         if (intent == null) return null;
         try {
             android.os.Bundle extras=intent.getExtras();
-            if(extras!=null)for(String key:new String[]{"music_id","musicId","musicID","id","partnerMusicId"}){
+            if(extras!=null)for(String key:new String[]{"id","music_id","musicId","musicID","partnerMusicId"}){
                 String id=MoonSounds.valid(extras.get(key));
                 if(id!=null)return id;
             }

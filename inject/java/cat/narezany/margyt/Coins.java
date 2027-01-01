@@ -133,7 +133,7 @@ final class Coins {
     }
 
     static void state(final Got then) {
-        post("/coins/state", body -> body.put("lang", java.util.Locale.getDefault().getLanguage()), (answer, trouble) -> {
+        post("/coins/state", body -> body.put("lang", cat.narezany.margyt.MoonLang.language()), (answer, trouble) -> {
             if (answer != null) balance = answer.optInt("balance", balance);
             then.got(answer, trouble);
         });

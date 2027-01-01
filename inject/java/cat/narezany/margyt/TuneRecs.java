@@ -119,7 +119,7 @@ final class TuneRecs {
             }
         }
         if (pool.isEmpty()) {
-            String language = java.util.Locale.getDefault().getLanguage();
+            String language = cat.narezany.margyt.MoonLang.language();
             pool.addAll(OnlineMusic.youtube("ru".equals(language) ? "популярные песни" : "uk".equals(language) ? "популярні пісні" : "top songs"));
         }
         Collections.shuffle(pool);

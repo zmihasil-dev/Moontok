@@ -12,27 +12,41 @@ final class MusicDetail {
 
     private static final int TAG = 0x7e0c0a20;
     private static final String SCREEN = "com.ss.android.ugc.aweme.music.ui.MusicDetailActivity";
-    private static final String[] SAVE_WORDS = {"Сохранить", "Save", "Зберегти", "Сохранено", "Saved", "Збережено", "Добавлено в избранное", "Added to Favorites"};
+    private static final String[] SAVE_WORDS = {"Сохранить звук", "В избранное", "Добавить в избранное", "Add to Favorites", "Save sound", "Сохранить", "Save", "Зберегти", "Сохранено", "Saved", "Збережено", "Добавлено в избранное", "Added to Favorites"};
 
     static boolean on() {
         return !Version.LITE;
     }
 
+    static TextView blockButton(Activity a){
+        View v=a.getWindow().getDecorView().findViewWithTag(TAG);
+        if(v instanceof Controls)return ((Controls)v).block;
+        return v instanceof TextView?(TextView)v:null;
+    }
+
     static void resumed(final Activity activity) {
         if (!on() || activity == null || !SCREEN.equals(activity.getClass().getName())) return;
         final String id = TikMusic.musicIdOf(activity);
-        if (id == null) return;
-        place(activity, id, 0);
+        if (id == null) {
+            activity.getWindow().getDecorView().postDelayed(()->{
+                if(activity.isDestroyed()||activity.isFinishing())return;
+                String resolved=TikMusic.musicIdOf(activity);
+                if(resolved!=null){MoonSoundScreen.refresh(activity,resolved,null);if(!MoonSounds.blocked(activity,resolved))place(activity,resolved,0);}
+            },600);
+            return;
+        }
+        MoonSoundScreen.refresh(activity,id,null);
+        if(!MoonSounds.blocked(activity,id))place(activity, id, 0);
     }
 
     private static void place(final Activity activity, final String id, final int attempt) {
-        if (activity.isFinishing() || activity.isDestroyed()) return;
+        if (activity.isFinishing() || activity.isDestroyed() || MoonSounds.blocked(activity,id)) return;
         View root = activity.getWindow().getDecorView();
         View had = root.findViewWithTag(TAG);
         if (had != null) {
             if(id.equals(had.getTag(0x7e0c0a21))){
-                if(had instanceof Controls)((Controls)had).block.setText(MoonSounds.label(activity,id));
-                else if(had instanceof TextView)((TextView)had).setText(MoonSounds.label(activity,id));
+                if(had instanceof Controls)MoonSoundScreen.refresh(activity,id,((Controls)had).block);
+                else if(had instanceof TextView)MoonSoundScreen.refresh(activity,id,(TextView)had);
                 return;
             }
             if(had.getParent() instanceof ViewGroup)((ViewGroup)had.getParent()).removeView(had);
@@ -40,12 +54,12 @@ final class MusicDetail {
         View save = anchor(root);
         if (save == null || !(save.getParent() instanceof LinearLayout)
                 || ((LinearLayout)save.getParent()).getOrientation()!=LinearLayout.VERTICAL) {
-            if (attempt < 12) root.postDelayed(() -> place(activity, id, attempt + 1), 400);
+            if (attempt < 6) root.postDelayed(() -> place(activity, id, attempt + 1), 240);
             else {
                 View content=activity.findViewById(android.R.id.content);
                 if(!(content instanceof android.widget.FrameLayout))return;
                 TextView button=TuneViews.pill(activity,MoonSounds.label(activity,id),"block",0xffffffff,0xef28282d,
-                    v->MoonSounds.confirm(activity,id,null,()->((TextView)v).setText(MoonSounds.label(activity,id))));
+                    v->MoonSounds.confirm(activity,id,null,()->MoonSoundScreen.refresh(activity,id,(TextView)v)));
                 button.setTag(TAG);
                 button.setSingleLine(false);
                 button.setMaxLines(2);
@@ -167,7 +181,7 @@ final class MusicDetail {
             buttonsAt.topMargin = 10 * d;
             addView(buttons, buttonsAt);
             block=TuneViews.pill(activity,MoonSounds.label(activity,id),"block",onTonal,tonal,
-                v->MoonSounds.confirm(activity,id,tune==null?null:tune.title,()->((TextView)v).setText(MoonSounds.label(activity,id))));
+                v->MoonSounds.confirm(activity,id,tune==null?null:tune.title,()->MoonSoundScreen.refresh(activity,id,(TextView)v)));
             LayoutParams blockAt=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
             block.setSingleLine(false);
             block.setMaxLines(2);

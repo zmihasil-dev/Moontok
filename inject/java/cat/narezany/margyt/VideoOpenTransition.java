@@ -70,6 +70,7 @@ public final class VideoOpenTransition {
     /** Called by the verified ActivityRoute immediately before it reads its launch options. */
     public static void prepare(Context context, Intent intent, Object route) {
         try {
+            if(MoonBlockedActivity.redirect(context,intent))return;
             Activity owner = activity(context);
             Gesture gesture = gestures.remove(owner);
             if (gesture == null || gesture.ready < 0 || SystemClock.uptimeMillis() - gesture.ready > READY_MS

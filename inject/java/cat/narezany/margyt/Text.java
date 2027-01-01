@@ -1229,7 +1229,7 @@ final class Text {
 
     private static String language() {
         try {
-            return Locale.getDefault().getLanguage();
+            return cat.narezany.margyt.MoonLang.language();
         } catch (Throwable ignored) {
             return "en";
         }

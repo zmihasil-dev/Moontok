@@ -28,7 +28,7 @@ final class ProfileJoined {
     }
 
     static String words(long ms) {
-        String language = Locale.getDefault().getLanguage();
+        String language = cat.narezany.margyt.MoonLang.language();
         String date = new SimpleDateFormat("d MMMM yyyy", Locale.getDefault()).format(new Date(ms));
         if ("ru".equals(language) || "be".equals(language)) return "В TikTok с " + date;
         if ("uk".equals(language)) return "У TikTok з " + date;

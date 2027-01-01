@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.*;
+import android.widget.ImageView;
 import android.graphics.SurfaceTexture;
 import java.lang.ref.WeakReference;
 
@@ -20,12 +21,37 @@ public final class GlassVideo {
     private static long textureStamp=Long.MIN_VALUE;
     private static boolean textureReady;
     private GlassVideo(){}
+    // 47.9.3 VideoViewCell.LLZZLLIL returns rs4 (icon_color_play).
+    // Only mask that drawable. TikTok still owns the button, gestures and playback.
+    private static WeakReference<ImageView> masked=new WeakReference<>(null);
+    private static WeakReference<Object> maskOwner=new WeakReference<>(null);
+    private static String maskedId="";
+    private static int savedAlpha;
+    private static void unmask(){
+        ImageView icon=masked.get();
+        if(icon!=null&&icon.getImageAlpha()==0)icon.setImageAlpha(savedAlpha);
+        masked.clear();maskOwner.clear();maskedId="";
+    }
+    private static void syncIcon(Object owner,String id,Object cell){
+        Object icon=NativeRead.get(cell,"LLZZLLIL");
+        if(masked.get()!=icon||maskOwner.get()!=owner||!maskedId.equals(id))unmask();
+        if(!(icon instanceof ImageView))return;
+        ImageView image=(ImageView)icon;
+        if(!image.isAttachedToWindow())return;
+        Object active=NativeRead.get(NativeRead.get(owner,"getPlayerManager"),"isPlaying");
+        if(Boolean.FALSE.equals(active)){unmask();return;}
+        if(!Boolean.TRUE.equals(active)||image.getImageAlpha()==0)return;
+        savedAlpha=image.getImageAlpha();
+        masked=new WeakReference<>(image);maskOwner=new WeakReference<>(owner);maskedId=id;
+        image.setImageAlpha(0);
+    }
 
     public static void resumed(Object owner,String id){PlayerTools.heard(owner,id);event(owner,id,Long.MIN_VALUE,true);}
     public static void progress(Object owner,String id,long time){PlayerTools.heard(owner,id);event(owner,id,time,false);}
     public static void paused(Object owner,String id){
         if(Looper.myLooper()!=Looper.getMainLooper()){MAIN.post(()->paused(owner,id));return;}
         
+        if(maskOwner.get()==owner&&maskedId.equals(id))unmask();
         if(controller.get()==owner && aid.equals(id)){playing=false;position=Long.MIN_VALUE;GlassBackdrop.videoChanged(false);}
     }
     /** Observe TikTok's existing listener; never replace it or consume its callbacks. */
@@ -40,9 +66,10 @@ public final class GlassVideo {
         if(textureReady && stamp==textureStamp)return;
         textureReady=true;textureStamp=stamp;GlassBackdrop.frameAvailable();
     }
+    static View activeTexture(){View v=render.get();return v instanceof TextureView?v:null;}
     static boolean frameReady(View view){return !(view instanceof TextureView) || textureReady;}
     private static void event(Object owner,String id,long time,boolean force){
-        if(!Design.frosted()&&!Ambient.on())return;
+        boolean capture=Design.frosted()||Ambient.on();
         if(Looper.myLooper()!=Looper.getMainLooper()){MAIN.post(()->event(owner,id,time,force));return;}
         long now=SystemClock.uptimeMillis();
         if(!force && controller.get()==owner && aid.equals(id) && position==time)return;
@@ -50,6 +77,8 @@ public final class GlassVideo {
         Object cell=NativeRead.get(owner,"LLLIL");
         String selected=NativeRead.aid(NativeRead.get(owner,"LLJJLIIIJLLLLLLLZ"));
         if(id==null || selected.isEmpty() || !selected.equals(id))return;
+        syncIcon(owner,id,cell);
+        if(!capture)return;
         Object renderer=NativeRead.get(cell,"X3");
         Object view=NativeRead.get(renderer,"getVideoView");
         Object handle=NativeRead.get(renderer,"getSurface");

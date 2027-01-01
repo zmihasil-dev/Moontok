@@ -43,6 +43,7 @@ final class Motion {
     static void touch(android.view.View view) {
         view.setOnTouchListener((target,event) -> {
             if (Design.glass()) {
+                GlassFlow.touch(target,event);
                 GlassOptics.viewTouchX=target.getWidth()>0 ? event.getX()/target.getWidth()*2f-1f : 0;
                 GlassOptics.viewTouchY=target.getHeight()>0 ? event.getY()/target.getHeight()*2f-1f : 0;
             }

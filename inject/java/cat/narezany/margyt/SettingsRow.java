@@ -61,6 +61,8 @@ public final class SettingsRow implements Application.ActivityLifecycleCallbacks
         Ambient.resumed(activity);
         if (activity.getClass().getName().endsWith(".MainActivity")) { FeedScroll.attach(activity); NoFeed.attach(activity); MusicTab.attach(activity); }
         MusicDetail.resumed(activity);
+        if(activity.getClass().getName().endsWith(".MainActivity"))
+            MoonExtras.skipMuted(PlayerTools.aid(),PlayerTools.post());
         TunePlayer.screen(activity);
         Plugins.onActivityResumed(activity);
         Plugins.screen(activity);

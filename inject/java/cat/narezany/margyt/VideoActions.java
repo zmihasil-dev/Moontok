@@ -6,6 +6,7 @@ public final class VideoActions {
  private static volatile WeakReference<View> selectedView=new WeakReference<View>(null);
  static void accountChanged(){selected=null;selectedView=new WeakReference<View>(null);}
  static void selected(Object holder,Object post){
+  MoonBlockedActivity.playback(post);
   Object content=NativeRead.get(holder,"getContentView");
   if(content instanceof View){selected=post;selectedView=new WeakReference<View>((View)content);Repost.reload();}
   // 2.4, from ttcuz: the video counts as seen, and is read for advertising inside it

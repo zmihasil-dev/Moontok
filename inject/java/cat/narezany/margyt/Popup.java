@@ -465,7 +465,8 @@ public final class Popup {
                 background.setColor(skin.card);
                 background.setCornerRadius(Math.max(skin.radius, dp(context, 28)));
             }
-            card.setBackground(background);
+            if(Design.glass())MoonGlass.pane(dialog,card,skin,Math.max(skin.radius,dp(context,28)));
+            else card.setBackground(background);
 
             TextView head = new TextView(context);
             head.setText(title);
@@ -599,7 +600,8 @@ public final class Popup {
             GradientDrawable background = new GradientDrawable();
             background.setColor(m3() ? Design.m3SurfaceHigh(skin) : skin.card);
             background.setCornerRadius(Math.max(skin.radius, dp(context, m3() ? 28 : 16)));
-            card.setBackground(background);
+            if(Design.glass())MoonGlass.pane(dialog,card,skin,Math.max(skin.radius,dp(context,28)));
+            else card.setBackground(background);
 
             TextView head = new TextView(context);
             head.setText(Text.PROVE);
@@ -844,7 +846,8 @@ public final class Popup {
                 background.setColor(skin.card);
                 background.setCornerRadius(Math.max(skin.radius, dp(context, 28)));
             }
-            card.setBackground(background);
+            if(Design.glass())MoonGlass.pane(dialog,card,skin,Math.max(skin.radius,dp(context,28)));
+            else card.setBackground(background);
 
             if (title != null && title.length() > 0) {
                 TextView head = new TextView(context);

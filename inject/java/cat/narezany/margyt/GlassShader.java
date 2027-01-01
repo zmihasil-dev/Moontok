@@ -8,7 +8,7 @@ package cat.narezany.margyt;
  */
 final class GlassShader {
     private GlassShader() {}
-    static final String LENS = """
+    static final String LENS = KyantLens.OPTICS + """
 
             uniform shader content;
             uniform float  margin;
@@ -22,7 +22,7 @@ final class GlassShader {
             uniform float  blendK;
             uniform float  bevel;
             uniform float  refractPx;
-            uniform float  falloff;      // 折射剖面：> 0 为逆幂（引力透镜）衰减指数，0 = 平方斜面
+            // Removed legacy falloff;      // 折射剖面：> 0 为逆幂（引力透镜）衰减指数，0 = 平方斜面
             uniform float  refractDir;   // -1 向内采样（默认，与 iOS 一致：内侧压缩镜像）/ +1 向外（可选的凸透镜模式）
             uniform float2 sampleLo;     // 采样安全区（录制内容坐标）：区外没有内容，读到的是透明黑
             uniform float2 sampleHi;
@@ -85,44 +85,12 @@ final class GlassShader {
                     return half4(0.0);
                 }
 
-                // SDF 数值梯度 → 屏幕空间外法线
-                float2 n = float2(
-                    lensSDF(p + float2(1.0, 0.0)) - lensSDF(p - float2(1.0, 0.0)),
-                    lensSDF(p + float2(0.0, 1.0)) - lensSDF(p - float2(0.0, 1.0))
-                );
-                float nLen = length(n);
-                if (nLen > 0.0001) {
-                    n = n / nLen;
-                } else {
-                    n = float2(0.0, -1.0);
-                }
-
-                // 厚度剖面：t=1 平坦内部，t=0 边缘；slope 为斜面陡峭度（折射位移的比例）
-                float t = clamp(-d / max(bevel, 1.0), 0.0, 1.0);
-                float edge = 1.0 - t;
-                float slope;
-                if (falloff > 0.001) {
-                    // 引力透镜式逆幂衰减：位移 ∝ (1 + x/k)^-p，核半径 k = 斜面宽度的 1/4，
-                    // 减去带末端的值再归一化，贴边 = 1、带末端平滑落到 0。越贴边越剧烈：
-                    // p = 2 时离边 k 处只剩 1/4，绝大部分弯折压在最外几个像素，
-                    // 内侧只留一段缓慢回落的轻微放大尾巴
-                    float gB = pow(5.0, -falloff);
-                    slope = (pow(1.0 + 4.0 * t, -falloff) - gB) / (1.0 - gB);
-                } else {
-                    // 平方斜面：弯折沿整条斜面带均匀铺开
-                    slope = edge * edge;
-                }
-
-                // 折射：refractDir = -1 沿法线向内采样（默认，与 iOS 一致）——边缘是内侧背景的
-                // 压缩镜像；+1 为可选的凸透镜模式，向外采样，形状外的背景被弯进边缘，
-                // 靠近的内容还没进到玻璃下面就先出现在边缘，进来之后沿边缘延展。
-                // RuntimeShader 子输入只保证"输出裁剪区"内可采样（Android 未暴露 Skia 的
-                // childSampleRadius），向外采样必须让输出区覆盖整个外扩录制区——见 draw()
-                // 里的外层合成节点；采样再由 sampleLo/Hi 钳在有内容的范围内
-                float refr = refractPx * (1.0 + 0.6 * press);
+                float2 centered=p-shape1L.xy;
+                float2 n=kyantNormal(centered,shape1L.zw,radiusAt(centered,radii1));
+                float slope=glassSlope(clamp(1.0+d/max(bevel,1.0),0.0,1.0));
+                float refr = refractPx * (1.0 + 0.35 * press);
                 float2 offset = n * (refractDir * slope * refr);
 
-                // 触摸局部液态凸起（手指下方的局部放大：采样向触点收缩）
                 if (touchAmp > 0.001) {
                     float2 tp = p - touchPos;
                     float tr = length(tp);
@@ -145,7 +113,7 @@ final class GlassShader {
                 cG = clamp(cG, lo, hi);
                 cB = clamp(cB, lo, hi);
                 float3 col;
-                if (rimSoft > 0.01 && slope > 0.001) {
+                if (slope < 0.001 || dispersion == 0.0) { col = float3(content.eval(cG).rgb); } else if (rimSoft > 0.01 && slope > 0.001) {
                     // 边缘柔化：折射带内沿法线方向抹匀（宽度随斜面深度增长），
                     // 压缩带从一条硬线变成一段渐变，采样点仍钳在内容区内
                     float2 sm = n * (rimSoft * slope);

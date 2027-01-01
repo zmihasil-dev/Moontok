@@ -31,9 +31,16 @@ final class GlassBackdrop {
 
     static void changed(){for(Session session:new ArrayList<>(WINDOWS.values()))session.dispose();WINDOWS.clear();}
     static void videoChanged(boolean selection){
+        if(selection)WavySeek.selected();
         for(Session session:new ArrayList<>(WINDOWS.values()))session.request(true,selection);
     }
-    static void frameAvailable(){for(Session session:new ArrayList<>(WINDOWS.values()))session.request(true,false);}
+    static void frameAvailable(){
+        if(android.os.Build.VERSION.SDK_INT>=31){
+            View player=GlassVideo.activeTexture();
+            if(player!=null)LiveGlass.textureFrame(player);
+        }
+        if(WINDOWS.isEmpty())return;
+        for(Session session:new ArrayList<>(WINDOWS.values()))session.request(true,false);}
     static void scene(View view){view.setTag(SCENE,Boolean.TRUE);}
     static void unscene(View view){view.setTag(SCENE,null);}
     static void register(View view){
@@ -54,6 +61,7 @@ final class GlassBackdrop {
         return session.frame;
     }
     static void textureUpdated(SurfaceTexture texture){
+        if(WINDOWS.isEmpty())return;
         for(Session session:new ArrayList<>(WINDOWS.values())){
             View source=session.video.get();
             if(source instanceof TextureView && ((TextureView)source).getSurfaceTexture()==texture){session.textureEvents=true;session.textureFrame(texture);}
@@ -71,7 +79,7 @@ final class GlassBackdrop {
         if(value==null){value=new Session(host,source);WINDOWS.put(host,value);}
         return value;
     }
-    static Drawable page(int colour){return new Page(colour,Accent.colour());}
+    static Drawable page(int colour){return Design.glass()?new GlassField(colour,Accent.colour()):new Page(colour,Accent.colour());}
     private static final class Page extends Drawable {
         private final int colour,accent;private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         Page(int colour,int accent){this.colour=colour|0xff000000;this.accent=accent;}

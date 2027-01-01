@@ -49,6 +49,7 @@ public class SettingsActivity extends Activity {
     void accountAppearanceChanged(){skin=Skin.forSettings(this);rebuild();}
 
     private Skin skin;
+    MoonBubblePhoto.Result bubbleResult;
     Runnable moonIconChanged;
     Skin studioSkin(){return skin;}
     View studioTop(Runnable back){
@@ -56,7 +57,7 @@ public class SettingsActivity extends Activity {
         top.setPadding(edge(),dp(12),edge(),dp(12));
         ImageView arrow=glyphView(SettingsGlyph.make("arrow_forward",skin.text));
         arrow.setScaleX(-1f);
-        top.addView(button(Design.glass(),arrow,"Назад",v->back.run()),dp(42),dp(42));
+        top.addView(button(Design.glass(),arrow,MoonLang.ui("Назад"),v->back.run()),dp(42),dp(42));
         TextView title=label("MoonStudio");
         title.setPadding(dp(14),0,0,0);
         title.setTextSize(27);
@@ -274,6 +275,9 @@ public class SettingsActivity extends Activity {
         if(getIntent().getBooleanExtra("margyt_prove",false))root.postDelayed(this::proveAccount,350L);
         openPluginFile(getIntent());
         openStats(getIntent());
+        if(getIntent().getBooleanExtra("moon_bubble_editor",false))
+            root.post(()->{if(!isFinishing()&&!isDestroyed())
+                MoonBubbles.open(this,(name,initial,done)->askColour(name,initial,done::accept),true);});
     }
 
     private Bundle stats;
@@ -670,7 +674,7 @@ public class SettingsActivity extends Activity {
         if (s.getBoolean("ad")) more.addView(statRow("info", Local.of("Реклама"), Local.of("да")));
         if (s.getBoolean("ai")) more.addView(statRow("info", Local.of("Сделано с ИИ"), Local.of("да")));
         more.addView(statRow("link", Local.of("Ссылка"), postLink(s)));
-        more.addView(statRow("fingerprint", "ID", aid));
+        more.addView(statRow("fingerprint", MoonLang.ui("ID"), aid));
         column.addView(wrap(more));
         if (topBar == null) column.addView(wrap(actionRow("share", Local.of("Поделиться статистикой"), null, this::shareStats)));
     }
@@ -996,7 +1000,7 @@ public class SettingsActivity extends Activity {
             theme.addView(quiet(Text.THEME_OLD));
         }
         theme.addView(line());
-        theme.addView(actionRow("palette", "MoonStudio", "Профиль, формы кнопок и палитра",
+        theme.addView(actionRow("palette", "MoonStudio", MoonLang.ui("Профиль, формы кнопок и палитра"),
                 () -> new MoonStudio(this, (name, initial, done) -> askColour(name, initial, done::accept),
                         () -> { markChanged(); rebuild(); })));
         theme.addView(line());
@@ -1030,14 +1034,14 @@ public class SettingsActivity extends Activity {
 
         column.addView(section(Text.BADGES));
         LinearLayout badgeVisibility=card();
-        badgeVisibility.addView(toggleRow("verified","Показывать значки",Badges.isEnabled(),on->{
+        badgeVisibility.addView(toggleRow("verified",MoonLang.ui("Показывать значки"),Badges.isEnabled(),on->{
             Badges.setEnabled(on);rebuild();
         }));
         badgeVisibility.addView(line());
-        badgeVisibility.addView(toggleRow("visibility_off","Значки MargyT",Badges.showBase(),on->{
+        badgeVisibility.addView(toggleRow("visibility_off",MoonLang.ui("Значки MargyT"),Badges.showBase(),on->{
             Badges.showBase(on);rebuild();
         }));
-        badgeVisibility.addView(quiet("Отключи значки MargyT, чтобы оставить только Moontok. Выбор действует на этом устройстве."));
+        badgeVisibility.addView(quiet(MoonLang.ui("Отключи значки MargyT, чтобы оставить только Moontok. Выбор действует на этом устройстве.")));
         column.addView(wrap(badgeVisibility));
         column.addView(collectionTabs(false));
         MoonGrant currentGrant=MoonId.lookup(Account.liveId());
@@ -1059,7 +1063,7 @@ public class SettingsActivity extends Activity {
                 badges.addView(actionRow("fingerprint", Text.ADMIN_DEVICES, null, () -> AdminPanel.devices(this)));
             }
             column.addView(wrap(badges));
-        } else column.addView(wrap(quiet("Значки MargyT скрыты. Включи их выше, чтобы открыть коллекцию.")));
+        } else column.addView(wrap(quiet(MoonLang.ui("Значки MargyT скрыты. Включи их выше, чтобы открыть коллекцию."))));
 
         column.addView(section(Text.ACCOUNT));
         LinearLayout account = card();
@@ -1069,10 +1073,10 @@ public class SettingsActivity extends Activity {
         column.addView(wrap(account));
 
         column.addView(section(Text.PROFILE_VIEW));
-        column.addView(wrap(actionRow("account_circle","Стиль профиля","Шапка, аватар и статистика",
+        column.addView(wrap(actionRow("account_circle",MoonLang.ui("Стиль профиля"),MoonLang.ui("Шапка, аватар и статистика"),
                 ()->new MoonProfileEditor(this,(name,initial,done)->askColour(name,initial,done::accept)))));
-        column.addView(wrap(actionRow("view_compact","Расстановка в профиле","Двигай элементы пальцем",()->MoonArrange.menu(this))));
-        column.addView(wrap(actionRow("image","Фоны профиля и комментариев","Галерея и общие фоны",()->MoonWalls.open(this))));
+        column.addView(wrap(actionRow("view_compact",MoonLang.ui("Расстановка в профиле"),MoonLang.ui("Двигай элементы пальцем"),()->MoonArrange.menu(this))));
+        column.addView(wrap(actionRow("image",MoonLang.ui("Фоны профиля и комментариев"),MoonLang.ui("Галерея и общие фоны"),()->MoonWalls.open(this))));
         final LinearLayout look = card();
         final SettingsPictures.Layout layout = new SettingsPictures.Layout(this, skin, Flags.isOn(Flags.KEY_NEW_PROFILE));
         look.addView(layout);
@@ -1426,7 +1430,7 @@ public class SettingsActivity extends Activity {
 
         column.addView(section(Text.UPDATE));
         LinearLayout updates = card();
-        updates.addView(linkRow("download", "Выпуски Moontok", "GitHub", RELEASES));
+        updates.addView(linkRow("download", MoonLang.ui("Выпуски Moontok"), "GitHub", RELEASES));
         column.addView(wrap(updates));
 
         column.addView(section(Text.DIAGNOSTICS));
@@ -2055,10 +2059,10 @@ public class SettingsActivity extends Activity {
         if (MargyId.linked()) {
             String display = MargyId.displayName();
             String user = MargyId.username();
-            String heading = display.length() > 0 ? display : (user.length() > 0 ? "@" + user : "ID основы");
+            String heading = display.length() > 0 ? display : (user.length() > 0 ? "@" + user : MoonLang.ui("ID основы"));
             String sub = MargyId.deactivated()
                     ? Local.of("ID основы деактивирован · нажми для управления")
-                    : (user.length() > 0 ? "@" + user + " · ID основы" : Local.of("Управление ID основы"));
+                    : (user.length() > 0 ? "@" + user + MoonLang.ui(" · ID основы") : Local.of("Управление ID основы"));
             text.addView(label(heading));
             text.addView(detail(sub));
         } else {
@@ -2559,7 +2563,7 @@ public class SettingsActivity extends Activity {
         for (int i=0;i<2;i++) {
             boolean base = i==1;
             boolean selected = base == (frames ? framesBase : badgesBase);
-            TextView tab = label(base ? "Основа" : "☾  Moontok");
+            TextView tab = label(base ? MoonLang.ui("Основа") : "☾  Moontok");
             tab.setGravity(Gravity.CENTER);
             tab.setSelected(selected);
             GradientDrawable fill = new Design.FixedGradient();
@@ -2581,13 +2585,13 @@ public class SettingsActivity extends Activity {
     }
     private View moonShortcut(){
         String id=MoonId.current();
-        return wrap(actionRow("verified","Moon ID",id.isEmpty()?"Открой свой профиль TikTok для входа":"Мои награды и синхронизация",this::moonPanel));
+        return wrap(actionRow("verified","Moon ID",id.isEmpty()?MoonLang.ui("Открой свой профиль TikTok для входа"):MoonLang.ui("Мои награды и синхронизация"),this::moonPanel));
     }
     private void moonPanel(){
         String id=MoonId.current();
         Panel menu=Panel.with(this,skin,"Moon ID");
         if(id.isEmpty()){
-            menu.text("Войди в TikTok, открой свой профиль и вернись в настройки.").quiet("Закрыть",null).show();
+            menu.text(MoonLang.ui("Войди в TikTok, открой свой профиль и вернись в настройки.")).quiet(MoonLang.ui("Закрыть"),null).show();
             return;
         }
         MoonGrant grant=MoonId.lookup(Account.liveId());
@@ -2595,35 +2599,35 @@ public class SettingsActivity extends Activity {
         int count=grant==null?0:Integer.bitCount(grant.badges);
         for(int slot:catalog.held(grant))if(catalog.badges[slot]!=null)count++;
         Frames.Frame ring=MoonId.frame(Account.liveId());
-        menu.text(id).text(grant==null || (count==0 && ring==null) ? "Передай свой Moon ID владельцу Moontok. После выдачи награды появятся автоматически при синхронизации. Вводить код не нужно."
-            : "Значков: "+count+" · Рамка: "+(ring==null?"нет":ring.title)
-              +(grant.permanent()?" · Навсегда":" · До "+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new java.util.Date(grant.expires*1000))));
-        menu.primary("Скопировать Moon ID",()->copy("Moon ID",id));
+        menu.text(id).text(grant==null || (count==0 && ring==null) ? MoonLang.ui("Передай свой Moon ID владельцу Moontok. После выдачи награды появятся автоматически при синхронизации. Вводить код не нужно.")
+            : MoonLang.ui("Значков: ")+count+MoonLang.ui(" · Рамка: ")+(ring==null?MoonLang.ui("нет"):ring.title)
+              +(grant.permanent()?MoonLang.ui(" · Навсегда"):MoonLang.ui(" · До ")+java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,java.text.DateFormat.SHORT).format(new java.util.Date(grant.expires*1000))));
+        menu.primary(MoonLang.ui("Скопировать Moon ID"),()->copy("Moon ID",id));
         if(MoonId.url().isEmpty()){
-            menu.text("Автоматическое получение наград отключено.");
-            menu.quiet("Включить получение наград",()->MoonId.sync(MoonId.DEFAULT,()->runOnUiThread(this::rebuild)));
-        }else menu.quiet("Обновить награды",()->MoonId.sync(MoonId.url(),()->runOnUiThread(this::rebuild)));
-        menu.quiet("Резервная активация по коду",()->{
-            Panel dialog=Panel.with(this,skin,"Код от Mihasil");
+            menu.text(MoonLang.ui("Автоматическое получение наград отключено."));
+            menu.quiet(MoonLang.ui("Включить получение наград"),()->MoonId.sync(MoonId.DEFAULT,()->runOnUiThread(this::rebuild)));
+        }else menu.quiet(MoonLang.ui("Обновить награды"),()->MoonId.sync(MoonId.url(),()->runOnUiThread(this::rebuild)));
+        menu.quiet(MoonLang.ui("Резервная активация по коду"),()->{
+            Panel dialog=Panel.with(this,skin,MoonLang.ui("Код от Mihasil"));
             EditText code=dialog.field("M1.…");
-            dialog.primary("Применить",()->{Screen.say(MoonId.accept(code.getText().toString().trim()));rebuild();}).show();
+            dialog.primary(MoonLang.ui("Применить"),()->{Screen.say(MoonId.accept(code.getText().toString().trim()));rebuild();}).show();
         });
-        menu.quiet("Синхронизация",()->{
-            Panel dialog=Panel.with(this,skin,"Каталог Moon ID");
-            dialog.text("Общий каталог обновляется при запуске и каждые 5 минут в приложении. Пустой адрес отключает обновления.");
+        menu.quiet(MoonLang.ui("Синхронизация"),()->{
+            Panel dialog=Panel.with(this,skin,MoonLang.ui("Каталог Moon ID"));
+            dialog.text(MoonLang.ui("Общий каталог обновляется при запуске и каждые 5 минут в приложении. Пустой адрес отключает обновления."));
             EditText url=dialog.field("https://…/v1/catalog");
             url.setText(MoonId.url());
-            dialog.keepOpen("Вернуть общий каталог",()->url.setText(MoonId.DEFAULT));
-            dialog.primary("Сохранить и обновить",()->MoonId.sync(url.getText().toString().trim(),()->runOnUiThread(this::rebuild))).show();
+            dialog.keepOpen(MoonLang.ui("Вернуть общий каталог"),()->url.setText(MoonId.DEFAULT));
+            dialog.primary(MoonLang.ui("Сохранить и обновить"),()->MoonId.sync(url.getText().toString().trim(),()->runOnUiThread(this::rebuild))).show();
         });
         menu.show();
     }
     private View moonOrder(MoonGrant grant,java.util.List<Badges.Badge> items){
         LinearLayout box=card();
-        box.addView(actionRow("verified","Общий порядок значков",
-                badgePlacementOpen?"Свернуть":"Переместить или скрыть",()->{badgePlacementOpen=!badgePlacementOpen;rebuild();}));
+        box.addView(actionRow("verified",MoonLang.ui("Общий порядок значков"),
+                badgePlacementOpen?MoonLang.ui("Свернуть"):MoonLang.ui("Переместить или скрыть"),()->{badgePlacementOpen=!badgePlacementOpen;rebuild();}));
         if(!badgePlacementOpen)return box;
-        box.addView(quiet("Перемешивай значки Moontok и основы стрелками. Порядок и видимость действуют для всех аккаунтов на этом устройстве."));
+        box.addView(quiet(MoonLang.ui("Перемешивай значки Moontok и основы стрелками. Порядок и видимость действуют для всех аккаунтов на этом устройстве.")));
         java.util.Map<String,Integer> local=Badges.localPlaces(grant);
         java.util.Map<String,Integer> positions=local.isEmpty()&&grant!=null?MoonCatalog.current.layout(grant):local;
         java.util.Set<String> hidden=new java.util.HashSet<>();
@@ -2651,7 +2655,7 @@ public class SettingsActivity extends Activity {
             LinearLayout labelBox=new LinearLayout(this);
             labelBox.setOrientation(LinearLayout.VERTICAL);
             labelBox.addView(label(named(item)));
-            labelBox.addView(detail(moon?"Moontok":"Основа"));
+            labelBox.addView(detail(moon?"Moontok":MoonLang.ui("Основа")));
             row.addView(labelBox,grow());
             {
                 boolean visible=!hidden.contains(Badges.placeId(item));
@@ -2673,24 +2677,24 @@ public class SettingsActivity extends Activity {
             box.addView(line());
             box.addView(row);
         }
-        box.addView(button("Сбросить порядок и видимость",()->{
+        box.addView(button(MoonLang.ui("Сбросить порядок и видимость"),()->{
             Badges.savePlaces(grant,java.util.Collections.emptyMap());rebuild();
         }));
         return box;
     }
     private static final String MOON_SUPPORT_URL="https://t.me/milerne";
     private void supportMoon(){
-        Panel panel=Panel.with(this,skin,"Поддержать Moontok");
+        Panel panel=Panel.with(this,skin,MoonLang.ui("Поддержать Moontok"));
         ImageView mark=new ImageView(this);
         mark.setImageBitmap(MoonId.image("moon:x41"));
         mark.setAdjustViewBounds(true);
         mark.setMaxHeight(dp(74));
         panel.view(mark).text(MoonCatalog.PRICE+".")
-            .text("Напиши @milerne в Telegram и отправь свой Moon ID. После проверки оплаты Mihasil выдаст значок вручную. Код вводить не нужно.");
+            .text(MoonLang.ui("Напиши @milerne в Telegram и отправь свой Moon ID. После проверки оплаты Mihasil выдаст значок вручную. Код вводить не нужно."));
         String id=MoonId.current();
-        if(!id.isEmpty())panel.keepOpen("Скопировать Moon ID",()->copy("Moon ID",id));
-        else panel.text("Чтобы получить Moon ID, войди в TikTok и открой свой профиль.");
-        panel.primary("Открыть @milerne",()->open(MOON_SUPPORT_URL)).quiet("Закрыть",null).show();
+        if(!id.isEmpty())panel.keepOpen(MoonLang.ui("Скопировать Moon ID"),()->copy("Moon ID",id));
+        else panel.text(MoonLang.ui("Чтобы получить Moon ID, войди в TikTok и открой свой профиль."));
+        panel.primary(MoonLang.ui("Открыть @milerne"),()->open(MOON_SUPPORT_URL)).quiet(MoonLang.ui("Закрыть"),null).show();
     }
     private View moonCollection(boolean frames) {
         LinearLayout box = card();
@@ -2705,7 +2709,7 @@ public class SettingsActivity extends Activity {
             image.setAlpha(held?1f:.5f);
             row.addView(image,new LinearLayout.LayoutParams(dp(46),dp(46)));
             row.addView(label("   "+name),grow());
-            row.addView(detail(held?"Активно":"Не выдано"));
+            row.addView(detail(held?MoonLang.ui("Активно"):MoonLang.ui("Не выдано")));
             box.addView(row);
         }
         MoonCatalog catalog=MoonCatalog.current;
@@ -2730,7 +2734,7 @@ public class SettingsActivity extends Activity {
             caption.setMaxLines(4);
             caption.setTextColor(skin.text);
             words.addView(caption,new LinearLayout.LayoutParams(-1,-2));
-            words.addView(detail(held?"Активно · Подробнее":supporter?"100 звёзд Telegram · @milerne":"Подробнее"));
+            words.addView(detail(held?MoonLang.ui("Активно · Подробнее"):supporter?MoonLang.ui("100 звёзд Telegram · @milerne"):MoonLang.ui("Подробнее")));
             item.addView(words,grow());
             item.addView(away());
             item.setOnClickListener(v->{
@@ -2739,12 +2743,12 @@ public class SettingsActivity extends Activity {
                 full.setImageBitmap(picture);
                 full.setAdjustViewBounds(true);
                 full.setMaxHeight(dp(160));
-                Panel.with(this,skin,name).view(full).text(note).quiet("Закрыть",null).show();
+                Panel.with(this,skin,name).view(full).text(note).quiet(MoonLang.ui("Закрыть"),null).show();
             });
             box.addView(line());
             box.addView(item);
         }
-        box.addView(actionRow("verified","Moon ID","Обновить награды",this::moonPanel));
+        box.addView(actionRow("verified","Moon ID",MoonLang.ui("Обновить награды"),this::moonPanel));
         return box;
     }
 
@@ -3043,62 +3047,62 @@ public class SettingsActivity extends Activity {
 
     /** What the animation's own screen had, as rows of this one, in its look and theme. */
     private void textAnimationCards() {
-        column.addView(subhead(ta("Свечение текста (Glow)")));
+        column.addView(subhead(ta(MoonLang.ui("Свечение текста (Glow)"))));
         LinearLayout glow = card();
-        glow.addView(animToggle("flare", "glow", ta("Свечение недавних букв (1.5 сек)"), false));
-        glow.addView(animChoice("palette", "glow_mode", ta("Цвет / Режим свечения"), new String[] {
-                ta("Радужный перелив (Rainbow)"), ta("Розовый TikTok (#FE2C55)"), ta("Бирюзовый TikTok (#25F4EE)"),
-                Local.of("Цвет акцента"), ta("Золотой неоновый"), ta("Белый неоновый"), ta("Зеленый неоновый"),
-                ta("Фиолетовый неоновый")}, 0));
-        glow.addView(animToggle("format_color_fill", "gradient_text", ta("Градиентный текст"), false));
+        glow.addView(animToggle("flare", "glow", ta(MoonLang.ui("Свечение недавних букв (1.5 сек)")), false));
+        glow.addView(animChoice("palette", "glow_mode", ta(MoonLang.ui("Цвет / Режим свечения")), new String[] {
+                ta(MoonLang.ui("Радужный перелив (Rainbow)")), ta(MoonLang.ui("Розовый TikTok (#FE2C55)")), ta(MoonLang.ui("Бирюзовый TikTok (#25F4EE)")),
+                Local.of("Цвет акцента"), ta(MoonLang.ui("Золотой неоновый")), ta(MoonLang.ui("Белый неоновый")), ta(MoonLang.ui("Зеленый неоновый")),
+                ta(MoonLang.ui("Фиолетовый неоновый"))}, 0));
+        glow.addView(animToggle("format_color_fill", "gradient_text", ta(MoonLang.ui("Градиентный текст")), false));
         column.addView(wrap(glow));
 
-        column.addView(subhead(ta("Появление букв")));
+        column.addView(subhead(ta(MoonLang.ui("Появление букв"))));
         LinearLayout come = card();
-        come.addView(animToggle("expand_more", "slide", ta("Въезд букв сверху"), true));
-        come.addView(animToggle("add", "scale", ta("Плавное появление (масштаб)"), true));
-        come.addView(animSlider("speed", "duration", ta("Скорость падения буквы (мс)"), 80, 500, 260, ""));
-        come.addView(animSlider("animation", "tilt", ta("Наклон при появлении (°)"), 0, 40, 0, "°"));
-        come.addView(animToggle("visibility_off", "blur", ta("Размытие при появлении"), true));
-        come.addView(animSlider("tune", "blur_dp", ta("Сила размытия"), 1, 30, 6, ""));
-        come.addView(animChoice("timeline", "easing", ta("Кривая движения"), new String[] {ta("Мягкая"), ta("Линейная"),
-                ta("Кубическая"), ta("С перелётом"), ta("Пружина"), ta("Отскок")}, 4));
+        come.addView(animToggle("expand_more", "slide", ta(MoonLang.ui("Въезд букв сверху")), true));
+        come.addView(animToggle("add", "scale", ta(MoonLang.ui("Плавное появление (масштаб)")), true));
+        come.addView(animSlider("speed", "duration", ta(MoonLang.ui("Скорость падения буквы (мс)")), 80, 500, 260, ""));
+        come.addView(animSlider("animation", "tilt", ta(MoonLang.ui("Наклон при появлении (°)")), 0, 40, 0, "°"));
+        come.addView(animToggle("visibility_off", "blur", ta(MoonLang.ui("Размытие при появлении")), true));
+        come.addView(animSlider("tune", "blur_dp", ta(MoonLang.ui("Сила размытия")), 1, 30, 6, ""));
+        come.addView(animChoice("timeline", "easing", ta(MoonLang.ui("Кривая движения")), new String[] {ta(MoonLang.ui("Мягкая")), ta(MoonLang.ui("Линейная")),
+                ta(MoonLang.ui("Кубическая")), ta(MoonLang.ui("С перелётом")), ta(MoonLang.ui("Пружина")), ta(MoonLang.ui("Отскок"))}, 4));
         column.addView(wrap(come));
 
-        column.addView(subhead(ta("Курсор")));
+        column.addView(subhead(ta(MoonLang.ui("Курсор"))));
         LinearLayout caret = card();
-        caret.addView(animToggle("edit", "caret", ta("Плавающий курсор"), true));
-        caret.addView(animToggle("animation", "liquid", ta("Жидкий режим (растяжение и прыжки)"), true));
-        caret.addView(animSlider("speed", "caret_speed", ta("Скорость курсора"), 5, 100, 25, ""));
-        caret.addView(animToggle("visibility", "blink", ta("Мягкое мигание курсора"), true));
+        caret.addView(animToggle("edit", "caret", ta(MoonLang.ui("Плавающий курсор")), true));
+        caret.addView(animToggle("animation", "liquid", ta(MoonLang.ui("Жидкий режим (растяжение и прыжки)")), true));
+        caret.addView(animSlider("speed", "caret_speed", ta(MoonLang.ui("Скорость курсора")), 5, 100, 25, ""));
+        caret.addView(animToggle("visibility", "blink", ta(MoonLang.ui("Мягкое мигание курсора")), true));
         column.addView(wrap(caret));
 
-        column.addView(subhead(ta("Искры и стирание символов")));
+        column.addView(subhead(ta(MoonLang.ui("Искры и стирание символов"))));
         LinearLayout sparks = card();
-        sparks.addView(animToggle("flare", "particles", ta("Искры при стирании"), true));
-        sparks.addView(animChoice("star", "style", ta("Стиль искр"), new String[] {ta("Пыль / Искры"), ta("Снежинки"),
-                ta("Лепестки сакуры"), ta("Буквы"), ta("Падение с физикой"), ta("Песок по форме буквы"), ta("Дым"),
-                ta("Пузыри"), ta("Штрихи-искры")}, 0));
-        sparks.addView(animChoice("palette", "spark_palette", ta("Цвета искр"), new String[] {
-                ta("TikTok (Розовый + Бирюзовый)"), ta("Неон (Фиолетовый + Синий)"), ta("Огонь (Красный + Золотой)"),
-                ta("Радужные искры"), ta("Цвет текста")}, 0));
-        sparks.addView(animSlider("tune", "amount", ta("Количество искр"), 1, 12, 6, ""));
-        sparks.addView(animToggle("restore", "ghosts", ta("Плавное исчезновение буквы"), true));
-        sparks.addView(animToggle("bolt", "haptic", ta("Виброотклик при удалении"), false));
+        sparks.addView(animToggle("flare", "particles", ta(MoonLang.ui("Искры при стирании")), true));
+        sparks.addView(animChoice("star", "style", ta(MoonLang.ui("Стиль искр")), new String[] {ta(MoonLang.ui("Пыль / Искры")), ta(MoonLang.ui("Снежинки")),
+                ta(MoonLang.ui("Лепестки сакуры")), ta(MoonLang.ui("Буквы")), ta(MoonLang.ui("Падение с физикой")), ta(MoonLang.ui("Песок по форме буквы")), ta(MoonLang.ui("Дым")),
+                ta(MoonLang.ui("Пузыри")), ta(MoonLang.ui("Штрихи-искры"))}, 0));
+        sparks.addView(animChoice("palette", "spark_palette", ta(MoonLang.ui("Цвета искр")), new String[] {
+                ta(MoonLang.ui("TikTok (Розовый + Бирюзовый)")), ta(MoonLang.ui("Неон (Фиолетовый + Синий)")), ta(MoonLang.ui("Огонь (Красный + Золотой)")),
+                ta(MoonLang.ui("Радужные искры")), ta(MoonLang.ui("Цвет текста"))}, 0));
+        sparks.addView(animSlider("tune", "amount", ta(MoonLang.ui("Количество искр")), 1, 12, 6, ""));
+        sparks.addView(animToggle("restore", "ghosts", ta(MoonLang.ui("Плавное исчезновение буквы")), true));
+        sparks.addView(animToggle("bolt", "haptic", ta(MoonLang.ui("Виброотклик при удалении")), false));
         column.addView(wrap(sparks));
 
-        column.addView(subhead(ta("Искры при отправке")));
+        column.addView(subhead(ta(MoonLang.ui("Искры при отправке"))));
         LinearLayout send = card();
-        send.addView(animToggle("upload", "send_particles", ta("Искры при отправке"), true));
-        send.addView(animToggle("check", "send_guess", ta("Угадывать отправку по очистке поля"), true));
-        send.addView(animChoice("flare", "send_preset", ta("Эффект отправки"), cat.narezany.margyt.textanim.Particles.sendPresetNames(true), 1));
-        send.addView(animChoice("palette", "send_palette", ta("Цвета отправки"), cat.narezany.margyt.textanim.Particles.sendPaletteNames(true), 0));
-        send.addView(animChoice("text_fields", "send_shape", ta("Во что превращаются буквы"), cat.narezany.margyt.textanim.Particles.sendShapeNames(true), 0));
-        send.addView(animSlider("tune", "send_amount", ta("Частиц с буквы при отправке"), 1, 8, 4, ""));
-        send.addView(animSlider("speed", "send_speed", ta("Скорость частиц отправки (%)"), 40, 300, 100, "%"));
-        send.addView(animSlider("animation", "send_swirl", ta("Закрутка вихря (%)"), 0, 250, 100, "%"));
-        send.addView(animChoice("swap_horiz", "send_dir", ta("Направление вихря"), new String[] {ta("По часовой"),
-                ta("Против часовой"), ta("Вперемешку")}, 0));
+        send.addView(animToggle("upload", "send_particles", ta(MoonLang.ui("Искры при отправке")), true));
+        send.addView(animToggle("check", "send_guess", ta(MoonLang.ui("Угадывать отправку по очистке поля")), true));
+        send.addView(animChoice("flare", "send_preset", ta(MoonLang.ui("Эффект отправки")), cat.narezany.margyt.textanim.Particles.sendPresetNames(true), 1));
+        send.addView(animChoice("palette", "send_palette", ta(MoonLang.ui("Цвета отправки")), cat.narezany.margyt.textanim.Particles.sendPaletteNames(true), 0));
+        send.addView(animChoice("text_fields", "send_shape", ta(MoonLang.ui("Во что превращаются буквы")), cat.narezany.margyt.textanim.Particles.sendShapeNames(true), 0));
+        send.addView(animSlider("tune", "send_amount", ta(MoonLang.ui("Частиц с буквы при отправке")), 1, 8, 4, ""));
+        send.addView(animSlider("speed", "send_speed", ta(MoonLang.ui("Скорость частиц отправки (%)")), 40, 300, 100, "%"));
+        send.addView(animSlider("animation", "send_swirl", ta(MoonLang.ui("Закрутка вихря (%)")), 0, 250, 100, "%"));
+        send.addView(animChoice("swap_horiz", "send_dir", ta(MoonLang.ui("Направление вихря")), new String[] {ta(MoonLang.ui("По часовой")),
+                ta(MoonLang.ui("Против часовой")), ta(MoonLang.ui("Вперемешку"))}, 0));
         column.addView(wrap(send));
     }
 
@@ -3321,15 +3325,22 @@ public class SettingsActivity extends Activity {
     private View slider(String picture, String title, int now, int most, final int shift, final String unit, final Chosen chosen) {
         return slider(picture,title,now,most,shift,unit,chosen,false);
     }
+    View moonRefraction(){
+        return liveSlider("tune",Text.pick("Преломление стекла","Заломлення скла","Glass refraction"),
+                GlassTint.refraction(),100,0,"%",value->{
+            GlassTint.refraction(this,value);
+            GlassField.refresh();
+        });
+    }
     View moonGlassTint(){
-        return liveSlider("tune","Матовость стекла",GlassTint.get(),100,0,"%",value->{
+        return liveSlider("tune",MoonLang.ui("Матовость стекла"),GlassTint.get(),100,0,"%",value->{
             GlassTint.set(this,value);
-            GlassBackdrop.changed();
+            GlassField.refresh();
             getWindow().getDecorView().invalidate();
         });
     }
     View volumePosition(android.view.Window window){
-        return liveSlider("tune","Положение от верха",MoonVolume.position(this)-10,80,10,"%",
+        return liveSlider("tune",MoonLang.ui("Положение от верха"),MoonVolume.position(this)-10,80,10,"%",
                 value->MoonVolume.preview(this,window,value+10));
     }
     private View liveSlider(String picture,String title,int now,int most,int shift,String unit,Chosen chosen){
@@ -4858,6 +4869,12 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if(request==MoonBubblePhoto.REQUEST){
+            MoonBubblePhoto.Result done=bubbleResult;bubbleResult=null;
+            if(done!=null&&result==RESULT_OK&&data!=null&&data.getData()!=null)
+                MoonBubblePhoto.read(this,data.getData(),done);
+            return;
+        }
         if(request>=MoonIcons.REQUEST&&request<MoonIcons.REQUEST+MoonIcons.COUNT){
             Runnable callback=moonIconChanged;moonIconChanged=null;
             if(result==RESULT_OK&&data!=null&&data.getData()!=null)
@@ -4980,9 +4997,9 @@ public class SettingsActivity extends Activity {
      */
     private View space() {
         java.util.List<ThanksSpace.Person> people = new java.util.ArrayList<>();
-        people.add(new ThanksSpace.Person("@narezany", Text.pick("Автор основы мода", "Автор основи мода", "Original mod developer"), ThanksSpace.EGG_CONSTELLATION, null));
-        people.add(new ThanksSpace.Person("GPT 6.3 Астра", Text.pick("Код Moontok", "Код Moontok", "Moontok code"), ThanksSpace.EGG_SCATTER, null));
-        people.add(new ThanksSpace.Person("@Mihasil_rbx", Text.pick("Автор проекта Moontok", "Автор проєкту Moontok", "Moontok creator"), ThanksSpace.EGG_HEART, null));
+        people.add(new ThanksSpace.Person("@narezany", Text.pick("Автор основы мода", MoonLang.ui("Автор основи мода"), "Original mod developer"), ThanksSpace.EGG_CONSTELLATION, null));
+        people.add(new ThanksSpace.Person(MoonLang.ui("GPT 6.3 Астра"), Text.pick("Код Moontok", MoonLang.ui("Код Moontok"), "Moontok code"), ThanksSpace.EGG_SCATTER, null));
+        people.add(new ThanksSpace.Person("@Mihasil_rbx", Text.pick("Автор проекта Moontok", MoonLang.ui("Автор проєкту Moontok"), "Moontok creator"), ThanksSpace.EGG_HEART, null));
         return new ThanksSpace(this, people, new java.util.ArrayList<ThanksSpace.Planet>(),
                 Text.pick("Нажми на имя", "Натисни на ім’я", "Tap a name"), "");
     }
@@ -5843,7 +5860,7 @@ public class SettingsActivity extends Activity {
         background.setColor(Design.fluent() ? Expressive.mix(skin.card, skin.text, 0.04f) : skin.card);
         background.setCornerRadius(dp(Design.fluent() ? 5 : 28));
         if (Design.fluent()) background.setStroke(Math.max(1, dp(1)), (skin.text & 0xFFFFFF) | 0x1A000000);
-        row.setBackground(background);
+        row.setBackground(Design.glass()?new MoonGlass(row,null,skin.card,skin.page,dp(28)):background);
 
         ImageView glass = new ImageView(this);
         glass.setImageDrawable(new Expressive.Magnifier(skin.muted()));
@@ -6197,7 +6214,7 @@ public class SettingsActivity extends Activity {
     }
 
     private View studioShortcut() {
-        return wrap(actionRow("palette","☾  MoonStudio","Профиль, формы кнопок и палитра",
+        return wrap(actionRow("palette","☾  MoonStudio",MoonLang.ui("Профиль, формы кнопок и палитра"),
                 () -> new MoonStudio(this, (name, initial, done) -> askColour(name, initial, done::accept),
                         () -> { markChanged(); rebuild(); })));
     }
@@ -6303,7 +6320,7 @@ public class SettingsActivity extends Activity {
         update.addView(check);
         update.setContentDescription(Local.of("Проверить обновления"));
         Motion.touch(update);
-        update.setOnClickListener(v -> open(RELEASES));
+        update.setOnClickListener(v -> checkMoonRelease());
         LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         at.leftMargin = dp(6);
         card.addView(update, at);
@@ -6864,9 +6881,9 @@ public class SettingsActivity extends Activity {
         button.setContentDescription(title);
         button.setFocusable(true);
         button.setOnClickListener(v -> { if ("moontok:source".equals(url)) {
-            Panel.with(this,skin,"Исходники Moontok")
+            Panel.with(this,skin,MoonLang.ui("Исходники Moontok"))
                 .primary("GitHub",()->open("https://github.com/zmihasil-dev/Moontok"))
-                .quiet("Сохранить ZIP",()->MoonProject.export(this)).show();
+                .quiet(MoonLang.ui("Сохранить ZIP"),()->MoonProject.export(this)).show();
         } else open(url); });
         Motion.touch(button);
         LinearLayout.LayoutParams at = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, weight);
@@ -7602,7 +7619,7 @@ public class SettingsActivity extends Activity {
 
         int catBg = md3Harmonic(32, 38, 82);
         View irbis = tilcayoPreview();
-        irbis.setContentDescription("Ирбис");
+        irbis.setContentDescription(MoonLang.ui("Ирбис"));
         irbis.setOnClickListener(v -> {
             playTitleSound();
             openGroup(8);
@@ -7723,10 +7740,50 @@ public class SettingsActivity extends Activity {
         navigate();
     }
 
+    private boolean checkingMoonRelease;
+    private void checkMoonRelease(){
+        if(checkingMoonRelease)return;
+        checkingMoonRelease=true;
+        Toast.makeText(this,MoonLang.ui("Проверяем обновления…"),Toast.LENGTH_SHORT).show();
+        Net.away("moontok-update",()->{
+            String next=null;
+            try{
+                org.json.JSONObject release=new org.json.JSONObject(Net.text("https://api.github.com/repos/zmihasil-dev/Moontok/releases/latest"));
+                String tag=release.getString("tag_name");
+                if(!release.optBoolean("draft")&&!release.optBoolean("prerelease")&&MoonUpdate.valid(tag)){
+                    String url=MoonUpdate.url(tag);
+                    org.json.JSONArray assets=release.getJSONArray("assets");
+                    for(int i=0;i<assets.length();i++){
+                        org.json.JSONObject item=assets.getJSONObject(i);
+                        if(url.equals(item.optString("browser_download_url"))&&"uploaded".equals(item.optString("state"))){
+                            next=tag;break;
+                        }
+                    }
+                }
+            }catch(Exception ignored){}
+            final String tag=next;
+            runOnUiThread(()->{
+                checkingMoonRelease=false;
+                if(isFinishing()||isDestroyed())return;
+                if(tag==null){
+                    Panel.with(this,skin,"Moontok").text(MoonLang.ui("Не удалось проверить версию. На странице выпуска выберите ссылку для обновления."))
+                        .primary("GitHub",()->open(RELEASES)).quiet(Text.CLOSE,null).show();
+                }else if(!MoonUpdate.newer(tag,Version.MOD)){
+                    Toast.makeText(this,MoonLang.ui("Установлена актуальная версия"),Toast.LENGTH_LONG).show();
+                }else{
+                    Panel.with(this,skin,"Moontok "+tag.substring(1))
+                        .text(MoonLang.ui("Сохраните черновики и откройте скачанный APK для обновления."))
+                        .primary(MoonLang.ui("Скачать обновление"),()->open(MoonUpdate.url(tag)))
+                        .quiet(Text.CLOSE,null).show();
+                }
+            });
+        });
+    }
+
     private void aboutPanel() {
         Panel.with(this, skin, "Moontok " + Version.MOD)
                 .text((Version.NAME.length() > 0 ? Version.NAME + "\n" : "") + "TikTok " + Version.TIKTOK + "\n\n" + Text.MADE_BY)
-                .primary(Local.of("Проверить обновления"), () -> open(RELEASES))
+                .primary(Local.of("Проверить обновления"), this::checkMoonRelease)
                 .quiet(Text.BACKUP_EXPORT, this::createBackup)
                 .quiet(Text.BACKUP_IMPORT, this::pickBackup)
                 .quiet(Text.CLOSE, null).show();
@@ -7805,74 +7862,74 @@ public class SettingsActivity extends Activity {
     }
 
     private void moonAppearance(){
-        column.addView(header("Стекло и оформление"));
+        column.addView(header(MoonLang.ui("Стекло и оформление")));
         LinearLayout studio=card();
-        studio.addView(actionRow("tune","Матовость стекла","Настройка в MoonStudio",()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),this::rebuild)));
+        studio.addView(actionRow("tune",MoonLang.ui("Матовость стекла"),MoonLang.ui("Настройка в MoonStudio"),()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),this::rebuild)));
         studio.addView(line());
-        studio.addView(actionRow("view_compact","Расстановка в профиле","Двигай элементы пальцем",()->MoonArrange.menu(this)));
+        studio.addView(actionRow("view_compact",MoonLang.ui("Расстановка в профиле"),MoonLang.ui("Двигай элементы пальцем"),()->MoonArrange.menu(this)));
         studio.addView(line());
-        studio.addView(actionRow("image","Фоны профиля и комментариев","Галерея и общие фоны",()->MoonWalls.open(this)));
+        studio.addView(actionRow("image",MoonLang.ui("Фоны профиля и комментариев"),MoonLang.ui("Галерея и общие фоны"),()->MoonWalls.open(this)));
         studio.addView(line());
-        studio.addView(actionRow("animation","Линза при удержании","Длина стекла под пальцем",()->MoonProfileEditor.navigation(this)));
+        studio.addView(actionRow("animation",MoonLang.ui("Линза при удержании"),MoonLang.ui("Длина стекла под пальцем"),()->MoonProfileEditor.navigation(this)));
         column.addView(wrap(studio));
-        column.addView(header("Интерфейс и возможности"));
+        column.addView(header(MoonLang.ui("Интерфейс и возможности")));
         LinearLayout options=card();
-        options.addView(actionRow("animation","Анимации",Motion.fast()?"Быстрые":"Элегантные",()->
-            new ModDialog.Builder(this).setSingleChoiceItems(new String[]{"Быстрые","Элегантные"},Motion.fast()?0:1,
+        options.addView(actionRow("animation",MoonLang.ui("Анимации"),Motion.fast()?MoonLang.ui("Быстрые"):MoonLang.ui("Элегантные"),()->
+            new ModDialog.Builder(this).setSingleChoiceItems(new String[]{MoonLang.ui("Быстрые"),MoonLang.ui("Элегантные")},Motion.fast()?0:1,
                 (d,i)->{Motion.fast(i==0);d.dismiss();rebuild();}).show()));
-        moonOption(options,"animation","Отделить окна от краёв",MoonExtras.INSET);
+        moonOption(options,"animation",MoonLang.ui("Отделить окна от краёв"),MoonExtras.INSET);
         column.addView(wrap(options));
-        column.addView(header("Чаты и инструменты"));
+        column.addView(header(MoonLang.ui("Чаты и инструменты")));
         LinearLayout tools=card();
-        tools.addView(liveToggleRow("chat","Папки в сообщениях",ChatFolders.enabled(),ChatFolders::setEnabled));
-        moonOption(tools,"image","Фото в ЛС",MoonExtras.PHOTO);
-        moonOption(tools,"play_circle","Видео в ЛС",MoonExtras.CAMERA);
-        tools.addView(quiet("Открой диалог и нажми на поле сообщения. Кнопки над ним открывают инструменты TikTok. Доступ зависит от чата."));
-        moonOption(tools,"swap_vert","Стрелки в комментариях",MoonExtras.ARROWS);
+        tools.addView(liveToggleRow("chat",MoonLang.ui("Папки в сообщениях"),ChatFolders.enabled(),ChatFolders::setEnabled));
+        moonOption(tools,"image",MoonLang.ui("Фото в ЛС"),MoonExtras.PHOTO);
+        moonOption(tools,"play_circle",MoonLang.ui("Видео в ЛС"),MoonExtras.CAMERA);
+        tools.addView(quiet(MoonLang.ui("Открой диалог и нажми на поле сообщения. Кнопки над ним открывают инструменты TikTok. Доступ зависит от чата.")));
+        moonOption(tools,"swap_vert",MoonLang.ui("Стрелки в комментариях"),MoonExtras.ARROWS);
         tools.addView(line());
-        tools.addView(liveToggleRow("tune","Редактор интерфейса",ViewEditor.isEditing(),on->{
+        tools.addView(liveToggleRow("tune",MoonLang.ui("Редактор интерфейса"),ViewEditor.isEditing(),on->{
             if(on){ViewEditor.begin();finish();}else ViewEditor.end();
         }));
         column.addView(wrap(tools));
     }
 
     private void moonProfileMenu(){
-        column.addView(header("Награды"));
+        column.addView(header(MoonLang.ui("Награды")));
         LinearLayout rewards=card();
-        rewards.addView(actionRow("verified","Значки",null,()->openShelf("badges")));
+        rewards.addView(actionRow("verified",MoonLang.ui("Значки"),null,()->openShelf("badges")));
         rewards.addView(line());
-        rewards.addView(actionRow("account_circle","Рамки",null,()->openShelf("frames")));
+        rewards.addView(actionRow("account_circle",MoonLang.ui("Рамки"),null,()->openShelf("frames")));
         column.addView(wrap(rewards));
-        column.addView(header("Управление профилем"));
+        column.addView(header(MoonLang.ui("Управление профилем")));
         LinearLayout options=card();
-        options.addView(actionRow("account_circle","Редактор профиля","Аватар и статистика",
+        options.addView(actionRow("account_circle",MoonLang.ui("Редактор профиля"),MoonLang.ui("Аватар и статистика"),
                 ()->new MoonProfileEditor(this,(name,initial,done)->askColour(name,initial,done::accept))));
-        moonOption(options,"swap_vert","Сортировка видео профиля",MoonExtras.SORT);
-        moonOption(options,"group","Анализ подписок",MoonExtras.REVIEW);
-        options.addView(actionRow("group","Проверить подписки","Авторы без недавних лайков",()->MoonExtras.review(this)));
+        moonOption(options,"swap_vert",MoonLang.ui("Сортировка видео профиля"),MoonExtras.SORT);
+        moonOption(options,"group",MoonLang.ui("Анализ подписок"),MoonExtras.REVIEW);
+        options.addView(actionRow("group",MoonLang.ui("Проверить подписки"),MoonLang.ui("Авторы без недавних лайков"),()->MoonExtras.review(this)));
         column.addView(wrap(options));
     }
 
     private void moonFeedMenu(){
-        column.addView(header("Чистая лента"));
+        column.addView(header(MoonLang.ui("Чистая лента")));
         LinearLayout controls=card();
-        controls.addView(actionRow("music_note","Заблокированные звуки","Посмотреть список и разблокировать",()->MoonSounds.manage(this)));
+        controls.addView(actionRow("music_note",MoonLang.ui("Заблокированные звуки"),MoonLang.ui("Посмотреть список и разблокировать"),()->MoonSounds.manage(this)));
         controls.addView(line());
-        controls.addView(liveToggleRow("block","Убирать рекламу",Feed.isEnabled(),Feed::setEnabled));
+        controls.addView(liveToggleRow("block",MoonLang.ui("Убирать рекламу"),Feed.isEnabled(),Feed::setEnabled));
         controls.addView(line());
-        controls.addView(liveToggleRow("image","Скруглённые карточки видео",Corners.isEnabled(),Corners::setEnabled));
+        controls.addView(liveToggleRow("image",MoonLang.ui("Скруглённые карточки видео"),Corners.isEnabled(),Corners::setEnabled));
         controls.addView(line());
-        controls.addView(liveToggleRow("visibility_off","Скрывать видео с меткой ИИ",Feed.hides(Feed.KEY_AI),on->Feed.setHides(Feed.KEY_AI,on)));
+        controls.addView(liveToggleRow("visibility_off",MoonLang.ui("Скрывать видео с меткой ИИ"),Feed.hides(Feed.KEY_AI),on->Feed.setHides(Feed.KEY_AI,on)));
         controls.addView(line());
-        controls.addView(liveToggleRow("fast_forward","Пропуск рекламных вставок",AdWords.skips(),
+        controls.addView(liveToggleRow("fast_forward",MoonLang.ui("Пропуск рекламных вставок"),AdWords.skips(),
             on->getSharedPreferences(Margy.PREFS,0).edit().putBoolean(AdWords.SKIP,on).apply()));
-        moonOption(controls,"swap_vert","Автопрокрутка ленты",MoonExtras.AUTO);
-        moonOption(controls,"speed","Скорость видео 3×",MoonExtras.TRIPLE);
-        controls.addView(quiet("Изменения применятся к следующим видео."));
+        moonOption(controls,"swap_vert",MoonLang.ui("Автопрокрутка ленты"),MoonExtras.AUTO);
+        moonOption(controls,"speed",MoonLang.ui("Скорость видео 3×"),MoonExtras.TRIPLE);
+        controls.addView(quiet(MoonLang.ui("Изменения применятся к следующим видео.")));
         column.addView(wrap(controls));
-        column.addView(header("Кнопки ленты"));
+        column.addView(header(MoonLang.ui("Кнопки ленты")));
         LinearLayout rail=card();
-        String[] names={"Лайк","Комментарии","Сохранить","Отправить"};
+        String[] names={MoonLang.ui("Лайк"),MoonLang.ui("Комментарии"),MoonLang.ui("Сохранить"),MoonLang.ui("Отправить")};
         String[] icons={"favorite_border","chat","star","send"};
         for(int i=0;i<names.length;i++){
             final int kind=i;
@@ -7923,7 +7980,7 @@ public class SettingsActivity extends Activity {
         if(android.os.Build.VERSION.SDK_INT>=26)big.setAutoSizeTextTypeUniformWithConfiguration(14,32,1,TypedValue.COMPLEX_UNIT_SP);
         big.setTypeface(Typeface.DEFAULT_BOLD);
         hero.addView(big,new LinearLayout.LayoutParams(-1,dp(48)));
-        TextView release=detail(Version.MOD + "  ·  Ирбис");
+        TextView release=detail(Version.MOD + MoonLang.ui("  ·  Ирбис"));
         release.setTextColor(ink);release.setTextSize(13);
         GradientDrawable chip=new Design.FixedGradient();
         chip.setCornerRadius(dp(15));chip.setColor((ink&0xffffff)|0x24000000);
@@ -7938,7 +7995,7 @@ public class SettingsActivity extends Activity {
         banner.addView(hero, grow());
         android.widget.ImageView mascot = new android.widget.ImageView(this);
         mascot.setImageBitmap(TilcayoRun.sprite(this));
-        mascot.setContentDescription("Ирбис · выбрать облик");
+        mascot.setContentDescription(MoonLang.ui("Ирбис · выбрать облик"));
         mascot.setOnClickListener(v -> {
             playTitleSound();
             openShelf("tilcayo");
@@ -7946,7 +8003,8 @@ public class SettingsActivity extends Activity {
         banner.setMinimumHeight(dp(158));
         banner.setGravity(Gravity.BOTTOM);
         GradientDrawable back=new Design.FixedGradient();
-        back.setColor(brand);back.setCornerRadius(dp(32));banner.setBackground(back);
+        back.setColor(brand);back.setCornerRadius(dp(32));
+        banner.setBackground(ios?new MoonGlass(banner,null,brand,skin.page,dp(32)):back);
         banner.setClipToOutline(true);
         mascot.setScaleType(ImageView.ScaleType.FIT_END);
         LinearLayout.LayoutParams animal=new LinearLayout.LayoutParams(dp(96),dp(143));
@@ -7955,51 +8013,51 @@ public class SettingsActivity extends Activity {
         margins.setMargins(edge(),dp(12),edge(),dp(10));
         column.addView(banner,margins);heroView=banner;
         column.addView(searchField());
-        moonPair(moonTile("account_circle","Профиль",()->openGroup(2)),
-                moonTile("palette","Оформление",()->openGroup(1)));
-        moonPair(moonTile("play_circle","Лента и видео",()->openGroup(3)),
-                moonTile("telegram_plane","Канал Moontok",()->open(CHANNEL)));
-        column.addView(header("Мой Moontok"));
+        moonPair(moonTile("account_circle",MoonLang.ui("Профиль"),()->openGroup(2)),
+                moonTile("palette",MoonLang.ui("Оформление"),()->openGroup(1)));
+        moonPair(moonTile("play_circle",MoonLang.ui("Лента и видео"),()->openGroup(3)),
+                moonTile("telegram_plane",MoonLang.ui("Канал Moontok"),()->open(CHANNEL)));
+        column.addView(header(MoonLang.ui("Мой Moontok")));
         LinearLayout main=card();
-        main.addView(actionRow("palette","MoonStudio","Иконки, эффекты и палитры",
+        main.addView(actionRow("palette","MoonStudio",MoonLang.ui("Иконки, эффекты и палитры"),
                 ()->new MoonStudio(this,(name,initial,done)->askColour(name,initial,done::accept),()->{markChanged();rebuild();})));
         main.addView(line());
-        main.addView(actionRow("verified","Moon ID","Мои награды",this::moonPanel));
+        main.addView(actionRow("verified","Moon ID",MoonLang.ui("Мои награды"),this::moonPanel));
         main.addView(line());
-        main.addView(actionRow("view_compact","Стиль",Design.name(),this::chooseDesign));
+        main.addView(actionRow("view_compact",MoonLang.ui("Стиль"),Design.name(),this::chooseDesign));
         column.addView(wrap(main));
-        column.addView(header("Быстрые настройки"));
+        column.addView(header(MoonLang.ui("Быстрые настройки")));
         LinearLayout quick=card();
         quick.addView(actionRow("public",Text.REGION,null,this::showCountries));
         quick.addView(line());
-        quick.addView(liveToggleRow("speed","Быстрый режим",DevicePerformance.light(),DevicePerformance::setLight));
+        quick.addView(liveToggleRow("speed",MoonLang.ui("Быстрый режим"),DevicePerformance.light(),DevicePerformance::setLight));
         quick.addView(line());
-        quick.addView(liveToggleRow("fast_forward","Спонсор-блок",SponsorBlock.enabled(),on->SponsorBlock.set(SponsorBlock.KEY_ON,on)));
+        quick.addView(liveToggleRow("fast_forward",MoonLang.ui("Спонсор-блок"),SponsorBlock.enabled(),on->SponsorBlock.set(SponsorBlock.KEY_ON,on)));
         if(MotionCues.available(this)){
             quick.addView(line());
-            quick.addView(liveToggleRow("animation","Укачивание",MotionCues.enabled(),on->MotionCues.setEnabled(this,on)));
+            quick.addView(liveToggleRow("animation",MoonLang.ui("Укачивание"),MotionCues.enabled(),on->MotionCues.setEnabled(this,on)));
         }
         column.addView(wrap(quick));
         String[] glyph={"","palette","group","play_circle","tune","info","extension","chat","flare","lock"};
-        String[] notes={"","Тема, шрифт и иконка приложения","Аккаунт, аватар и имя","Жесты, скорость и кнопки","Загрузки и резервные копии","Версия и обновления","Магазин и установленные плагины","Переписка и оповещения",Text.FUN_NOTE,"Призрак и блокировка"};
+        String[] notes={"",MoonLang.ui("Тема, шрифт и иконка приложения"),MoonLang.ui("Аккаунт, аватар и имя"),MoonLang.ui("Жесты, скорость и кнопки"),MoonLang.ui("Загрузки и резервные копии"),MoonLang.ui("Версия и обновления"),MoonLang.ui("Магазин и установленные плагины"),MoonLang.ui("Переписка и оповещения"),Text.FUN_NOTE,MoonLang.ui("Призрак и блокировка")};
         for(int[] block:new int[][]{{9,7,4,6,8},{5}}){
             LinearLayout section=card();
 
-            if(block[0]==9)column.addView(header("Возможности"));
-            if(block[0]==5)column.addView(header("Связь и обновления"));
+            if(block[0]==9)column.addView(header(MoonLang.ui("Возможности")));
+            if(block[0]==5)column.addView(header(MoonLang.ui("Связь и обновления")));
             for(int index:block){
                 if(section.getChildCount()>0)section.addView(line());
                 section.addView(actionRow(glyph[index],groupName(index),notes[index],()->openGroup(index)));
             }
             if(block[0]==5){
                 section.addView(line());
-                section.addView(actionRow("public","Исходники","GitHub · zmihasil-dev",()->open("https://github.com/zmihasil-dev/Moontok")));
+                section.addView(actionRow("public",MoonLang.ui("Исходники"),"GitHub · zmihasil-dev",()->open("https://github.com/zmihasil-dev/Moontok")));
 
             }
             column.addView(wrap(section));
         }
         LinearLayout support=card();
-        support.addView(actionRow("star","Поддержать Moontok",MoonCatalog.PRICE+" · @milerne",this::supportMoon));
+        support.addView(actionRow("star",MoonLang.ui("Поддержать Moontok"),MoonCatalog.PRICE+" · @milerne",this::supportMoon));
         support.addView(line());
         support.addView(actionRow("favorite_border",Text.THANKS,null,this::showThanks));
         column.addView(wrap(support));
@@ -8327,7 +8385,7 @@ public class SettingsActivity extends Activity {
         LinearLayout seg = new LinearLayout(this);
         seg.setOrientation(LinearLayout.HORIZONTAL);
         String[] keys = {"glass", "md3"};
-        String[] names = {"Стекло", "MD3"};
+        String[] names = {MoonLang.ui("Стекло"), "MD3"};
         for (int i = 0; i < keys.length; i++) {
             final String key = keys[i];
             boolean on = key.equals(Design.key());
@@ -8879,7 +8937,7 @@ public class SettingsActivity extends Activity {
         Panel panel=Panel.with(this,skin,Text.DESIGN);
         panel.text(Text.DESIGN_NOTE).section(null);
         panel.option("Material 3","md3".equals(Design.key()),true,()->applyDesign("md3"));
-        panel.option("Жидкое стекло","glass".equals(Design.key()),true,()->applyDesign("glass"));
+        panel.option(MoonLang.ui("Жидкое стекло"),"glass".equals(Design.key()),true,()->applyDesign("glass"));
         panel.show();
     }
 

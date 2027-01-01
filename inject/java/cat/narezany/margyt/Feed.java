@@ -148,17 +148,23 @@ public final class Feed {
         for(int i=0;i<items.size();i++){
             Object item=items.get(i);
             Object post=item instanceof Aweme?item:NativeRead.get(item,"getAweme");
+            if(sounds!=null&&post==null)post=MoonBlockedActivity.searchPost(item);
             boolean card=!(item instanceof Aweme) && (NativeRead.get(item,"getPreciseAd")!=null || NativeRead.get(item,"getAiAdCard")!=null);
             // TikTok's own ads, and advertising it does not call one (casinos, drops: AdWords)
             if((ads&&(advert(post) || card)) || (words&&!(post instanceof Aweme&&mine((Aweme)post))&&AdWords.hidesPost(post))
-                    || (MoonSounds.blocks(sounds,post)&&post instanceof Aweme&&!mine((Aweme)post))){if(kept==null){kept=new ArrayList(items.size());kept.addAll(items.subList(0,i));}}
+                    || MoonSounds.blocks(sounds,post)){if(kept==null){kept=new ArrayList(items.size());kept.addAll(items.subList(0,i));}}
             else if(kept!=null)kept.add(item);
         }
         return kept==null?items:kept;
     }
     public static List searchItems(com.ss.android.ugc.aweme.search.pages.result.topsearch.core.model.SearchMixFeedList page){
         if(page==null)return null;
-        List given=page.mItems,kept=withoutAds(given);
+        List given=page.mItems;
+        if(given!=null)for(Object item:given){
+            Object model=MoonBlockedActivity.searchPost(item);
+            if(model!=null)MoonBlockedActivity.remember(model,MoonSounds.soundId(model));
+        }
+        List kept=withoutAds(given);
         // Some people search and are told at once that nothing was found. Whether TikTok
         // had nothing to show or the mod took it all away is the first thing to know.
         int had=given==null?-1:given.size(),left=kept==null?-1:kept.size();
@@ -234,7 +240,7 @@ public final class Feed {
                         || (suggestions && suggestion(item))
                         || (authors && FeedBlacklist.hides(item))
                         || (ai && !mine((Aweme)item) && VideoStats.generated(item))
-                        || (MoonSounds.blocks(sounds,item)&&!mine((Aweme)item))
+                        || MoonSounds.blocks(sounds,item)
                         || (dated && outOfDates((Aweme)item)));
                 if(extra || unwanted(item,ads,live,photos)) {
                     if(kept==null){kept=new ArrayList(items.size());kept.addAll(items.subList(0,index));}

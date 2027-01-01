@@ -70,6 +70,41 @@ REPOST_CLASS="Lcom/ss/android/ugc/aweme/upvote/detail/videorepost/VideoRepostAss
 AVATAR_CLASS="Lcom/ss/android/ugc/aweme/feed/assem/avatar/FeedAvatarDefaultAssem;"
 PROFILE_CONTAINER="Lcom/ss/android/ugc/profile/platform/base/component/BaseContainerComponent;"
 PROFILE_HEADER="Lcom/ss/android/ugc/profile/platform/business/header/base/HeaderBaseContainerComponent;"
+CHAT_FACTORY="LX/0BjE;"
+CHAT_SAVE="LX/03j4;"
+CHAT_BRIDGE="Lcat/narezany/margyt/MoonChat;->"
+CHAT_GETTERS=(("LJ","ResourceHelper","shelf"),("LIZIZ","ImageLoadHelper","pictures"),("LIZJ","Helper","helper"))
+CHAT_OBJECT="(Ljava/lang/Object;)Ljava/lang/Object;"
+CHAT_SEND=CHAT_BRIDGE+"sending(Ljava/lang/Object;)V"
+
+def chat_styles(text, declaration, counts):
+    # TikTok 47.9.3. Adapted from MargyT 1bf0114 (GPL-3.0).
+    if CHAT_FACTORY in declaration:
+        for getter, suffix, call in CHAT_GETTERS:
+            face="Lcom/ss/android/ugc/aweme/utils/IChatCustomize"+suffix+";"
+            def wrap(match):
+                block=match.group()
+                hook=CHAT_BRIDGE+call+CHAT_OBJECT
+                if hook in block:return block
+                def before_return(ret):
+                    reg=ret[1]
+                    return ("    invoke-static {"+reg+"}, "+hook+"\n    move-result-object "+reg+
+                            "\n    check-cast "+reg+", "+face+"\n"+ret.group())
+                result,hits=re.subn(r"(?m)^    return-object (v\d+)$",before_return,block)
+                if hits:counts["moon chat "+call]=hits
+                return result
+            text=re.sub(r"(?ms)^\.method public final "+getter+r"\(\)"+face+r"\n.*?^\.end method",wrap,text)
+    elif CHAT_SAVE in declaration and CHAT_SEND not in text:
+        pattern=(r"(?ms)^\.method public final LJIJI\(Lcom/ss/android/ugc/aweme/im/contacts/api/model/IMUserSettings;"
+                 r"LX/02wj;\)Ljava/lang/Object;.*?^\.end method")
+        def protect(match):
+            body,hits=re.subn(r"(?m)^    sget-object v0, Lcom/ss/android/ugc/aweme/im/contacts/impl/data/api/IMContactNetworkApi;->LIZ:",
+                lambda m:"    invoke-static/range {p1 .. p1}, "+CHAT_SEND+"\n"+m.group(),match.group(),count=1)
+            if hits:counts["moon chat local"]=hits
+            return body
+        text=re.sub(pattern,protect,text)
+    return text
+
 MESSAGE_CLASSES=("Lcom/ss/android/ugc/aweme/im/sdk/chat/messagelist/skeleton/cell/IMSkeletonLayoutReusedUISlotAssem;","Lcom/ss/android/ugc/aweme/im/sdk/chat/messagelist/skeleton/cell/SkeletonLayoutReusedUISlotAssem;")
 PUSH_GUIDE="Lcom/ss/android/ugc/aweme/unifiedauth/push/UniAuthGuidePopupServiceImpl;"
 FRIENDS_RESPONSE="Lcom/ss/android/ugc/aweme/relation/model/FriendsListResponse;"
@@ -1292,6 +1327,8 @@ def rewrite_anchored(root: str) -> Dict[str, int]:
                         counts["native profile component roles"] = hits
                     return body
                 text = re.sub(r"(?ms)^\.method public final Sq\(Landroid/view/View;Landroid/view/ViewGroup;Landroid/view/View;ZIZ\)V.*?^\.end method", profile_parts, text)
+            if CHAT_FACTORY in declaration or CHAT_SAVE in declaration:
+                text=chat_styles(text,declaration,counts)
             if any(owner in declaration for owner in MESSAGE_CLASSES):
                 def message_bind(match):
                     body=match.group(0)
@@ -1977,7 +2014,7 @@ def carries_an_anchor(dex: bytes) -> bool:
             or b"Lcom/ss/android/ugc/aweme/feed/assem/videoauthorinfo/VideoAuthorInfoRelationAssem;" in dex
             or any(owner.encode() in dex for owner in RAIL_CLASSES)
             or PLAYER_CONTROLLER.encode() in dex
-            or any(owner.encode() in dex for owner in (REPOST_CLASS,AVATAR_CLASS,PROFILE_CONTAINER,PROFILE_HEADER,PUSH_GUIDE)+MESSAGE_CLASSES)
+            or any(owner.encode() in dex for owner in (REPOST_CLASS,AVATAR_CLASS,PROFILE_CONTAINER,PROFILE_HEADER,PUSH_GUIDE)+MESSAGE_CLASSES+(CHAT_FACTORY,CHAT_SAVE))
             or SPEED_TOUCH_CLASS.encode() in dex or SPEED_EDGE_CLASS.encode() in dex
             or PLAYER_SETTINGS.encode() in dex
             or defines(dex, PLAYER_VIEW_CONFIG))
@@ -2775,6 +2812,8 @@ def rewrite_targets() -> List[str]:
     out.append(FEED+"->withoutAds(Ljava/util/List;)Ljava/util/List;")
     out.append("Lcat/narezany/margyt/Repost;->textureChanged(Landroid/view/View;)V")
     out.append("Lcat/narezany/margyt/Accent;->dislike(Ljava/lang/Object;)V")
+    out.extend(CHAT_BRIDGE+call+CHAT_OBJECT for _,_,call in CHAT_GETTERS)
+    out.append(CHAT_SEND)
     out.append(COMMENTS+"->bindCell(Ljava/lang/Object;)V")
     out.append(RAIL+"->bindNative(Ljava/lang/Object;)V")
     out.append("Lcat/narezany/margyt/PlayerTools;->resumed(Ljava/lang/Object;Ljava/lang/String;)V")

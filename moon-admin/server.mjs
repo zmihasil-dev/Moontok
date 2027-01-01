@@ -1,3 +1,4 @@
+import {downloadStats} from './downloads.mjs';
 import {lookup} from './recipient.mjs';
 import {publish} from './publish.mjs';
 import {createServer} from 'node:http';
@@ -206,6 +207,10 @@ export function service(dir,init=false,push=null){
     if(busy)return send(res,409,{error:'Дождись завершения синхронизации'});
     res.once('finish',admin.stopLocal);
     return send(res,200,{ok:true});
+   }
+   if(req.method==='GET'&&req.url==='/downloads'){
+    try{return send(res,200,await downloadStats());}
+    catch{return send(res,503,{error:'Статистика GitHub временно недоступна'});}
    }
    if(req.method==='GET'&&req.url==='/notes')return send(res,200,db.prepare('SELECT * FROM notes').all());
    if(req.method==='POST'&&['/resolve','/history','/note'].includes(req.url)&&req.headers['content-type']==='application/json'){

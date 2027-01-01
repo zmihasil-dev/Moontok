@@ -63,6 +63,7 @@ public final class Seekbar {
         if (view == null) return;
         synchronized(requested) { requested.put(view,type); }
         invoke(view,isEnabled()?ALWAYS:type);
+        if(view instanceof android.view.View)WavySeek.prepared((android.view.View)view);
     }
 
     private static void invoke(Object view,int type) {

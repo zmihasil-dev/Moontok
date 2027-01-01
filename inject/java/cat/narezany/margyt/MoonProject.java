@@ -28,7 +28,7 @@ final class MoonProject {
             host.startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("application/zip")
                     .putExtra(Intent.EXTRA_TITLE, "Moontok-source.zip"), EXPORT);
-        } catch (Exception e) { Screen.say("Открой системное приложение «Файлы»"); }
+        } catch (Exception e) { Screen.say(MoonLang.ui("Открой системное приложение «Файлы»")); }
     }
 
     static void write(Activity host, Uri target) {
@@ -40,10 +40,10 @@ final class MoonProject {
                 int n;
                 while ((n = in.read(buffer)) != -1) out.write(buffer,0,n);
             } catch (Exception e) {
-                host.runOnUiThread(() -> Screen.say("Не удалось сохранить ZIP"));
+                host.runOnUiThread(() -> Screen.say(MoonLang.ui("Не удалось сохранить ZIP")));
                 return;
             }
-            host.runOnUiThread(() -> Screen.say("Исходники Moontok сохранены"));
+            host.runOnUiThread(() -> Screen.say(MoonLang.ui("Исходники Moontok сохранены")));
         });
     }
 }
